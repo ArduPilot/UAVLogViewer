@@ -164,7 +164,11 @@ Feature-slice layout: `src/{app,features,shared,assets}`.
       history is fine.
 - [ ] Run the Nightwatch e2e on the Vite build (skipped: it loads the
       page online and reports a visit to ArduPilot's analytics).
-- [ ] `npm audit`: recheck after the `--force` revert and Phase 5.
+- [ ] `npm audit`: 13 advisories left (2026-12-25), none critical and none
+      in production (`npm audit --omit=dev` is clean). They come from
+      Nightwatch, the Stylelint HTML/Vue configs, markdownlint-cli2 and
+      glob, and need major versions. Never use `--force`: it downgrades
+      Nightwatch to 2.0.10. Recheck after Phase 5.
 - [ ] Test data: `HeliCopter-test.tlog` fails the tlog spec (fewer than
       50 attitude samples).
 

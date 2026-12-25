@@ -101,7 +101,7 @@ export default defineConfig(({ command, mode }) => ({
     // the app's page only, not every .html in the project (e.g. the Nightwatch report)
     optimizeDeps: { entries: ["index.html"] },
     server: {
-        host: "0.0.0.0",
+        // this computer only; `npm run dev -- --host` opens it to the network (Containerfile.dev does)
         port: 8080,
         proxy: {
             // the terrain tiles of plot.ardupilot.org (see CesiumViewer.vue)

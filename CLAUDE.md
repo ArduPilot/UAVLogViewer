@@ -14,7 +14,7 @@ Node >= 22.12 (Vite 8 and Plotly 4 require it; CI uses Node 24).
 git submodule update --init --recursive   # required: the DataFlash parser is a submodule
 npm install
 
-npm run dev           # Vite dev server with hot reload on 0.0.0.0:8080
+npm run dev           # Vite dev server with hot reload on localhost:8080 (-- --host: open to the network)
 npm run build         # production build into dist/ (vite build)
 npm start             # serve dist/ on :8080
 npm run lint          # ESLint (eslint.config.js); npm run lint:fix applies the autofixes
