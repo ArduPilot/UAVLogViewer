@@ -256,7 +256,8 @@ export class MavlinkDataExtractor {
                 texts.push([
                     textMsgs.time_boot_ms[i],
                     textMsgs.severity[i],
-                    textMsgs.text[i],
+                    // MAVLink fills the rest of the field with zeros
+                    textMsgs.text[i].split("\0")[0],
                 ]);
             }
         }

@@ -392,7 +392,12 @@ export class DataflashDataExtractor {
         if ("MSG" in messages) {
             const textMsgs = messages.MSG;
             for (const i in textMsgs.time_boot_ms) {
-                texts.push([textMsgs.time_boot_ms[i], 0, textMsgs.Message[i]]);
+                // MSG has no severity
+                texts.push([
+                    textMsgs.time_boot_ms[i],
+                    null,
+                    textMsgs.Message[i],
+                ]);
             }
         }
         return texts;

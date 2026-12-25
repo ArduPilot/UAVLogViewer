@@ -14,8 +14,14 @@
         <span class="uav-widget__close" @click="close()"></span>
         <div class="uav-widget__content">
             <ul>
-                <li v-for="msg in filteredData" :key="msg[0] + msg[1]">
-                    [{{ timeFormatter(msg[0]) }}]: {{ msg[2] }}
+                <li
+                    v-for="([time, severity, text], index) in filteredData"
+                    :key="index"
+                    :class="level(severity).color"
+                    :title="level(severity).name"
+                >
+                    <span class="time">[{{ timeFormatter(time) }}]:</span>
+                    {{ text }}
                 </li>
             </ul>
         </div>
@@ -25,6 +31,18 @@
 <script>
 import { store } from "@/shared/stores/index.js";
 import { useWidget, widgetProps } from "@/features/widgets/core/useWidget.js";
+
+// MAVLink's MAV_SEVERITY, from 0 to 7, with the class that colors it
+const LEVELS = [
+    { name: "Emergency", color: "error" },
+    { name: "Alert", color: "error" },
+    { name: "Critical", color: "error" },
+    { name: "Error", color: "error" },
+    { name: "Warning", color: "warning" },
+    { name: "Notice", color: "notice" },
+    { name: "Info" },
+    { name: "Debug", color: "debug" },
+];
 
 export default {
     name: "MessageViewer",
@@ -70,6 +88,10 @@ export default {
         this.$eventHub.$off("hoveredTime", this.setTime);
     },
     methods: {
+        // DataFlash logs do not say the level of their messages
+        level(severity) {
+            return LEVELS[severity] ?? {};
+        },
         timeFormatter(milliseconds) {
             const seconds = (milliseconds / 1000) % 60;
             const totalMinutes = Math.floor(milliseconds / 1000 / 60);
@@ -107,5 +129,24 @@ export default {
 </script>
 
 <style scoped>
-/* All shell rules live in src/features/widgets/core/widget.css */
+/* the levels' colors, see docs/ui-standard.md */
+.error {
+    color: #a3120a;
+}
+
+.warning {
+    color: #7a4b00;
+}
+
+.notice {
+    color: #0b5394;
+}
+
+.debug {
+    color: #4b5563;
+}
+
+.time {
+    color: #3f5878;
+}
 </style>

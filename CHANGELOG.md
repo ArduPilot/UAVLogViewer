@@ -79,6 +79,8 @@ The work is split in two:
 - Closing the plots no longer stops the attitude, radio, message and EKF windows
   from following the time.
 - The tool windows open to the right of the sidebar, whatever its width.
+- The messages have a color for the time and, in telemetry logs, one for each
+  level: error, warning, notice, info and debug. They no longer end in boxes.
 - MagFit no longer fails with logs whose compass messages lack the usual fields.
 - New attitude indicator: one horizon in the whole face, a roll scale with marks
   at 10, 20, 30, 45, 60 and 90 degrees, a pitch scale with numbers, and the

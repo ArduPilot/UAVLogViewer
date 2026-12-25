@@ -129,6 +129,20 @@ The wrapper element receives .is-open from v-collapse-toggle (see collapseToggle
 - Widget shell geometry (position, min-size, shadow) — see widget.css.
 - Cesium's own toolbar — third-party, untouched.
 
+## Message levels
+
+The message window colors each message by its MAVLink severity. The name of the
+level shows on hover, so color is not the only sign. The time has its own color.
+
+| Severity                                   | Color                                   |
+| ------------------------------------------ | --------------------------------------- |
+| Emergency, alert, critical, error (0 to 3) | `#a3120a`                               |
+| Warning (4)                                | `#7a4b00`                               |
+| Notice (5)                                 | `#0b5394`                               |
+| Info (6), or no level (DataFlash logs)     | `#141924`, the text color of the window |
+| Debug (7)                                  | `#4b5563`                               |
+| Time                                       | `#3f5878`                               |
+
 ## Instruments
 
 The attitude indicator and the RC inputs are instruments, not windows with
