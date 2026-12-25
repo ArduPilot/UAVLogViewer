@@ -46,14 +46,15 @@ suite("parse binary logs", () => {
             const sources =
                 DataflashDataExtractor.extractTrajectorySources(messages);
             expect(sources.length).toBeGreaterThan(0);
-            const trajectory = DataflashDataExtractor.extractTrajectory(
-                messages,
-                sources[0],
+            // a source can be nearly empty (POS while the EKF has no position), but
+            // at least one of them must hold the flight
+            const lengths = sources.map(
+                (source) =>
+                    DataflashDataExtractor.extractTrajectory(messages, source)[
+                        source
+                    ]?.trajectory.length ?? 0,
             );
-            expect(Object.keys(trajectory)).toContain(sources[0]);
-            expect(trajectory[sources[0]].trajectory.length).toBeGreaterThan(
-                10,
-            );
+            expect(Math.max(...lengths)).toBeGreaterThan(10);
         },
     );
 });
