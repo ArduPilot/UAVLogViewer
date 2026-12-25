@@ -34,7 +34,7 @@
         "autoprefixer": "^10.7.1",
         "bootstrap": "^5.3.9",
         "buffer": "^6.0.3",
-        "cesium": "^1.146.0",
+        "cesium": "^1.148.1",
         "colormap": "^2.3.2",
         "culori": "^4.0.2",
         "dji-log-parser-js": "^0.9.0",
