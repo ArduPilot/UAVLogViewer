@@ -16,8 +16,9 @@ logs. Live demo: [plot.ardupilot.org](http://plot.ardupilot.org).
 
 ## Quick start
 
-Prebuilt production image — no Cesium ion token needed. Uses self-hosted terrain
-and keyless imagery.
+Prebuilt production image — no Cesium ion token needed. Uses keyless imagery and,
+when online, ArduPilot's terrain server unless you mount your own tileset (see
+[Offline use with 3D terrain](#offline-use-with-3d-terrain)).
 
 ```bash
 docker run -p 8080:8080 -d ghcr.io/ardupilot/uavlogviewer:latest
