@@ -118,24 +118,6 @@ export default {
         },
     },
     methods: {
-        waitForMessage(fieldname) {
-            this.$eventHub.$emit("loadType", fieldname.split(".")[0]);
-            let interval;
-            let counter = 0;
-            return new Promise((resolve, reject) => {
-                interval = setInterval(() => {
-                    if (this.state.messages[fieldname.split(".")[0]]) {
-                        clearInterval(interval);
-                        counter += 1;
-                        resolve();
-                    } else if (counter > 6) {
-                        console.log("not resolving");
-                        clearInterval(interval);
-                        reject(new Error("Could not load messageType"));
-                    }
-                }, 2000);
-            });
-        },
         saveParametersToFile() {
             let parameterNameMaxSize = 0;
 

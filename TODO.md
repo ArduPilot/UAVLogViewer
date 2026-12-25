@@ -17,8 +17,6 @@ come the visual consistency, the optimization and the 2.0.0 release.
       what the button does.
 - [ ] Drop zone text: does not mention DJI `.txt` logs, and the text
       touches the box's right border.
-- [ ] The message window is empty until the time moves: it starts at time 0
-      and shows only earlier messages.
 - [ ] `?plots=` with an instance the log lacks (e.g. `GPS[0]`) shows a
       blocking `alert()`: use a non-blocking message.
 - [ ] The standard says Cesium's toolbar is not touched, but

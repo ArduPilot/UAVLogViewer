@@ -61,7 +61,8 @@ export default {
         return {
             filter: "",
             state: store,
-            cursorTime: 0,
+            // null until the time moves: then all the messages show
+            cursorTime: null,
         };
     },
     computed: {
@@ -69,7 +70,7 @@ export default {
             // this seems necessary to force a recomputation
             this.dependOnParams();
             return this.state.textMessages.filter(
-                (key) => key[0] < this.cursorTime,
+                ([time]) => this.cursorTime === null || time < this.cursorTime,
             );
         },
     },
@@ -105,24 +106,6 @@ export default {
         },
         setTime(time) {
             this.cursorTime = time;
-        },
-        waitForMessage(fieldname) {
-            this.$eventHub.$emit("loadType", fieldname.split(".")[0]);
-            let interval;
-            let counter = 0;
-            return new Promise((resolve, reject) => {
-                interval = setInterval(() => {
-                    if (this.state.messages[fieldname.split(".")[0]]) {
-                        clearInterval(interval);
-                        counter += 1;
-                        resolve();
-                    } else if (counter > 6) {
-                        console.log("not resolving");
-                        clearInterval(interval);
-                        reject(new Error("Could not load messageType"));
-                    }
-                }, 2000);
-            });
         },
     },
 };

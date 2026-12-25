@@ -35,3 +35,16 @@ test("a telemetry message keeps its level and loses MAVLink's padding", () => {
     });
     expect(messages).toEqual([[7, 4, "Airspeed 1 warning"]]);
 });
+
+test("all the messages show until the time moves, then only the earlier ones", () => {
+    const textMessages = [[5], [20], [90]];
+    const shown = (cursorTime) =>
+        MessageViewer.computed.filteredData.call({
+            dependOnParams() {},
+            state: { textMessages },
+            cursorTime,
+        });
+    expect(shown(MessageViewer.data().cursorTime)).toEqual(textMessages);
+    expect(shown(0)).toEqual([]);
+    expect(shown(21)).toEqual([[5], [20]]);
+});
