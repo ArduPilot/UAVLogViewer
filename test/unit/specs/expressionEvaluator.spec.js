@@ -1,6 +1,9 @@
 import { describe, expect, test } from "vitest";
 import "@/shared/lib/mavextra/mavextra";
-import { compileExpression } from "@/features/plot/lib/expressionEvaluator.js";
+import {
+    compileExpression,
+    findMessages,
+} from "@/features/plot/lib/expressionEvaluator.js";
 
 describe("compileExpression", () => {
     test("arithmetic without message references", () => {
@@ -95,4 +98,11 @@ test("MAVExplorer's value{condition}: null when the condition is false", () => {
     expect(f([gps, { Alt: 10, GMS: 100 }])).toBe(2);
     expect(f([gps, { Alt: 10, GMS: 200 }])).toBeNull();
     expect(() => compileExpression("GPS.Alt{fetch(1)}", ["GPS"])).toThrow();
+});
+
+test("constants are not messages", () => {
+    expect(findMessages("ATT.Roll * PI / LN2")).toEqual([["ATT", "Roll"]]);
+    expect(compileExpression("ATT.Roll * PI", ["ATT"])([{ Roll: 2 }])).toBe(
+        2 * Math.PI,
+    );
 });

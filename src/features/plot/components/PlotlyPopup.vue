@@ -264,6 +264,9 @@ export default {
 
             gd.data.forEach((trace) => {
                 const len = Math.min(trace.x.length, trace.y.length);
+                if (len === 0) {
+                    return;
+                }
                 const yInside = [];
 
                 for (let i = 0; i < len; i++) {

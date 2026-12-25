@@ -93,7 +93,8 @@ export function findMessages(expression) {
         .split(QUOTED_RE)
         .filter((_, i) => i % 2 === 0) // the odd parts are the quoted ones
         .flatMap((part) => [...part.matchAll(MESSAGE_RE)])
-        .map(({ groups }) => [groups.message, groups.field]);
+        .map(({ groups }) => [groups.message, groups.field])
+        .filter(([message]) => !Object.hasOwn(SAFE_CONSTANTS, message)); // PI, LN2...
 }
 
 function rewriteMessages(expression, messages) {

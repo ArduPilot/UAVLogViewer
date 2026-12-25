@@ -120,10 +120,8 @@ import { store } from "@/shared/stores/index.js";
 import TreeMenu from "./TreeMenu.vue";
 import Collapse from "@/shared/ui/Collapse.vue";
 import { XMLParser } from "fast-xml-parser";
-import mavgraphs from "@/assets/xml/mavgraphs.xml?raw";
-import mavgraphs2 from "@/assets/xml/mavgraphs2.xml?raw";
-import ekfGraphs from "@/assets/xml/ekfGraphs.xml?raw";
-import ekf3Graphs from "@/assets/xml/ekf3Graphs.xml?raw";
+import { findMessages } from "@/features/plot/lib/expressionEvaluator.js";
+import { loadPresetGraphs } from "@/features/plot/lib/presetGraphs.js";
 import planeDocs from "@/assets/logmetadata/plane.xml?raw";
 import copterDocs from "@/assets/logmetadata/copter.xml?raw";
 import trackerDocs from "@/assets/logmetadata/tracker.xml?raw";
@@ -132,15 +130,6 @@ import subDocs from "@/assets/logmetadata/sub.xml?raw";
 
 // attributes (graph and field names) come back as "@_name"
 const xmlParser = new XMLParser({ ignoreAttributes: false });
-
-// "MSG.field:2" goes on the second axis
-function presetFields(expression) {
-    return expression
-        .split(" ")
-        .map((exp) =>
-            exp.includes(":") ? [exp.replace(":2", ""), 1] : [exp, 0],
-        );
-}
 
 // presets keyed "Folder/Sub/Name" as nested objects, for the tree menu
 function presetTree(presets) {
@@ -224,8 +213,7 @@ export default {
             const dict = {};
             // built-in presets only when the log has all of their fields
             for (const [key, value] of Object.entries(this.messagePresets)) {
-                const fields = value.filter((field) => field[0] !== "");
-                if (!this.addPresetFields(dict, key, fields)) {
+                if (!this.addPresetFields(dict, key, value)) {
                     delete dict[key];
                 }
             }
@@ -239,7 +227,7 @@ export default {
     created() {
         this.$eventHub.$on("messageTypes", this.handleMessageTypes);
         this.$eventHub.$on("presetsChanged", this.loadLocalPresets);
-        this.messagePresets = this.loadXmlPresets();
+        this.messagePresets = loadPresetGraphs().presets;
         this.messageDocs = this.loadXmlDocs();
         this.loadLocalPresets();
     },
@@ -260,24 +248,6 @@ export default {
                 dict[key].messages.push([...field, color++]);
             }
             return true;
-        },
-        loadXmlPresets() {
-            const graphs = {};
-            const files = [mavgraphs, mavgraphs2, ekfGraphs, ekf3Graphs];
-            for (const contents of files) {
-                const result = xmlParser.parse(contents);
-                for (const graph of result.graphs.graph) {
-                    const name = graph["@_name"];
-                    const expressions = Array.isArray(graph.expression)
-                        ? graph.expression
-                        : [graph.expression];
-                    // graphs with several expressions share a name: pad it so each keeps its own key
-                    expressions.forEach((expression, i) => {
-                        graphs[name + " ".repeat(i)] = presetFields(expression);
-                    });
-                }
-            }
-            return graphs;
         },
         loadLocalPresets() {
             const saved = globalThis.localStorage.getItem("savedFields");
@@ -386,36 +356,17 @@ export default {
         isPlottable(msgtype, item) {
             return item !== "TimeUS";
         },
-        findMessagesInExpression(expression) {
-            // delete all expressions after dots (and dots)
-            const toDelete = /\.[A-Za-z-0-9_]+/g;
-            const name = expression.replace(toDelete, "");
-            const RE = /[A-Z][A-Z0-9_]+(\[0-9\])?/g;
-            const fields = name.match(RE);
-            if (fields === null) {
-                return [];
-            }
-            return fields;
-        },
-        isAvailable(msg) {
-            const msgRe = /[A-Z][A-Z0-9_]+(\[\d\])?(\.\w+)?/g;
-            const match = msg[0].match(msgRe);
-            if (!match) {
-                return true;
-            }
-            const msgName = match[0].split(".")[0];
-            if (!this.messageTypes[msgName]) {
-                return false;
-            }
-            const fieldName = match[0].split(".")[1];
-            if (fieldName === undefined) {
-                return true;
-            }
-            if (!this.messageTypes[msgName].complexFields[fieldName]) {
-                console.log("missing field " + msgName + "." + fieldName);
-                return false;
-            }
-            return true;
+        // whether the log has every message and field of a preset's expression
+        isAvailable([expression]) {
+            return findMessages(expression).every(([message, field]) => {
+                const type = this.messageTypes[message];
+                return (
+                    type !== undefined &&
+                    (field === undefined ||
+                        field === "time_boot_ms" ||
+                        type.complexFields[field] !== undefined)
+                );
+            });
         },
     },
 };

@@ -181,7 +181,7 @@ function applyUrlRanges(param) {
 }
 
 // instanced messages (TYPE[n]) in an expression; these are loaded on demand
-const INSTANCE_RE = /(?<!\.)\b[A-Z][A-Z0-9_]+\[\d\]/g;
+const INSTANCE_RE = /(?<!\.)\b[A-Z][A-Z0-9_]+\[\d+\]/g;
 
 export default {
     data() {
@@ -275,6 +275,7 @@ export default {
         this.$eventHub.$on("force-resize-plotly", this.resize);
         this.$eventHub.$on("child-zoomed", this.onTimeRangeChanged);
         this.zoomInterval = null;
+        this.keptRange = null; // log times, see plot()
         this.axis = timeAxis(this.timeOrigin);
     },
     mounted() {
@@ -429,6 +430,9 @@ export default {
 
             gd.data.forEach((trace) => {
                 const len = Math.min(trace.x.length, trace.y.length);
+                if (len === 0) {
+                    return;
+                }
                 const yInside = [];
 
                 for (let i = 0; i < len; i++) {
@@ -640,45 +644,29 @@ export default {
                 for (const key of Object.keys(data)) {
                     newobj[key] = data[key][timeIndexes[fieldIndex]];
                 }
+                // the DataFlash parser replaces it with time_boot_ms
+                newobj.TimeUS ??= newobj.time_boot_ms * 1000;
                 vals.push(newobj);
             }
             return vals;
         },
-        evaluateExpression(expression1) {
-            const start = new Date();
-            if (expression1 in this.state.plotCache) {
-                console.log("HIT: " + expression1);
-                return this.state.plotCache[expression1];
-            }
-            console.log("MISS! evaluating : " + expression1);
-            const messages = findMessages(expression1).map((field) => field[0]);
-            console.log(messages);
-            if (
-                messages.length > 0 &&
-                this.state.messages[messages[0]] === undefined
-            ) {
-                console.log("ERROR: message " + messages[0] + " not found");
-                return { error: "message " + messages[0] + " not found" };
-            }
-            const x = this.expressionTimes(messages);
-            let f;
-            try {
-                f = compileExpression(expression1, messages);
-            } catch (e) {
-                return { error: e };
-            }
-            // lowpass()/delta() keep state between samples: start from a clean state
-            globalThis.resetFilterState();
+        // the points of a compiled expression, or the error
+        evaluateSamples(f, messages, times) {
             // used to find the corresponding time indexes between messages
             const timeIndexes = new Array(messages.length).fill(0);
+            const x = [];
             const y = [];
-            for (const time of x) {
+            for (const time of times) {
                 const vals = this.rowsAt(messages, timeIndexes, time);
                 let val;
                 try {
                     val = f(vals);
                 } catch (e) {
                     return { error: e };
+                }
+                // the expression's {condition} leaves this sample out
+                if (val === null) {
+                    continue;
                 }
                 if (typeof val !== "number") {
                     return {
@@ -689,7 +677,42 @@ export default {
                 }
                 // NaN/Infinity → gap in the series.
                 // Handles: sqrt(negative) → NaN, 1/0 → Infinity, log(-1) → NaN, 0/0 → NaN.
+                x.push(time);
                 y.push(Number.isFinite(val) ? val : null);
+            }
+            return { x, y };
+        },
+        evaluateExpression(expression1) {
+            const start = new Date();
+            if (expression1 in this.state.plotCache) {
+                console.log("HIT: " + expression1);
+                return this.state.plotCache[expression1];
+            }
+            console.log("MISS! evaluating : " + expression1);
+            const messages = findMessages(expression1).map((field) => field[0]);
+            console.log(messages);
+            const missing = messages.find(
+                (message) => this.state.messages[message] === undefined,
+            );
+            if (missing !== undefined) {
+                console.log("ERROR: message " + missing + " not found");
+                return { error: "message " + missing + " not found" };
+            }
+            let f;
+            try {
+                f = compileExpression(expression1, messages);
+            } catch (e) {
+                return { error: e };
+            }
+            // lowpass()/delta() keep state between samples: start from a clean state
+            globalThis.resetFilterState();
+            const samples = this.evaluateSamples(
+                f,
+                messages,
+                this.expressionTimes(messages),
+            );
+            if ("error" in samples) {
+                return samples;
             }
             console.log(
                 "evaluated " +
@@ -698,10 +721,7 @@ export default {
                     (Date.now() - start) +
                     "ms",
             );
-            const data = this.addGaps({
-                x,
-                y,
-            });
+            const data = this.addGaps(samples);
             this.state.plotCache[expression1] = keepRaw(data);
             console.log("Evaluation took " + (Date.now() - start) + "ms");
             this.cleanupCache();
@@ -736,26 +756,12 @@ export default {
             }
             return newData;
         },
-        // false (and the first error recorded) when an expression can't be plotted
-        expressionsArePlottable() {
-            const errors = [];
-            for (const expression of this.state.expressions) {
-                const [canplot, error] = this.expressionCanBePlotted(
-                    expression,
-                    false,
-                );
-                if (!canplot) {
-                    errors.push(error);
-                    this.state.expressionErrors = errors;
-                    return false;
-                }
-                errors.push(null);
-            }
-            return true;
-        },
         // Plotly trace of an expression; also records its error and titles its y axis
         traceFor(expression) {
-            let data = this.evaluateExpression(expression.name);
+            const [canPlot, error] = this.expressionCanBePlotted(expression);
+            let data = canPlot
+                ? this.evaluateExpression(expression.name)
+                : { error };
             if ("error" in data) {
                 this.state.expressionErrors.push(data.error);
                 data = { x: [], y: [] };
@@ -817,13 +823,15 @@ export default {
             }
             plotOptions.title = { text: this.state.file };
             this.state.expressionErrors = [];
-            if (!this.expressionsArePlottable()) {
-                return;
-            }
 
-            const messages = this.state.expressions.flatMap((expression) =>
-                findMessages(expression.name).map((message) => message[0]),
-            );
+            // an expression that can't be plotted shows its error, see traceFor()
+            const messages = this.state.expressions
+                .filter(
+                    (expression) => this.expressionCanBePlotted(expression)[0],
+                )
+                .flatMap((expression) =>
+                    findMessages(expression.name).map((message) => message[0]),
+                );
             if (!this.messagesAreAvailable(messages)) {
                 this.waitForMessages(messages)
                     .then(this.plot)
@@ -860,6 +868,7 @@ export default {
             };
             if (this.plotInstance === null) {
                 if (urlTimeRange) {
+                    this.keptRange = urlTimeRange;
                     plotOptions.xaxis.range = urlTimeRange.map(
                         this.axis.toAxis,
                     );
@@ -872,10 +881,18 @@ export default {
                     config,
                 );
             } else {
-                // the same times, also when the axis changed (the log's start time arrived)
-                plotOptions.xaxis.range = this.gd._fullLayout.xaxis.range.map(
-                    (value) => this.axis.toAxis(previous.fromAxis(value)),
-                );
+                // the same times, also when the axis changed (the log's start time arrived).
+                // A plot without data has no range worth keeping.
+                if (this.gd.data.some((trace) => trace.x.length > 0)) {
+                    this.keptRange = this.gd._fullLayout.xaxis.range.map(
+                        previous.fromAxis,
+                    );
+                }
+                if (this.keptRange) {
+                    plotOptions.xaxis.range = this.keptRange.map(
+                        this.axis.toAxis,
+                    );
+                }
                 Plotly.newPlot(this.gd, plotData, plotOptions, config);
             }
             console.log("plotting done in " + (Date.now() - start) + "ms");
@@ -966,8 +983,14 @@ export default {
         },
         addModeShapes() {
             const shapes = [];
-            const modeChanges = [...this.state.flightModeChanges];
-            modeChanges.push([this.axis.fromAxis(dataEnd(this.gd.data)), null]);
+            const end = dataEnd(this.gd.data);
+            // no bands on a plot without data
+            const modeChanges = Number.isFinite(end)
+                ? [
+                      ...this.state.flightModeChanges,
+                      [this.axis.fromAxis(end), null],
+                  ]
+                : [];
 
             for (let i = 0; i < modeChanges.length - 1; i++) {
                 shapes.push({
