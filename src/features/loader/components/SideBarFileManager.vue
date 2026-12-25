@@ -133,16 +133,13 @@ export default {
                 this.state.metadata = event.data.metadata;
             } else if (event.data.messages) {
                 this.state.messages = keepRaw(event.data.messages);
-                this.$eventHub.$emit("messages");
             } else if (event.data.messagesDoneLoading) {
                 this.$eventHub.$emit("messagesDoneLoading");
             } else if (event.data.messageType) {
                 this.state.messages[event.data.messageType] =
                     event.data.messageList;
-                this.$eventHub.$emit("messages");
             } else if (event.data.files) {
                 this.state.files = keepRaw(event.data.files);
-                this.$eventHub.$emit("messages");
             } else if (event.data.url) {
                 this.downloadFileFromURL(event.data.url);
             }

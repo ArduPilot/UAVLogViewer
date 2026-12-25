@@ -292,7 +292,6 @@ export default {
         this.instruction = "";
         this.$eventHub.$on("togglePlot", this.togglePlot);
         this.$eventHub.$on("addPlots", this.addPlots);
-        this.$eventHub.$on("plot", this.plot);
     },
     beforeUnmount() {
         this.$eventHub.$off("cesium-time-changed", this.setCursorTime);
@@ -301,7 +300,6 @@ export default {
         this.$eventHub.$off("child-zoomed", this.onTimeRangeChanged);
         this.$eventHub.$off("togglePlot", this.togglePlot);
         this.$eventHub.$off("addPlots", this.addPlots);
-        this.$eventHub.$off("plot", this.plot);
         clearInterval(this.interval);
         clearTimeout(this.plotTimer);
     },

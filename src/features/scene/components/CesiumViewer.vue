@@ -58,7 +58,6 @@ import {
     Entity,
     ScreenSpaceEventHandler,
     ScreenSpaceEventType,
-    knockout,
     Cartographic,
     sampleTerrainMostDetailed,
     HeadingPitchRange,
@@ -537,12 +536,6 @@ export default {
                     // Saving the camera in the URL is off until it can be restored (https://github.com/igoutta/UAVLogViewer/issues/2)
                     // this.viewer.camera.moveEnd.addEventListener(this.onCameraUpdate)
 
-                    knockout
-                        .getObservable(
-                            this.viewer.clockViewModel,
-                            "shouldAnimate",
-                        )
-                        .subscribe(this.onAnimationChange);
                     const layers = this.viewer.scene.imageryLayers;
                     const xofs = 0.00001;
                     const options = {
@@ -1166,9 +1159,6 @@ export default {
             this.scaleBarWidth = Math.round(distance / pixelDistance);
             this.scaleBarLabel =
                 distance >= 1000 ? distance / 1000 + " km" : distance + " m";
-        },
-        onAnimationChange(isAnimating) {
-            this.$eventHub.$emit("animation-changed", isAnimating);
         },
         // onRangeChanged (event) {
         //     this.viewer.timeline.zoomTo(this.msToCesiumTime(event[0]), this.msToCesiumTime(event[1]))
