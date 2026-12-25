@@ -2722,6 +2722,14 @@ input#collapsible {
     transition: all 1s ease;
 }
 
+/* the clock's button goes to the present time, which is never in a log (Cesium then
+   gives it the disabled class instead of its own) */
+
+.cesium-animation-rectButton:first-child,
+.cesium-animation-buttonDisabled:first-child {
+    display: none;
+}
+
 /* HELP BUTTON */
 
 .cesium-navigation-help-button svg {
