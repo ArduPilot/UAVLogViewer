@@ -81,6 +81,10 @@ export const store = reactive({
         "#d62728",
         "#9467BD",
         "#8C564B",
+        "#e377c2",
+        "#7f7f7f",
+        "#bcbd22",
+        "#17becf",
     ],
     radioMode: "2",
     /* global _COMMIT_ */

@@ -149,7 +149,7 @@ export default {
 
 .color-picker-grid {
     display: grid;
-    grid-template-columns: repeat(3, auto);
+    grid-template-columns: repeat(5, auto);
     gap: 0.5rem;
     padding: 0.5rem;
 }

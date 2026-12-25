@@ -25,14 +25,15 @@ describe("free plot axis and color", () => {
     });
 
     test("fall back to the last ones when all are taken", () => {
-        const s = state(
-            store.allAxis.map((axis, i) => ({
-                axis,
-                color: store.allColors[i],
-            })),
-        );
-        expect(firstFreeAxis(s)).toBe(store.allAxis.at(-1));
-        expect(firstFreeColor(s)).toBe(store.allColors.at(-1));
+        const axes = state(store.allAxis.map((axis) => ({ axis })));
+        expect(firstFreeAxis(axes)).toBe(store.allAxis.at(-1));
+        const colors = state(store.allColors.map((color) => ({ color })));
+        expect(firstFreeColor(colors)).toBe(store.allColors.at(-1));
+    });
+
+    test("there are 10 different colors, and 6 axes", () => {
+        expect(new Set(store.allColors).size).toBe(10);
+        expect(store.allAxis).toEqual([0, 1, 2, 3, 4, 5]);
     });
 });
 
