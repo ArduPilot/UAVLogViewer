@@ -3,11 +3,12 @@
 # ---- Build stage: install dependencies and compile the static site ----
 FROM node:24-trixie-slim AS build
 
-# git is needed for the submodules and the build commit hash
+# git is needed for the submodules and the build commit hash. The versions end in * because Debian
+# removes a package revision from its servers when it publishes the next one
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
-        ca-certificates=20250419 \
-        git=1:2.47.3-0+deb13u1 && \
+        ca-certificates=20250419* \
+        git=1:2.47.* && \
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /usr/src/app
