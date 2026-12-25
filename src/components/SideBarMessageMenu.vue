@@ -277,7 +277,7 @@ export default {
             return fields
         },
         isAvailable (msg) {
-            const msgRe = /[A-Z][A-Z0-9_]+(\[[0-9]\])?(\.[a-zA-Z0-9_]+)?/g
+            const msgRe = /[A-Z][A-Z0-9_]+(\[[0-9]+\])?(\.[a-zA-Z0-9_]+)?/g
             const match = msg[0].match(msgRe)
             if (!match) {
                 return true

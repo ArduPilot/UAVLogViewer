@@ -484,8 +484,8 @@ export default {
         addPlots (plots) {
             this.state.plotLoading = true
             const requested = new Set()
-            const RE = /[A-Z][A-Z0-9_]+(\[[0-9]\])?\.[a-zA-Z0-9]+/g
-            const RE2 = /[A-Z][A-Z0-9_]+(\[[0-9]\])/g
+            const RE = /[A-Z][A-Z0-9_]+(\[[0-9]+\])?\.[a-zA-Z0-9]+/g
+            const RE2 = /[A-Z][A-Z0-9_]+(\[[0-9]+\])/g
             for (const plot of plots) {
                 const expression = plot[0]
                 // ensure we have the data
