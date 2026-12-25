@@ -86,7 +86,7 @@ Use the existing `#3a4f6b` from widget.css. Do not invent a second lighter navy.
 ## Disabled
 
     background: #b8c0cc;
-    color: #666;
+    color: #444;
     cursor: not-allowed;
 
 No transition when disabled.

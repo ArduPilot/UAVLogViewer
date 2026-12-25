@@ -444,8 +444,8 @@ i {
 }
 
 /* SCROLLBAR -- white thumb to stand out against the dark sidebar gradient.
-   App.vue's #paneContent scrollbar (dark) handles the widgets, so these rules
-   are scoped to .nav-side-menu to leave that untouched. */
+   The tool windows have their own dark one (widget.css), so these rules are
+   scoped to .nav-side-menu. */
 
 .nav-side-menu,
 .nav-side-menu * {

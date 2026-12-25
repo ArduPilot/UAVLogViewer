@@ -18,7 +18,7 @@
     overflow: hidden; /* ← clips scrollbar + any overflow to the rounded corners */
 }
 
-/* bottom-right resize handle — hit zone is 1.25 × --uav-handle-size */
+/* bottom-right resize handle — its hit zone is larger, see useWidget.js */
 .uav-widget__resize {
     position: absolute;
     bottom: 0;
@@ -48,7 +48,7 @@
     background-color: #3a4f6b;
 }
 
-/* top-left grab handle — hit zone is 2 × --uav-handle-size */
+/* top-left grab handle — its hit zone is larger, see useWidget.js */
 .uav-widget__move {
     position: absolute;
     top: 0;

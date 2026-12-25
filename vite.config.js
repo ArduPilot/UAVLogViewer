@@ -63,7 +63,7 @@ export default defineConfig(({ command, mode }) => ({
         _COMMIT_: JSON.stringify(gitCommit()),
         _BUILDDATE_: JSON.stringify(new Date().toString()),
         CESIUM_BASE_URL: JSON.stringify(""),
-        // Node's name for it, which Plotly's has-hover uses (webpack 5 mapped it by itself)
+        // Node's name for it, which Plotly's has-hover uses
         global: "globalThis",
     },
     resolve: {
@@ -75,7 +75,7 @@ export default defineConfig(({ command, mode }) => ({
         outDir: "dist",
         // the URLs plot.ardupilot.org has always had (static/...)
         assetsDir: "static",
-        // files under 10 kB become data URLs, as with webpack
+        // files under 10 kB become data URLs
         assetsInlineLimit: 10000,
         rolldownOptions: {
             output: {

@@ -10,9 +10,9 @@ export const widgetProps = {
 };
 
 // Corner hit zones, as multiples of --uav-handle-size (the painted
-// handle size, defined in widget.css). At the current 20px these come
-// out to 40px (move) and 25px (resize) — larger than the painted handle
-// so a trackpad or finger can grab the corner without precision aiming.
+// handle size, defined in widget.css). At the current 20px both come
+// out to 30px — larger than the painted handle so a trackpad or finger
+// can grab the corner without precision aiming.
 // If the CSS var grows, the hit zones follow.
 const MOVE_HIT_MULTIPLIER = 1.5;
 const RESIZE_HIT_MULTIPLIER = 1.5;

@@ -55,7 +55,7 @@ import { toRaw } from "vue";
 import { keepRaw, store, resetLogState } from "@/shared/stores/index.js";
 import { downloadObjectUrl } from "@/shared/lib/download.js";
 
-// webpack 5 and Vite both bundle a worker created this way
+// Vite bundles a worker created this way by itself
 const worker = new Worker(
     new URL("../parsers/parser.worker.js", import.meta.url),
     { type: "module" },
