@@ -86,3 +86,5 @@ __pycache__/
 
 # vscode
 .vscode/
+# copies made by a VS Code extension
+.snapshots/
