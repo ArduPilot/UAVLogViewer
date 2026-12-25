@@ -50,8 +50,8 @@ export default {
             name: "TxInputsViewer",
             width: 294,
             height: 150,
-            left: 50,
-            top: 12,
+            left: 108,
+            top: 48,
         });
     },
     data() {

@@ -76,8 +76,8 @@ export default {
             name: "ParamViewer",
             width: 300,
             height: 215,
-            left: 540,
-            top: 0,
+            left: 108,
+            top: 256,
         });
     },
     data() {

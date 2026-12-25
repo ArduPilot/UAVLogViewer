@@ -44,7 +44,8 @@ function track(move) {
     document.addEventListener("touchend", stop);
 }
 
-// geometry: the widget's name and its initial width, height, left and top in pixels
+// geometry: the widget's name and its initial width, height, left and top in pixels; left counts from
+// the right edge of the sidebar, whose width depends on the window's
 export function useWidget(props, emit, { name, width, height, left, top }) {
     const box = {
         width: ref(width),
@@ -99,6 +100,13 @@ export function useWidget(props, emit, { name, width, height, left, top }) {
 
     onMounted(() => {
         const pane = document.getElementById(divName);
+        const sidebar = document.querySelector(".nav-side-menu");
+        const mapLeft = sidebar?.getBoundingClientRect().right ?? 0;
+        // inside the window, also when it is narrow
+        box.left.value = Math.max(
+            0,
+            Math.min(mapLeft + left, window.innerWidth - pane.offsetWidth),
+        );
 
         const handleSize =
             Number.parseFloat(

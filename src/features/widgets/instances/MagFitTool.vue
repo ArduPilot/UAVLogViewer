@@ -430,7 +430,7 @@ export default {
             name: "MagFitTool",
             width: 580,
             height: 680,
-            left: 432,
+            left: 112,
             top: 12,
         });
     },

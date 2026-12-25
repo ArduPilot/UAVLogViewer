@@ -77,6 +77,7 @@ The work is split in two:
   controls. The radio window can be closed.
 - Closing the plots no longer stops the attitude, radio, message and EKF windows
   from following the time.
+- The tool windows open to the right of the sidebar, whatever its width.
 - MagFit no longer fails with logs whose compass messages lack the usual fields.
 - The attitude indicator has a green ground, and its window a fixed size.
 - The EKF window stops waiting when the log has no EKF status.

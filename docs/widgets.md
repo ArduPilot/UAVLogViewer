@@ -90,7 +90,7 @@ export default {
             name: "<Name>Viewer", // the window's id is pane<Name>Viewer
             width: 300,
             height: 215,
-            left: 0,
+            left: 12, // from the right edge of the sidebar
             top: 0,
         });
     },

@@ -37,8 +37,8 @@ export default {
             name: "AttitudeViewer",
             width: 250,
             height: 250,
-            left: 500,
-            top: 12,
+            left: 570,
+            top: 48,
         });
     },
     data() {

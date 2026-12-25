@@ -131,7 +131,7 @@ export default {
             name: "DeviceIDViewer",
             width: 300,
             height: 215,
-            left: 768,
+            left: 448,
             top: 0,
         });
     },

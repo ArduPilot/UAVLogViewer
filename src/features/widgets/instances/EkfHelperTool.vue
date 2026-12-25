@@ -67,7 +67,7 @@ export default {
             name: "EkfHelperViewer",
             width: 220,
             height: 215,
-            left: 310,
+            left: 12,
             top: 0,
         });
     },
