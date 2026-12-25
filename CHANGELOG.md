@@ -83,6 +83,11 @@ The work is split in two:
   the recording and downloads after them. All the sidebar's buttons look alike, work
   with the keyboard and show which one is active.
 - The files inside a DataFlash log are listed with their folder and size.
+- The loading progress is a ring with the percentage inside. It only goes up: the
+  old bar started full and went back several times.
+- The plot menu opens as soon as the log is ready, without "Processed!" and its
+  two seconds of waiting.
+- After a file that cannot be read, another one can be chosen.
 - The tool windows have the close button in the corner, clear of the scrollbar, and
   their buttons look like the sidebar's.
 - The messages have a color for the time and, in telemetry logs, one for each

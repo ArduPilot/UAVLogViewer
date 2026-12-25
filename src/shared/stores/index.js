@@ -40,7 +40,8 @@ export const store = reactive({
     currentTime: false,
     processDone: false,
     plotOn: false,
-    processStatus: "Pre-processing...",
+    // what went wrong with the file, if anything
+    processStatus: "",
     processPercentage: -1,
     mapLoading: false,
     mapError: null,
@@ -128,6 +129,7 @@ export function resetLogState() {
         mapAvailable: false,
         showMap: false,
         mapError: null,
+        processStatus: "",
         files: undefined,
         flightModeChanges: [],
         events: [],

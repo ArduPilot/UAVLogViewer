@@ -41,16 +41,18 @@
             />
         </div>
         <VProgress
-            v-if="uploadpercentage > -1"
-            :complete="transferMessage"
+            v-if="uploadpercentage > -1 && uploadpercentage < 100"
+            task="Transferring"
             :percent="uploadpercentage"
-        >
-        </VProgress>
+        />
         <VProgress
-            v-if="state.processPercentage > -1"
-            :complete="state.processStatus"
+            v-if="state.processPercentage > -1 && state.processPercentage < 100"
+            task="Processing"
             :percent="state.processPercentage"
-        ></VProgress>
+        />
+        <p v-if="state.processStatus" class="error" role="alert">
+            {{ state.processStatus }}
+        </p>
     </div>
 </template>
 <script>
@@ -59,6 +61,7 @@ import sampleLog from "@/assets/samples/vtol.tlog";
 import { toRaw } from "vue";
 import { keepRaw, store, resetLogState } from "@/shared/stores/index.js";
 import { downloadObjectUrl } from "@/shared/lib/download.js";
+import { createParseProgress } from "@/features/loader/lib/parseProgress.js";
 
 // Vite bundles a worker created this way by itself
 const worker = new Worker(
@@ -66,9 +69,14 @@ const worker = new Worker(
     { type: "module" },
 );
 
+// Progress of the log being parsed; null when none is, as types decoded later report theirs too
+let parseProgress = null;
+
 // Start parsing a log; clears everything left from a previous log first
 function parseLog(file, { isTlog, isDji }) {
     resetLogState();
+    parseProgress = createParseProgress(store.logType);
+    store.processPercentage = 0;
     worker.postMessage({ action: "parse", file, isTlog, isDji });
 }
 
@@ -116,7 +124,6 @@ export default {
             sampleLoaded: false,
             shared: false,
             url: null,
-            transferMessage: "",
             state: store,
             file: null,
             uploadStarted: false,
@@ -127,9 +134,10 @@ export default {
     },
     mounted() {
         worker.onmessage = (event) => {
-            if (event.data.percentage) {
-                this.state.processPercentage = event.data.percentage;
-            } else if (event.data.availableMessages) {
+            if (parseProgress) {
+                this.state.processPercentage = parseProgress(event.data);
+            }
+            if (event.data.availableMessages) {
                 this.$eventHub.$emit(
                     "messageTypes",
                     event.data.availableMessages,
@@ -139,6 +147,7 @@ export default {
             } else if (event.data.messages) {
                 this.state.messages = keepRaw(event.data.messages);
             } else if (event.data.messagesDoneLoading) {
+                parseProgress = null;
                 this.$eventHub.$emit("messagesDoneLoading");
             } else if (event.data.messageType) {
                 this.state.messages[event.data.messageType] =
@@ -184,7 +193,6 @@ export default {
             oReq.onload = () => {
                 const arrayBuffer = oReq.response;
 
-                this.transferMessage = "Download Done";
                 this.sampleLoaded = true;
                 parseLog(arrayBuffer, {
                     isTlog: url.indexOf(".tlog") > 0,
@@ -240,8 +248,7 @@ export default {
         },
         process: async function (file) {
             this.state.file = file.name;
-            this.state.processStatus = "Pre-processing...";
-            this.state.processPercentage = 100;
+            this.state.processPercentage = 0;
             this.file = file;
             this.state.logType = file.name.endsWith("tlog") ? "tlog" : "bin";
             if (file.name.endsWith(".txt")) {
@@ -254,6 +261,9 @@ export default {
                 console.error("Failed to read file", error);
                 this.state.processStatus =
                     "Error reading file: " + (error?.message ?? error);
+                this.state.processPercentage = -1;
+                // back to the drop zone, to choose another
+                this.file = null;
                 return;
             }
             parseLog(data, {
@@ -263,7 +273,6 @@ export default {
         },
         uploadFile() {
             this.uploadStarted = true;
-            this.transferMessage = "Upload Done!";
             this.uploadpercentage = 0;
             const formData = new FormData();
             formData.append("file", this.file);
@@ -276,7 +285,6 @@ export default {
                 } else {
                     alert("error! " + request.status);
                     this.uploadpercentage = 100;
-                    this.transferMessage = "Error Uploading";
                     console.log(request);
                 }
             };
@@ -337,6 +345,12 @@ export default {
 
 #drop_zone p {
     margin: 0;
+}
+
+.error {
+    margin: 1rem;
+    text-align: center;
+    overflow-wrap: anywhere;
 }
 
 #drop_zone:hover {

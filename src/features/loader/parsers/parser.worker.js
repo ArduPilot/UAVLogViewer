@@ -4,6 +4,7 @@ import { onMessage } from "./workerMessages";
 import { MavlinkParser } from "./mavlinkParser";
 import DataflashParser from "./JsDataflashParser/parser";
 import DjiParser from "./djiParser";
+import { DATAFLASH_TYPES } from "./dataflashTypes";
 
 let parser;
 onMessage(async function (event) {
@@ -19,28 +20,7 @@ onMessage(async function (event) {
             await parser.processData(data);
         } else {
             parser = new DataflashParser(true);
-            parser.processData(data, [
-                "CMD",
-                "MSG",
-                "FILE",
-                "MODE",
-                "AHR2",
-                "ATT",
-                "GPS",
-                "POS",
-                "SIM",
-                "XKQ1",
-                "XKQ",
-                "NKQ1",
-                "NKQ2",
-                "XKQ2",
-                "PARM",
-                "MSG",
-                "STAT",
-                "EV",
-                "XKF4",
-                "FNCE",
-            ]);
+            parser.processData(data, DATAFLASH_TYPES);
         }
     } else if (event.data.action === "loadType") {
         if (!parser) {

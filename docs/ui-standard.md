@@ -128,6 +128,13 @@ The wrapper element receives .is-open from v-collapse-toggle (see collapseToggle
 - Widget shell geometry (position, min-size, shadow) — see widget.css.
 - Cesium's own toolbar — third-party, untouched.
 
+## Progress
+
+A 96px ring, 6px thick, that fills clockwise from the top with `#64e9ff`, the
+color of the loading animation, over `rgb(91 100 117 / 40%)`. The percentage goes
+inside and the name of the task below. It goes away when the task ends, with no
+message; only errors leave a text.
+
 ## Table headers
 
 The header of a widget's table is not like its rows: `#4b5563`, weight 700 and a

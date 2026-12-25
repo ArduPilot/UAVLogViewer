@@ -228,14 +228,16 @@ export default {
                 this.state.messages,
             );
 
-            this.state.processStatus = "Processed!";
+            this.state.processPercentage = 100;
             this.state.processDone = true;
-            // Change to plot view after 2 seconds so the Processed status is readable
-            setTimeout(() => {
-                this.$eventHub.$emit("set-selected", "plot");
-            }, 2000);
+            this.$eventHub.$emit("set-selected", "plot");
 
-            // Only set showMap to true if it is available and was previously unavailable
+            // Starting Cesium blocks the page: let it paint the plot tab first
+            setTimeout(this.showMapIfAvailable, 50);
+        },
+
+        // Only set showMap to true if it is available and was previously unavailable
+        showMapIfAvailable() {
             if (!this.state.mapAvailable) {
                 this.state.mapAvailable =
                     this.state.currentTrajectory.length > 0;
