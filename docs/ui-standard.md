@@ -12,6 +12,8 @@ One system, two size tiers. Every value below is extracted from existing code, n
 
 Rationale: sidebar is primary UI, widget content is 11px dense text — 32px buttons inside 11px content look broken. Two tiers, not three.
 
+Every button of the sidebar, its tabs and Add Expression included, has the icon in a 44px square, with at least 10px around it, and the name beside it, outside. The whole item is clickable, and 8px separate the rows. The tabs, Add Expression and the start page's buttons are centered; the menu goes in columns.
+
 ## Radii
 
 | Element                                                    | Radius          |
@@ -82,6 +84,11 @@ Use the existing `#3a4f6b` from widget.css. Do not invent a second lighter navy.
 | --------------- | ------------------------------------- |
 | Sidebar buttons | #252b33 (one step lighter than hover) |
 | Widget buttons  | #162442 (darker than base)            |
+
+## Selected
+
+The open tab of the sidebar and the menu buttons whose window is open:
+`#252b33` with a `#a0a8b8` border. Amber stays for focus only.
 
 ## Disabled
 
@@ -171,7 +178,8 @@ Every other tool window uses the common shell.
 
 Sidebar tier — declared per file:
 
-- `PlotSetup.vue` — buttons (`.add-expression`, `.save-preset`), axis toggle (`.axis-toggle`)
+- `Sidebar.vue` — `.menu-item` and `.menu-grid`: every button of the sidebar, its tabs included
+- `PlotSetup.vue` — axis toggle (`.axis-toggle`)
 - `ColorPicker.vue` — trigger, item cells
 - `SideBarMessageMenu.vue` — `#filterbox`
 - `ExpressionEditor.vue` — `.code-input`

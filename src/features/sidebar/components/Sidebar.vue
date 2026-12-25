@@ -21,42 +21,52 @@
             class="fa-solid fa-bars fa-2x toggle-btn"
         ></i>
         <Collapse name="menucontent" class="menu-content" visible>
-            <span v-if="state.file" class="filename"
-                >Current file: {{ state.file }}</span
-            >
+            <span v-if="state.file" class="filename" :title="state.file">{{
+                state.file
+            }}</span>
             <div class="tabholder">
                 <!-- Home -->
-                <a
+                <button
                     v-if="!state.processDone"
-                    :class="selected === 'home' ? 'selected' : ''"
+                    type="button"
+                    class="menu-item"
+                    :aria-pressed="selected === 'home'"
                     @click="selected = 'home'"
                 >
-                    <i class="fa-solid fa-house"></i>Home</a
-                >
+                    <i class="fa-solid fa-house"></i>Home
+                </button>
                 <!-- Plot -->
-                <a
+                <button
                     v-if="state.processDone"
-                    :class="selected === 'plot' ? 'selected' : ''"
+                    type="button"
+                    class="menu-item"
+                    :aria-pressed="selected === 'plot'"
                     @click="selected = 'plot'"
                 >
-                    <i class="fa-solid fa-chart-line"></i>Plot</a
-                >
+                    <i class="fa-solid fa-chart-line"></i>Plot
+                </button>
                 <!-- 3D: reopens the 3D view after its close button -->
-                <a
+                <button
                     v-if="state.mapAvailable && !state.showMap"
+                    type="button"
+                    class="menu-item"
                     title="Show the 3D view"
                     @click="state.showMap = true"
                 >
-                    <i class="fa-solid fa-cube"></i>3D</a
-                >
+                    <i class="fa-solid fa-cube"></i>3D
+                </button>
                 <!-- more -->
-                <a
+                <button
                     v-if="state.processDone"
-                    :class="selected === 'other' ? 'selected' : ''"
+                    type="button"
+                    class="menu-item"
+                    title="Tool windows, recording and downloads"
+                    aria-label="Tool windows, recording and downloads"
+                    :aria-pressed="selected === 'other'"
                     @click="selected = 'other'"
                 >
                     <i class="fa-solid fa-ellipsis-vertical"></i>
-                </a>
+                </button>
             </div>
         </Collapse>
         <!-- TOGGLE MENU -->
@@ -73,119 +83,77 @@
                 </div>
                 <div v-if="selected === 'other'">
                     <!-- PARAM/MESSAGES/RADIO -->
-                    <hr />
-                    <a class="centered-section"> Show / hide </a>
-                    <div v-if="state.processDone" class="show-hide">
-                        <label v-if="state.params">
-                            <i class="fa-solid fa-gears circle"></i>
-                            <input v-model="state.showParams" type="checkbox" />
-                            <a class="check-font"> Parameters </a>
-                        </label>
-                        <label>
-                            <i class="fa-solid fa-gamepad circle"></i>
-                            <input
-                                v-model="state.showRcInputs"
-                                type="checkbox"
-                            />
-                            <a class="check-font"> RC Inputs </a>
-                        </label>
-                        <label>
-                            <i class="fa-solid fa-compass circle"></i>
-                            <input v-model="state.showMagfit" type="checkbox" />
-                            <a class="check-font"> Mag Fit Tool </a>
-                        </label>
-                        <label>
-                            <i class="fa-solid fa-compass circle"></i>
-                            <input
-                                v-model="state.showEkfHelper"
-                                type="checkbox"
-                            />
-                            <a class="check-font"> EKF helper </a>
-                        </label>
-                        <label v-if="state.textMessages">
-                            <i class="fa-solid fa-comment circle"></i>
-                            <input
-                                v-model="state.showMessages"
-                                type="checkbox"
-                            />
-                            <a class="check-font"> Messages </a>
-                        </label>
-                        <label>
-                            <i class="fa-solid fa-plane-departure circle"></i>
-                            <input
-                                v-model="state.showAttitude"
-                                type="checkbox"
-                            />
-                            <a class="check-font"> Attitude </a>
-                        </label>
+                    <div v-if="state.processDone" class="menu-grid">
+                        <span class="menu-title">Show / Hide</span>
+                        <button
+                            v-for="{ flag, name, icon } in widgets"
+                            :key="flag"
+                            type="button"
+                            class="menu-item"
+                            :aria-pressed="state[flag]"
+                            @click="state[flag] = !state[flag]"
+                        >
+                            <i class="fa-solid" :class="icon"></i>
+                            <span>{{ name }}</span>
+                        </button>
+                        <span class="menu-title">Record / Export</span>
                         <button
                             v-if="!recording"
                             type="button"
-                            class="menu-action"
+                            class="menu-item"
                             @click="startCapture"
                         >
-                            <i class="fa-solid fa-play circle"></i>
-                            <a class="check-font"> Record </a>
+                            <i class="fa-solid fa-play"></i>
+                            <span>Record</span>
                         </button>
                         <button
                             v-if="recording"
                             type="button"
-                            class="menu-action"
+                            class="menu-item"
                             @click="stopCapture"
                         >
-                            <i class="fa-solid fa-stop circle"></i>
-                            <a class="check-font"> End Rec </a>
+                            <i class="fa-solid fa-stop"></i>
+                            <span>End Rec</span>
                         </button>
                         <a
                             v-if="chunks"
-                            class="menu-action"
+                            class="menu-item"
                             :href="downloadURL"
                             :download="fileName"
                         >
-                            <i class="fa-solid fa-download circle"></i>
-                            <span class="check-font download-text">
-                                Download
-                            </span>
+                            <i class="fa-solid fa-download"></i>
+                            <span>Download</span>
                         </a>
                         <button
                             v-if="state.logType === 'tlog'"
                             type="button"
-                            class="menu-action"
+                            class="menu-item"
+                            title="Download a log with starting and end time matching the current views"
                             @click="downloadTrimmed"
                         >
-                            <i
-                                class="fa-solid fa-download circle"
-                                title="Download a log with starting and end time matching the current views"
-                            >
-                            </i>
-                            <a class="check-font"> Trimmed log </a>
+                            <i class="fa-solid fa-scissors"></i>
+                            <span>Trimmed log</span>
                         </button>
-                        <label>
-                            <i
-                                class="fa-solid fa-microchip circle"
-                                title="Show a widget with the detected sensors"
-                            >
-                            </i>
-                            <input
-                                v-model="state.showDeviceIDs"
-                                type="checkbox"
-                            />
-                            <a class="check-font"> Sensors </a>
-                        </label>
                     </div>
-                    <div v-if="state.files" class="show-hide">
-                        <ul class="files-list">
-                            <span class="files-header">Files:</span>
-                            <li
-                                v-for="filename in Object.keys(state.files)"
-                                :key="filename"
-                                href="#"
-                                @click="downloadFile(filename)"
+                    <div v-if="state.files" class="menu-grid">
+                        <span class="menu-title">Files</span>
+                        <button
+                            v-for="{ path, name, folder, size } in files"
+                            :key="path"
+                            type="button"
+                            class="menu-item file"
+                            :title="path"
+                            @click="downloadFile(path)"
+                        >
+                            <i class="fa-solid fa-file-arrow-down"></i>
+                            <span class="file-name"
+                                >{{ name
+                                }}<small v-if="folder">{{
+                                    folder
+                                }}</small></span
                             >
-                                <i class="fa-solid fa-file-arrow-down"></i>
-                                {{ filename }}
-                            </li>
-                        </ul>
+                            <small>{{ size }}</small>
+                        </button>
                     </div>
                 </div>
             </Collapse>
@@ -201,6 +169,17 @@ import PlotSetup from "@/features/plot/components/PlotSetup.vue";
 import Collapse from "@/shared/ui/Collapse.vue";
 import githubIcon from "@/assets/images/GitHub-Mark-64px.png";
 import wikiIcon from "@/assets/images/wiki.svg";
+
+// the tool windows, by use; flag is what shows them in the store
+const WIDGETS = [
+    { flag: "showAttitude", name: "Attitude", icon: "fa-plane-departure" },
+    { flag: "showRcInputs", name: "RC Inputs", icon: "fa-gamepad" },
+    { flag: "showParams", name: "Parameters", icon: "fa-gears" },
+    { flag: "showMessages", name: "Messages", icon: "fa-comment" },
+    { flag: "showDeviceIDs", name: "Sensors", icon: "fa-microchip" },
+    { flag: "showEkfHelper", name: "EKF Helper", icon: "fa-compass" },
+    { flag: "showMagfit", name: "Mag Fit", icon: "fa-magnet" },
+];
 
 export default {
     name: "Sidebar",
@@ -219,6 +198,33 @@ export default {
             downloadURL: "",
             fileName: "video.mp4",
         };
+    },
+    computed: {
+        widgets() {
+            // these two need their data
+            const missing = {
+                showParams: !this.state.params,
+                showMessages: !this.state.textMessages,
+            };
+            return WIDGETS.filter(({ flag }) => !missing[flag]);
+        },
+        // the files inside a DataFlash log, such as @SYS/uarts.txt
+        files() {
+            return Object.entries(this.state.files ?? {}).map(
+                ([path, { length }]) => {
+                    const cut = path.lastIndexOf("/");
+                    return {
+                        path,
+                        name: path.slice(cut + 1),
+                        folder: path.slice(0, Math.max(cut, 0)),
+                        size:
+                            length < 1000
+                                ? `${length} B`
+                                : `${(length / 1000).toFixed(1)} kB`,
+                    };
+                },
+            );
+        },
     },
     watch: {
         blob() {
@@ -293,18 +299,13 @@ export default {
 <style>
 span.buildinfo {
     font-size: 70%;
-    margin-left: 30px;
+    margin-left: 1rem;
     display: block;
     opacity: 0.5;
 }
 
 a.section {
     margin-left: 6px;
-}
-
-a.centered-section {
-    text-align: center;
-    display: block;
 }
 
 .nav-side-menu.col-lg-2 {
@@ -368,6 +369,7 @@ a.centered-section {
 
 .nav-side-menu li {
     padding-left: 0;
+    transition: background-color 0.15s ease;
     border-left: 3px solid #2e353d;
     border-bottom: 1px solid #23282e;
 }
@@ -381,7 +383,6 @@ a.centered-section {
 .nav-side-menu li:hover {
     border-left: 3px solid #01204191;
     background-color: rgb(52 70 100 / 33.6%);
-    transition: all 1s ease;
 }
 
 i {
@@ -390,46 +391,105 @@ i {
 
 /* SHOW / HIDE */
 
-.show-hide {
-    text-align: center;
+/* as many columns as fit, two in the usual widths, aligned with the tabs */
+.menu-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7.25rem, 1fr));
+    gap: 0.5rem;
+    margin: 0 1rem 1rem;
 }
 
-.circle {
-    cursor: pointer;
-
-    /* the icon is the circle: Font Awesome 7 gives icons a width through this variable */
-    --fa-width: 52px;
-
-    margin-left: 8px;
-    background-color: rgb(47 60 83 / 63%);
-    width: 52px;
-    height: 52px;
-    padding: 17px;
-    border-radius: 50px;
+/* one column in the middle, with its icons in line */
+.menu-grid.centered {
+    grid-template-columns: max-content;
+    justify-content: center;
 }
 
-.circle:hover {
-    background-color: rgb(58 71 94 / 63%);
-    box-shadow: 0 0 12px 0 rgb(24 106 173 / 28.1%);
+.menu-title {
+    grid-column: 1 / -1;
+    margin-top: 0.5rem;
+    font-size: 0.8125rem;
+    opacity: 0.8;
 }
 
-.show-hide .menu-action {
-    display: inline-block;
-    padding: 6px;
+/* every button of the sidebar: the icon in a square, the name beside it; see docs/ui-standard.md */
+.menu-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0;
     border: 0;
     background: none;
-    color: inherit;
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.8125rem;
+    line-height: 1.2;
+    text-align: start;
     text-decoration: none;
+    cursor: pointer;
 }
 
-.show-hide input[type="checkbox"] {
-    display: none;
-    visibility: hidden;
+.menu-item i {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: 0;
+    border: 1px solid rgb(91 100 117 / 76%);
+    border-radius: 4px;
+    background: #1a1e24;
+    font-size: 1.125rem;
+    transition: background-color 0.15s ease;
 }
 
-.check-font {
-    padding: 0;
-    font-size: 13px;
+.menu-item:hover {
+    color: #fff;
+}
+
+.menu-item:hover i {
+    background: color-mix(in srgb, #1a1e24 92%, white);
+}
+
+.menu-item:active i,
+.menu-item[aria-pressed="true"] i {
+    background: #252b33;
+}
+
+.menu-item[aria-pressed="true"] i {
+    border-color: #a0a8b8;
+}
+
+.menu-item:focus-visible {
+    outline: none;
+}
+
+.menu-item:focus-visible i {
+    border-color: #d47f00;
+    box-shadow: 0 0 4px 0 rgb(212 127 0 / 40%);
+}
+
+/* a list: name and folder, and the size at the end of the row */
+.menu-item.file {
+    grid-column: 1 / -1;
+}
+
+.file-name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.file small {
+    font-size: 0.6875rem;
+    opacity: 0.7;
+}
+
+.file-name small {
+    display: block;
 }
 
 /* SCROLLBAR -- white thumb to stand out against the dark sidebar gradient.
@@ -495,35 +555,13 @@ a:hover {
 
 .tabholder {
     display: flex;
-    flex-flow: row wrap;
     justify-content: space-evenly;
-    overflow: hidden;
     padding: 0 0 12px;
-    cursor: pointer;
-    font-size: 16px;
 }
 
 /* without a log there is no file name above the tabs to keep them off the header */
 .tabholder:first-child {
     padding-top: 12px;
-}
-
-.tabholder a {
-    background: rgb(41 51 75);
-    float: left;
-    padding: 2px 9px;
-    border: 1px solid rgb(91 100 117 / 76%);
-    border-radius: 30px;
-}
-
-a.selected {
-    color: rgb(247 248 248);
-    box-shadow: 0 0 12px 0 rgb(125 125 125 / 55%);
-}
-
-.tabholder a:hover {
-    box-shadow: 0 0 12px 0 rgb(125 125 125 / 55%);
-    transition: all 1s ease;
 }
 
 /* LABELS */
@@ -629,38 +667,14 @@ label {
     }
 }
 
+/* one line; the whole name shows on hover */
 .filename {
     display: block;
+    overflow: hidden;
+    margin: 0.5rem 1rem;
     text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     opacity: 0.8;
-    margin: 6px;
-}
-
-.download-text {
-    color: #fff;
-    text-decoration: none;
-}
-
-.download-text:hover {
-    text-decoration: none;
-    color: #fff;
-}
-
-ul.files-list {
-    margin: 40px;
-    border: solid 1px gray;
-    border-radius: 15px;
-    text-align: left;
-    padding-left: 10px;
-    cursor: default;
-}
-
-.files-list li {
-    border-left: none;
-}
-
-.files-header {
-    border-left: none;
-    margin-left: 40%;
 }
 </style>

@@ -70,14 +70,14 @@
                 <li v-else>Please plot something first.</li>
             </ul>
             <!-- BUTTONS -->
-            <div class="btns-wrapper">
-                <button class="add-expression" @click="createNewExpression">
+            <div class="menu-grid centered buttons">
+                <button class="menu-item" @click="createNewExpression">
                     <i class="fa-solid fa-plus" aria-hidden="true"></i>Add
                     Expression
                 </button>
                 <button
                     v-if="state.expressions.length > 0"
-                    class="save-preset"
+                    class="menu-item"
                     @click="openSaveModal"
                 >
                     <i class="fa-solid fa-circle-check" aria-hidden="true"></i
@@ -85,7 +85,7 @@
                 </button>
                 <button
                     v-if="state.expressions.length > 0"
-                    class="save-preset"
+                    class="menu-item"
                     @click="clearExpressions(state)"
                 >
                     <i class="fa-solid fa-ban" aria-hidden="true"></i>
@@ -304,45 +304,8 @@ li.plotsetup .remove-button {
 
 /* BUTTONS */
 
-.btns-wrapper {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    margin: 0.625rem 1.25rem;
-}
-
-.add-expression,
-.save-preset {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    height: 2rem;
-    padding: 0 0.75rem;
-    border: 1px solid rgb(91 100 117 / 76%);
-    border-radius: 4px;
-    background: #1a1e24;
-    color: #fff;
-    font-family: inherit;
-    font-size: 0.8125rem;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-}
-
-.add-expression:hover,
-.save-preset:hover {
-    background: color-mix(in srgb, #1a1e24 92%, white);
-}
-
-.add-expression:focus-visible,
-.save-preset:focus-visible {
-    box-shadow: inset 0 0 0 2px rgb(212 127 0 / 60%);
-    outline: none;
-}
-
-.add-expression i,
-.save-preset i {
-    margin: 0;
+.buttons {
+    margin-top: 0.75rem;
 }
 
 .expand--open {

@@ -79,6 +79,10 @@ The work is split in two:
 - Closing the plots no longer stops the attitude, radio, message and EKF windows
   from following the time.
 - The tool windows open to the right of the sidebar, whatever its width.
+- The sidebar menu lines up its buttons in columns, with the tool windows first and
+  the recording and downloads after them. All the sidebar's buttons look alike, work
+  with the keyboard and show which one is active.
+- The files inside a DataFlash log are listed with their folder and size.
 - The messages have a color for the time and, in telemetry logs, one for each
   level: error, warning, notice, info and debug. They no longer end in boxes.
 - The tables of the parameters and the EKF set their header apart from the rows.

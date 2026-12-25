@@ -1,21 +1,26 @@
 <template>
     <div>
-        <li v-if="file == null && !sampleLoaded">
-            <a class="section" @click="onLoadSample('sample')"
-                ><i class="fa-solid fa-play"></i> Open Sample
-            </a>
-        </li>
-        <li v-if="url">
-            <a class="section" @click="share"
-                ><i class="fa-solid fa-share-nodes"></i>
-                {{ shared ? "Copied to clipboard!" : "Share link" }}</a
+        <div class="menu-grid centered">
+            <button
+                v-if="file == null && !sampleLoaded"
+                type="button"
+                class="menu-item"
+                @click="onLoadSample('sample')"
             >
-        </li>
-        <li v-if="url">
-            <a :href="'/uploaded/' + url" class="section" target="_blank"
-                ><i class="fa-solid fa-download"></i> Download</a
+                <i class="fa-solid fa-play"></i>Open Sample
+            </button>
+            <button v-if="url" type="button" class="menu-item" @click="share">
+                <i class="fa-solid fa-share-nodes"></i
+                >{{ shared ? "Copied to clipboard!" : "Share link" }}
+            </button>
+            <a
+                v-if="url"
+                :href="'/uploaded/' + url"
+                class="menu-item"
+                target="_blank"
+                ><i class="fa-solid fa-download"></i>Download</a
             >
-        </li>
+        </div>
         <div
             v-if="file == null && uploadpercentage === -1 && !sampleLoaded"
             id="drop_zone"
@@ -317,18 +322,21 @@ export default {
 };
 </script>
 <style scoped>
-/* NAVBAR */
-
 #drop_zone {
-    padding-top: 25px;
-    padding-left: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100px;
+    margin: 1rem;
+    padding: 1rem;
     border: 2px dashed #434b52da;
-    width: auto;
-    height: 100px;
-    margin: 20px;
-    border-radius: 5px;
+    border-radius: 4px;
+    text-align: center;
     cursor: default;
-    background-color: rgb(0 0 0 / 0%);
+}
+
+#drop_zone p {
+    margin: 0;
 }
 
 #drop_zone:hover {

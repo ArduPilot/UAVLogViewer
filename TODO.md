@@ -8,14 +8,13 @@ come the visual consistency, the optimization and the 2.0.0 release.
 
 ## UI consistency backlog
 
-- [ ] Radii that are not the standard's 4 px: sidebar tabs (30 px), icons
-      (50 px) and file list (15 px); some controls of the 3D view, MagFit
+- [ ] Radii that are not the standard's 4 px: some controls of the 3D view, MagFit
       and the parameter window (3 px).
-- [ ] Hover animation consistency: PlotSetup uses `background-color`
-      `0.15 s ease`. Sidebar buttons glow in 0.5–1 s, 3D toolbar buttons
-      fade colour in 1 s, Cesium's own buttons change instantly. Pick one
-      timing for all.
+- [ ] Hover animation consistency: the standard is `0.15 s ease`. 3D toolbar
+      buttons fade color in 1 s, Cesium's own buttons change instantly.
 - [ ] Sidebar wiki icon: it is Wikipedia's W, but it links to the ArduPilot wiki.
+- [ ] Review the icons of all the buttons and change those that do not represent
+      what the button does.
 - [ ] Drop zone text: does not mention DJI `.txt` logs, and the text
       touches the box's right border.
 - [ ] The message window is empty until the time moves: it starts at time 0
