@@ -13,7 +13,7 @@
         <span class="uav-widget__resize"></span>
         <span class="uav-widget__close" @click="close()"></span>
         <div class="uav-widget__content">
-            <table>
+            <table class="uav-widget__table">
                 <thead>
                     <tr>
                         <th>Property</th>

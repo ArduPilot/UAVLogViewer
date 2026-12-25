@@ -129,6 +129,12 @@ The wrapper element receives .is-open from v-collapse-toggle (see collapseToggle
 - Widget shell geometry (position, min-size, shadow) — see widget.css.
 - Cesium's own toolbar — third-party, untouched.
 
+## Table headers
+
+The header of a widget's table is not like its rows: `#4b5563`, weight 700 and a
+`1px solid #d2d6dc` line below, as in MagFit's results. Use
+`.uav-widget__table`.
+
 ## Message levels
 
 The message window colors each message by its MAVLink severity. The name of the

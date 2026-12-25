@@ -138,6 +138,24 @@
     float: right;
 }
 
+.uav-widget__table {
+    width: 100%;
+    border-collapse: collapse;
+    line-height: 22px;
+}
+
+.uav-widget__table th {
+    padding: 0 8px 2px 0;
+    border-bottom: 1px solid #d2d6dc;
+    color: #4b5563;
+    font-weight: 700;
+    text-align: start;
+}
+
+.uav-widget__table td {
+    padding: 0 8px 0 0;
+}
+
 /* Non-resizable widgets: hide the resize handle */
 .uav-widget--no-resize .uav-widget__resize {
     display: none;

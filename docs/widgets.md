@@ -116,6 +116,7 @@ All in `widget.css`.
 | `.uav-widget__close`          | Close button in the top-right corner                                  |
 | `.uav-widget__content`        | Content: scrolls down, wraps long words, ends above the resize handle |
 | `.uav-widget__value`          | Value on the right of a list item                                     |
+| `.uav-widget__table`          | Table across the window, with its header set apart                    |
 | `.uav-widget--no-resize`      | Hides the resize handle (MagFit)                                      |
 | `.uav-widget--auto`           | The content sets the size (MagFit)                                    |
 | `.uav-widget__content--dense` | Less padding at the sides (MagFit)                                    |

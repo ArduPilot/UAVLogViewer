@@ -29,7 +29,7 @@
                     Show only changed
                 </label>
             </div>
-            <table id="params">
+            <table class="uav-widget__table">
                 <thead>
                     <tr>
                         <th>Param</th>
@@ -262,11 +262,5 @@ input#filterbox:focus {
     line-height: 1;
     text-box-trim: trim-both;
     text-box-edge: cap alphabetic;
-}
-
-table#params {
-    padding: 0;
-    line-height: 22px;
-    user-select: none;
 }
 </style>
