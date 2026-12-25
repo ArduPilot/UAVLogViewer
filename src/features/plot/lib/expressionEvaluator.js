@@ -282,11 +282,7 @@ function compileNode(node) {
     return compiler(node);
 }
 
-// Compile an expression with the given message names to a function
-// (row) => value. Throws if the expression uses a name or syntax the
-// evaluator does not allow.
-export function compileExpression(expression, messages) {
-    const body = rewriteMessages(expression, messages);
+function compileBody(body) {
     let ast;
     try {
         ast = jsep(body);
@@ -296,4 +292,19 @@ export function compileExpression(expression, messages) {
         });
     }
     return compileNode(ast);
+}
+
+// Compile an expression with the given message names to a function
+// (row) => value. Throws if the expression uses a name or syntax the
+// evaluator does not allow.
+//
+// "value{condition}" is MAVExplorer's syntax: samples where the condition
+// is false have no value (null).
+export function compileExpression(expression, messages) {
+    const body = rewriteMessages(expression, messages).trim();
+    const brace = body.endsWith("}") ? body.lastIndexOf("{") : -1;
+    if (brace === -1) return compileBody(body);
+    const value = compileBody(body.slice(0, brace));
+    const condition = compileBody(body.slice(brace + 1, -1));
+    return (row) => (condition(row) ? value(row) : null);
 }

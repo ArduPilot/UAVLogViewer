@@ -167,14 +167,40 @@ globalThis.lowpass = function (variable, key, factor) {
 };
 
 globalThis.lastDelta = {};
+// delta() with a time, diff() and distance_home(): the previous (or first) sample
+let lastSlope = {};
+let lastDiff = {};
+let firstFix = null;
 
-// Filters keep state between samples: start each plotted expression from a clean state
+// These helpers keep state between samples: start each plotted expression from a clean state
 globalThis.resetFilterState = function () {
     globalThis.lastLowpass = {};
     globalThis.lastDelta = {};
+    globalThis.earth_field = null;
+    lastSlope = {};
+    lastDiff = {};
+    firstFix = null;
 };
 
-globalThis.delta = function (variable, key) {
+// pymavlink's delta(variable, key, tusec): slope per second, with the time in microseconds
+function slope(variable, key, tusec) {
+    const last = lastSlope[key];
+    if (last?.tusec === tusec) {
+        return last.ret;
+    }
+    const ret =
+        last === undefined
+            ? 0
+            : (variable - last.variable) / ((tusec - last.tusec) * 1e-6);
+    lastSlope[key] = { variable, tusec, ret };
+    return ret;
+}
+
+// difference with the previous sample; with a time (tusec), the slope
+globalThis.delta = function (variable, key, tusec) {
+    if (tusec !== undefined) {
+        return slope(variable, key, tusec);
+    }
     let ret = 0;
     if (!(key in globalThis.lastDelta)) {
         globalThis.lastDelta[key] = variable;
@@ -188,6 +214,13 @@ globalThis.delta = function (variable, key) {
         ret = variable - globalThis.lastDelta[key];
         globalThis.lastDelta[key] = variable;
     }
+    return ret;
+};
+
+// difference with the previous sample
+globalThis.diff = function (variable, key) {
+    const ret = key in lastDiff ? variable - lastDiff[key] : 0;
+    lastDiff[key] = variable;
     return ret;
 };
 
@@ -785,3 +818,93 @@ globalThis.expected_mag = function (
 };
 
 globalThis.abs = Math.abs;
+
+// strength of the acceleration, in m/s/s
+globalThis.gravity = function (RAW_IMU) {
+    if (RAW_IMU.xacc === undefined) {
+        return Math.hypot(RAW_IMU.AccX, RAW_IMU.AccY, RAW_IMU.AccZ);
+    }
+    return (Math.hypot(RAW_IMU.xacc, RAW_IMU.yacc, RAW_IMU.zacc) * 9.81) / 1000;
+};
+
+// heading from the raw magnetometer, with the declination expected at the GPS position
+globalThis.mag_yaw = function (GPS, ATT, MAG) {
+    const field = globalThis.expected_earth_field(GPS);
+    const declination = globalThis.degrees(Math.atan2(field.y, field.x));
+    return globalThis.mag_heading_df(MAG, ATT, declination);
+};
+
+// expected_mag() with the magnetometer's own heading instead of the attitude's
+globalThis.expected_mag_yaw = function (
+    GPS,
+    ATT,
+    MAG,
+    rollAdjust = 0,
+    pitchAdjust = 0,
+) {
+    const field = globalThis.expected_earth_field(GPS);
+    const rot = new Matrix3().fromEuler(
+        globalThis.radians(ATT.Roll + rollAdjust),
+        globalThis.radians(ATT.Pitch + pitchAdjust),
+        globalThis.radians(globalThis.mag_yaw(GPS, ATT, MAG)),
+    );
+    return rot.transposed().times(field);
+};
+
+// the EKF's earth field estimate minus the expected one
+globalThis.earth_field_error = function (GPS, NKF2) {
+    return new Vector3(NKF2.MN, NKF2.ME, NKF2.MD).subtract(
+        globalThis.expected_earth_field(GPS),
+    );
+};
+
+// latitude and longitude in degrees and altitude in metres of a position message
+function latLonAlt(message) {
+    if (message.Lat !== undefined) {
+        return [message.Lat, message.Lng ?? message.Lon, message.Alt];
+    }
+    // GPS_RAW_INT and GPS2_RAW hold degrees * 1e7
+    const scale = message.cog === undefined ? 1 : 1e-7;
+    return [
+        message.lat * scale,
+        (message.lon ?? message.lng) * scale,
+        message.alt * 0.001,
+    ];
+}
+
+// distance in metres, including the altitude difference if horizontal is false
+globalThis.distance_two = function (MSG1, MSG2, horizontal = true) {
+    const [lat1, lon1, alt1] = latLonAlt(MSG1);
+    const [lat2, lon2, alt2] = latLonAlt(MSG2);
+    const rad = Math.PI / 180;
+    const a =
+        Math.sin(0.5 * (lat2 - lat1) * rad) ** 2 +
+        Math.sin(0.5 * (lon2 - lon1) * rad) ** 2 *
+            Math.cos(lat1 * rad) *
+            Math.cos(lat2 * rad);
+    const ground = 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return horizontal ? ground : Math.hypot(ground, alt2 - alt1);
+};
+
+// distance in metres from the first GPS fix
+globalThis.distance_home = function (GPS) {
+    if ((GPS.fix_type ?? GPS.Status) < 2) {
+        return 0;
+    }
+    firstFix ??= GPS;
+    return globalThis.distance_two(GPS, firstFix);
+};
+
+// body rates (rad/s) from the simulator's attitude
+globalThis.sim_body_rates = function (SIM) {
+    const phi = globalThis.radians(SIM.Roll);
+    const theta = globalThis.radians(SIM.Pitch);
+    const phiDot = globalThis.radians(slope(SIM.Roll, "sbr", SIM.TimeUS));
+    const thetaDot = globalThis.radians(slope(SIM.Pitch, "sbp", SIM.TimeUS));
+    const psiDot = globalThis.radians(slope(SIM.Yaw, "sby", SIM.TimeUS));
+    return new Vector3(
+        phiDot - psiDot * Math.sin(theta),
+        Math.cos(phi) * thetaDot + Math.sin(phi) * psiDot * Math.cos(theta),
+        Math.cos(phi) * psiDot * Math.cos(theta) - Math.sin(phi) * thetaDot,
+    );
+};

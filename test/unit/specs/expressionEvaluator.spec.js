@@ -85,3 +85,14 @@ describe("compileExpression", () => {
         ).toThrow(/forbidden/);
     });
 });
+
+test("MAVExplorer's value{condition}: null when the condition is false", () => {
+    const f = compileExpression("GPS.Alt-GPS2.Alt{GPS2.GMS==GPS.GMS}", [
+        "GPS",
+        "GPS2",
+    ]);
+    const gps = { Alt: 12, GMS: 100 };
+    expect(f([gps, { Alt: 10, GMS: 100 }])).toBe(2);
+    expect(f([gps, { Alt: 10, GMS: 200 }])).toBeNull();
+    expect(() => compileExpression("GPS.Alt{fetch(1)}", ["GPS"])).toThrow();
+});
