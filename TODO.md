@@ -22,9 +22,6 @@ come the visual consistency, the optimization and the 2.0.0 release.
       and shows only earlier messages.
 - [ ] `?plots=` with an instance the log lacks (e.g. `GPS[0]`) shows a
       blocking `alert()`: use a non-blocking message.
-- [ ] `TxInputsViewer.vue` has a green window with 20 px corners, but
-      `docs/ui-standard.md` allows no exceptions: use the common shell, or
-      write the exception in the standard.
 - [ ] The standard says Cesium's toolbar is not touched, but
       `CesiumViewer.vue` changes it: decide which one is right.
 - [ ] Make animations consistent between sidebar menus — right now they

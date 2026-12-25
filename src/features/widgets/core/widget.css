@@ -143,14 +143,6 @@
     display: none;
 }
 
-/* Content that fills the whole widget and doesn't scroll (e.g. canvases) */
-.uav-widget__content--fixed {
-    padding: 0;
-    height: 100%;
-    overflow: hidden;
-    border-radius: 5px;
-}
-
 /* Auto-sized widget — content determines dimensions (MagFitTool) */
 .uav-widget--auto {
     width: max-content;

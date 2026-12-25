@@ -21,7 +21,7 @@ src/
         ├── MagFitTool.vue
         ├── MessageViewer.vue
         ├── ParamViewer.vue
-        └── TxInputsViewer.vue
+        └── RcInputsViewer.vue
 ```
 
 A component that calls `useWidget()` goes in `instances/`; any other goes
@@ -106,7 +106,7 @@ move handle works wherever it is, so the instruments have it inside. Each corner
 
 ## Classes
 
-All in `widget.css`, except `--radio`.
+All in `widget.css`.
 
 | Class                         | Use                                                                   |
 | ----------------------------- | --------------------------------------------------------------------- |
@@ -116,11 +116,9 @@ All in `widget.css`, except `--radio`.
 | `.uav-widget__close`          | Close button in the top-right corner                                  |
 | `.uav-widget__content`        | Content: scrolls down, wraps long words, ends above the resize handle |
 | `.uav-widget__value`          | Value on the right of a list item                                     |
-| `.uav-widget--no-resize`      | Hides the resize handle (Attitude, MagFit, TxInputs)                  |
+| `.uav-widget--no-resize`      | Hides the resize handle (MagFit)                                      |
 | `.uav-widget--auto`           | The content sets the size (MagFit)                                    |
-| `.uav-widget__content--fixed` | The content fills the window and does not scroll (Attitude, TxInputs) |
 | `.uav-widget__content--dense` | Less padding at the sides (MagFit)                                    |
-| `.uav-widget--radio`          | Green window with 20 px corners, in `TxInputsViewer.vue`              |
 | `.uav-widget--instrument`     | Attitude and RC inputs: no window around them, handles inside         |
 
 ## Common problems
@@ -131,4 +129,3 @@ All in `widget.css`, except `--radio`.
 | The window does not move, with an error in the console | The outer `<div>` lacks `:id="getDivName()"`.                                      |
 | The content starts lower or more to the right          | The padding is on a child, such as a `<ul>`. It belongs to `.uav-widget__content`. |
 | A control looks different from the others              | The widget's own `<style>` sets its size or colors again. Remove it.               |
-| A handle in a very rounded corner is cut off           | The shell hides what overflows. See how `.uav-widget--radio` shapes its handles.   |

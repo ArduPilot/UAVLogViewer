@@ -83,8 +83,11 @@
                         </label>
                         <label>
                             <i class="fa-solid fa-gamepad circle"></i>
-                            <input v-model="state.showRadio" type="checkbox" />
-                            <a class="check-font"> Radio Sticks </a>
+                            <input
+                                v-model="state.showRcInputs"
+                                type="checkbox"
+                            />
+                            <a class="check-font"> RC Inputs </a>
                         </label>
                         <label>
                             <i class="fa-solid fa-compass circle"></i>
@@ -183,20 +186,6 @@
                                 {{ filename }}
                             </li>
                         </ul>
-                    </div>
-                    <div>
-                        <label for="radio-mode"
-                            ><i class="fa-solid fa-gamepad"></i> Radio
-                            Mode</label
-                        >
-                        <select
-                            id="radio-mode"
-                            v-model="state.radioMode"
-                            class="cesium-button"
-                        >
-                            <option value="1">1</option>
-                            <option value="2">2</option>
-                        </select>
                     </div>
                 </div>
             </Collapse>

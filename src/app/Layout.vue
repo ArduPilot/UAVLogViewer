@@ -11,10 +11,10 @@
                 />
             </div>
         </template>
-        <TxInputsViewer
-            v-if="state.mapAvailable && state.showMap && state.showRadio"
-            @close="state.showRadio = false"
-        ></TxInputsViewer>
+        <RcInputsViewer
+            v-if="state.mapAvailable && state.showMap && state.showRcInputs"
+            @close="state.showRcInputs = false"
+        ></RcInputsViewer>
         <ParamViewer
             v-if="state.showParams"
             @close="state.showParams = false"
@@ -111,7 +111,7 @@ import isOnline from "is-online";
 import Plotly from "@/features/plot/components/Plotly.vue";
 import CesiumViewer from "@/features/scene/components/CesiumViewer.vue";
 import Sidebar from "@/features/sidebar/components/Sidebar.vue";
-import TxInputsViewer from "@/features/widgets/instances/TxInputsViewer.vue";
+import RcInputsViewer from "@/features/widgets/instances/RcInputsViewer.vue";
 import ParamViewer from "@/features/widgets/instances/ParamViewer.vue";
 import MessageViewer from "@/features/widgets/instances/MessageViewer.vue";
 import DeviceIDViewer from "@/features/widgets/instances/DeviceIDViewer.vue";
@@ -137,7 +137,7 @@ export default {
         Plotly,
         CesiumViewer,
         AtomSpinner,
-        TxInputsViewer,
+        RcInputsViewer,
         ParamViewer,
         MessageViewer,
         DeviceIDViewer,

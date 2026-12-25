@@ -21,7 +21,7 @@ export const store = reactive({
     logType: "",
     defaultParams: {},
     showParams: false,
-    showRadio: false,
+    showRcInputs: false,
     showMessages: false,
     showDeviceIDs: false,
     showAttitude: false,

@@ -5,7 +5,7 @@ import { describe, expect, test } from "vitest";
 // The seven floating widgets. Not Plotly, CesiumViewer, Sidebar — those
 // are layout, not widgets, and don't have @close.
 const WIDGETS = [
-    "TxInputsViewer",
+    "RcInputsViewer",
     "ParamViewer",
     "MessageViewer",
     "DeviceIDViewer",

@@ -73,8 +73,9 @@ The work is split in two:
 
 ### Tool windows and sidebar
 
-- The seven tool windows share one design: handles, close button, scrollbars and
-  controls. The radio window can be closed.
+- The tool windows share one design: handles, close button, scrollbars and
+  controls. The attitude indicator and the RC inputs have their own, as
+  instruments. The RC inputs can be closed.
 - Closing the plots no longer stops the attitude, radio, message and EKF windows
   from following the time.
 - The tool windows open to the right of the sidebar, whatever its width.
@@ -83,6 +84,13 @@ The work is split in two:
   at 10, 20, 30, 45, 60 and 90 degrees, a pitch scale with numbers, and the
   heading. The horizon no longer stops at 30 degrees of pitch. It has no window
   around it: its move and close buttons are inside.
+- The RC inputs, called Radio Sticks before, are a green gamepad with a
+  transmitter's sticks and the name of each channel. The sticks no longer go
+  outside their frame, and the radio mode is chosen there instead of in the
+  sidebar.
+- The RC inputs appear sooner, also follow the plot's cursor with telemetry logs,
+  and no longer ask forever for data the log does not have. The throttle is at the
+  bottom at zero: it was in the center when `RC3_TRIM` is its minimum.
 - The EKF window stops waiting when the log has no EKF status.
 - Buttons, text boxes, arrows and focus follow
   [one standard](docs/ui-standard.md).

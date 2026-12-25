@@ -323,9 +323,6 @@ export default {
         attitudeSource() {
             return this.state.attitudeSource;
         },
-        radioMode() {
-            return this.state.radioMode;
-        },
     },
     watch: {
         // The model scale is read through CallbackProperty; just redraw (requestRenderMode)
