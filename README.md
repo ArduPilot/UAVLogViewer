@@ -84,8 +84,8 @@ STEP 7/8: EXPOSE 8080
 STEP 8/8: CMD ["npm","run","dev","--","--host","0.0.0.0"]
 ```
 
-If you see `STEP 1/9` or a `COPY .git ./.git` line, the production `Dockerfile`
-was used — the `-f` flag was missed.
+If you see a `COPY .git ./.git` line, the production `Dockerfile` was used — the
+`-f` flag was missed.
 
 `EXPOSE` is 8080 because `vite.config.js` runs the dev server on 8080. The
 host port is 5173 (see next section), so the container's dev server and a
@@ -172,7 +172,7 @@ Two Windows-specific problems break that path:
 
 - Python `podman-compose` resolves `dockerfile: Containerfile.dev` in
   `podman-compose config`, but its `up --build` silently falls back to the
-  production `Dockerfile` (build log shows `STEP 1/9`, `EXPOSE 8080`).
+  production `Dockerfile` (the build log shows `COPY .git ./.git`).
 - The Docker Compose provider requires `DOCKER_HOST` in every new shell:
 
     ```powershell
@@ -181,20 +181,14 @@ Two Windows-specific problems break that path:
 
 The direct `podman build` / `podman run` above avoid both. Use them on Windows.
 
-**Container runs as root.** `Containerfile.dev` deliberately does **not** use
-`USER node` before `npm ci`: `/usr/src/app` is created by `WORKDIR` as root,
-and `npm ci` as a non-root user fails with EACCES on `node_modules/`. Under
-rootless Podman, "root inside the container" maps to your host user, so files
-under the bind mount are owned by you either way. If non-root is required
-later, the correct sequence is:
+**The dev server can't write to your files (Linux, rootless Podman).** The
+container runs as the `node` user, but your files belong to root inside it. Vite
+only needs to read them; ESLint's automatic fixes need to write. Add this to
+`podman run`:
 
-```dockerfile
-RUN npm ci && chown -R node:node /usr/src/app
-USER node
+```bash
+--userns=keep-id:uid=1000,gid=1000
 ```
-
-…plus `--userns=keep-id` on `podman run` (otherwise the container UID does
-not map back to your host user, and the bind mount becomes unwritable).
 
 ## Production builds
 
@@ -265,8 +259,7 @@ for all cells.
   commit.
 - [`docs/ui-standard.md`](docs/ui-standard.md) — sizes, colors and timings of the
   controls.
-- [`docs/widgets.md`](docs/widgets.md) — floating widget shell, CSS classes,
-  modifiers, procedure for adding or converting a widget, and the pending
-  rework plan.
+- [`docs/widgets.md`](docs/widgets.md) — the floating tool windows: how to add
+  one, their CSS classes and common problems.
 - [`TODO.md`](TODO.md) — current open work on the `upgrade` branch.
 - `scripts/terrain/` — the offline terrain tiler.

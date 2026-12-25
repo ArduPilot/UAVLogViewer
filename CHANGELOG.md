@@ -110,6 +110,8 @@ The work is split in two:
 - bootstrap-vue, vue-flight-indicators, file-saver, d3 and int64-buffer replaced
   by small modules of our own or by code the app already had.
 - `Containerfile.dev`: a development container with hot reload.
+- The guides match the code: how to add a tool window, the development container
+  and the Python version that the terrain tiler needs.
 - The DataFlash parser comes from a fork until its own
   [pull request #26](https://github.com/Williangalvani/JsDataflashParser/pull/26)
   is merged.
