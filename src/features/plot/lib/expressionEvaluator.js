@@ -127,7 +127,6 @@ function applyUnary(op, v) {
     }
 }
 
-/* eslint-disable eqeqeq -- user expressions may write == / != */
 const BINARY_OPS = {
     "+": (l, r) => l + r,
     "-": (l, r) => l - r,
@@ -150,7 +149,6 @@ const BINARY_OPS = {
     ">>": (l, r) => l >> r,
     ">>>": (l, r) => l >>> r,
 };
-/* eslint-enable eqeqeq */
 
 function applyBinary(op, l, r) {
     const fn = BINARY_OPS[op];

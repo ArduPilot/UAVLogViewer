@@ -33,7 +33,7 @@ export default [
             sourceType: "module",
             globals: {
                 ...globals.browser,
-                // defined by webpack's DefinePlugin
+                // defined by Vite (vite.config.js, define)
                 _COMMIT_: "readonly",
                 _BUILDDATE_: "readonly",
             },
@@ -64,6 +64,11 @@ export default [
                 },
             ],
         },
+    },
+    {
+        // user expressions may write == and !=, so the evaluator implements them
+        files: ["src/features/plot/lib/expressionEvaluator.js"],
+        rules: { eqeqeq: "off" },
     },
     {
         // the log parsers run in a web worker
