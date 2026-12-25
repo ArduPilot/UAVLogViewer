@@ -90,17 +90,23 @@ function leapSecondsGPS(unixSeconds) {
     return taiMinusUtcAt(unixSeconds) - GPS_MINUS_TAI;
 }
 
-// Call once at startup. Tries a same-origin copy first, then IANA
-// (best effort — CORS may block it), then silently keeps the fallback.
+// The app waits for the list before it mounts, so both requests together get this long
+const LEAP_SECONDS_TIMEOUT_MS = 3000;
+
+// Call once at startup. Tries the app's own copy first, then IANA
+// (best effort — CORS may block it), then keeps the fallback.
 export async function initLeapSeconds() {
     const candidates = [
-        new URL("/leap-seconds.list", window.location.origin), // public/
+        // public/, next to index.html: also right when the app is in a subfolder
+        new URL("leap-seconds.list", document.baseURI),
         "https://data.iana.org/time-zones/data/leap-seconds.list", // best effort
     ];
 
+    const signal = AbortSignal.timeout(LEAP_SECONDS_TIMEOUT_MS);
+
     for (const url of candidates) {
         try {
-            const response = await fetch(url, { cache: "no-cache" });
+            const response = await fetch(url, { cache: "no-cache", signal });
             if (!response.ok) continue;
 
             const parsed = parseLeapSecondsList(await response.text());
@@ -120,7 +126,7 @@ export async function initLeapSeconds() {
             }
             return;
         } catch {
-            // CORS or network failure — try the next candidate.
+            // CORS, network failure or timeout — try the next candidate.
         }
     }
 

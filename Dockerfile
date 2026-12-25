@@ -22,6 +22,7 @@ RUN npm ci && \
 # Copy only what the build needs (.git and .gitmodules for submodules and the commit hash)
 COPY .git ./.git
 COPY src ./src
+COPY public ./public
 COPY .gitmodules .postcssrc.js index.html vite.config.js ./
 
 # Initialise submodules only if .gitmodules exists (network required),
