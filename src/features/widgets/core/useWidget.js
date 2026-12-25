@@ -1,7 +1,7 @@
 import { onMounted, ref } from "vue";
 import { eventHub } from "@/shared/lib/eventHub.js";
 
-// The floating tool windows (div#pane<name>): moved by dragging their top-left corner, resized by
+// The floating tool windows (div#pane<name>): moved by dragging their top-left corner or handle, resized by
 // dragging their bottom-right one, closed with a "close" event. Widgets that list parameters call
 // dependOnParams() in a computed, which then runs again on "paramsUpdated" (the parameters are not
 // reactive).
@@ -72,7 +72,9 @@ export function useWidget(props, emit, { name, width, height, left, top }) {
         // the pointer's distance from the bottom-right corner
         const x = l + w - pageX;
         const y = t + h - pageY;
-        if (x > w - moveHit && y > h - moveHit) {
+        // the instruments have their handle inside, not in the corner
+        const onHandle = event.target.closest(".uav-widget__move") !== null;
+        if (onHandle || (x > w - moveHit && y > h - moveHit)) {
             track((px, py) => {
                 box.top.value = Math.max(
                     0,

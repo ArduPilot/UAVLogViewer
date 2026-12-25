@@ -20,7 +20,7 @@ Rationale: sidebar is primary UI, widget content is 11px dense text — 32px but
 | Widget shells (.uav-widget)                                | 5px (unchanged) |
 | Swatch chips, checkboxes                                   | 2px             |
 
-No pills. No per-file exceptions.
+No pills. The only exceptions are the two instruments, below.
 
 ## Surfaces
 
@@ -129,6 +129,24 @@ The wrapper element receives .is-open from v-collapse-toggle (see collapseToggle
 - Widget shell geometry (position, min-size, shadow) — see widget.css.
 - Cesium's own toolbar — third-party, untouched.
 
+## Instruments
+
+The attitude indicator and the RC inputs are instruments, not windows with
+controls. Each has its own colors; the moving parts and the buttons are alike:
+
+| Element        | Value                                                                                                                                |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Surface        | Attitude: black `#111`, `1px solid #3a3a3a` border. RC inputs: green `#01a08b`, `#01856f` edge                                       |
+| Shape          | Attitude: a circle. RC inputs: a gamepad, two round ends joined by a bar. Nothing around them                                        |
+| Inside         | Attitude: sky, ground and the heading on the black part. RC inputs: dark green, `#0c4a3f` to `#00241b`                               |
+| Moving parts   | `#ff7f00`, the attitude indicator's aircraft symbol                                                                                  |
+| Move and close | Sunk into the instrument: 20px circles with the same shadow on every side, `#2a2a2a` (RC inputs: `#00241b`), white icon when hovered |
+
+The RC inputs also hold the radio mode: one button that changes it, like the axis
+buttons of the plots, `#00241b` with white text.
+
+Every other tool window uses the common shell.
+
 ## Implementation map
 
 Sidebar tier — declared per file:
@@ -141,4 +159,5 @@ Sidebar tier — declared per file:
 Widget tier — declared once, shared:
 
 - `features/widgets/core/widget.css` — `.uav-widget button`, `.uav-widget input[type="text"]`, `.uav-widget select`
+- `features/widgets/core/widget.css` — `.uav-widget--instrument`: surface, border and handles of the two instruments
 - Per-widget `<style scoped>` blocks must not override height, padding, radius, background, colour or focus. Strip them when found; the shared rule wins.

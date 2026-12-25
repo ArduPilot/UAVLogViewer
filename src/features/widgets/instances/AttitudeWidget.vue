@@ -1,7 +1,7 @@
 <template>
     <div
         :id="getDivName()"
-        :class="['uav-widget', { 'uav-widget--no-resize': !resizeable }]"
+        class="uav-widget uav-widget--instrument attitude"
         :style="{
             width: width + 'px',
             height: height + 'px',
@@ -10,10 +10,9 @@
         }"
     >
         <span class="uav-widget__move"></span>
-        <span class="uav-widget__resize"></span>
         <span class="uav-widget__close" @click="close()"></span>
-        <div class="uav-widget__content uav-widget__content--fixed">
-            <Attitude :roll="roll" :pitch="pitch" />
+        <div class="face">
+            <Attitude :roll="roll" :pitch="pitch" :yaw="yaw" />
         </div>
     </div>
 </template>
@@ -35,8 +34,8 @@ export default {
     setup(props, { emit }) {
         return useWidget(props, emit, {
             name: "AttitudeViewer",
-            width: 250,
-            height: 250,
+            width: 260,
+            height: 260,
             left: 570,
             top: 48,
         });
@@ -46,6 +45,7 @@ export default {
             state: store,
             roll: 0,
             pitch: 0,
+            yaw: 0,
         };
     },
     computed: {
@@ -67,6 +67,7 @@ export default {
                 y.push([
                     (msg.roll[i] * -180) / Math.PI,
                     (msg.pitch[i] * 180) / Math.PI,
+                    (msg.yaw[i] * 180) / Math.PI,
                 ]);
             }
         } else if ("ATT" in this.state.messages) {
@@ -74,7 +75,7 @@ export default {
             y = [];
             msg = this.state.messages.ATT;
             for (const i in msg.time_boot_ms) {
-                y.push([-msg.Roll[i], msg.Pitch[i]]);
+                y.push([-msg.Roll[i], msg.Pitch[i], msg.Yaw[i]]);
             }
         }
         this.interpolated = new Interpolator(x, y);
@@ -87,15 +88,34 @@ export default {
     },
     methods: {
         setTime(time) {
-            const rp = this.interpolated.at(time);
-            this.roll = rp[0];
-            this.pitch = rp[1];
+            [this.roll, this.pitch, this.yaw] = this.interpolated.at(time);
         },
     },
 };
 </script>
 
 <style scoped>
-/* All shell rules, handles, close button, and fixed-content sizing come
-   from src/features/widgets/core/widget.css. Nothing widget-specific. */
+/* Round, so a click in the corners of its box reaches what is behind */
+.attitude {
+    border-radius: 50%;
+}
+
+.face {
+    position: absolute;
+    inset: -1px; /* over the border */
+}
+
+/* in the dark part under the horizon */
+.attitude .uav-widget__move,
+.attitude .uav-widget__close {
+    top: 222px;
+}
+
+.attitude .uav-widget__move {
+    left: 99px;
+}
+
+.attitude .uav-widget__close {
+    right: 99px;
+}
 </style>

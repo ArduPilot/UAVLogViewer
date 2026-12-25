@@ -101,7 +101,7 @@ export default {
 
 `useWidget()` listens on the outer `<div>` and looks at where the press starts: the
 top-left corner moves the window and the bottom-right corner resizes it. The
-handles only show where those corners are. Each corner is 1.5 times
+move handle works wherever it is, so the instruments have it inside. Each corner is 1.5 times
 `--uav-handle-size` (20 px in `widget.css`), so 30 px, and follows that variable.
 
 ## Classes
@@ -121,6 +121,7 @@ All in `widget.css`, except `--radio`.
 | `.uav-widget__content--fixed` | The content fills the window and does not scroll (Attitude, TxInputs) |
 | `.uav-widget__content--dense` | Less padding at the sides (MagFit)                                    |
 | `.uav-widget--radio`          | Green window with 20 px corners, in `TxInputsViewer.vue`              |
+| `.uav-widget--instrument`     | Attitude and RC inputs: no window around them, handles inside         |
 
 ## Common problems
 

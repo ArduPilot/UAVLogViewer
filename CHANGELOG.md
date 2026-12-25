@@ -79,7 +79,10 @@ The work is split in two:
   from following the time.
 - The tool windows open to the right of the sidebar, whatever its width.
 - MagFit no longer fails with logs whose compass messages lack the usual fields.
-- The attitude indicator has a green ground, and its window a fixed size.
+- New attitude indicator: one horizon in the whole face, a roll scale with marks
+  at 10, 20, 30, 45, 60 and 90 degrees, a pitch scale with numbers, and the
+  heading. The horizon no longer stops at 30 degrees of pitch. It has no window
+  around it: its move and close buttons are inside.
 - The EKF window stops waiting when the log has no EKF status.
 - Buttons, text boxes, arrows and focus follow
   [one standard](docs/ui-standard.md).

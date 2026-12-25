@@ -166,6 +166,51 @@
     overflow: visible;
 }
 
+/* Instruments (attitude, RC inputs): no window around them, see docs/ui-standard.md */
+.uav-widget--instrument {
+    min-width: 0;
+    min-height: 0;
+    box-sizing: border-box;
+    background: #111;
+    border: 1px solid #3a3a3a;
+    color: #fff;
+    box-shadow: 0 2px 10px rgb(0 0 0 / 45%);
+}
+
+/* sunk into the instrument; the same shadow on every side, or the icon looks off center */
+.uav-widget--instrument .uav-widget__move,
+.uav-widget--instrument .uav-widget__close {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background-color: #2a2a2a;
+    box-shadow:
+        inset 0 0 2px rgb(0 0 0 / 80%),
+        0 0 0 1px rgb(255 255 255 / 14%);
+    color: #a0a8b8;
+    font-size: 10px;
+}
+
+/* the icon font draws them a little high */
+.uav-widget--instrument .uav-widget__move::before,
+.uav-widget--instrument .uav-widget__close::before {
+    transform: translateY(1px);
+}
+
+/* a larger area to click than what is painted */
+.uav-widget--instrument .uav-widget__move::after,
+.uav-widget--instrument .uav-widget__close::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+}
+
+.uav-widget--instrument .uav-widget__move:hover,
+.uav-widget--instrument .uav-widget__close:hover {
+    background-color: #2a2a2a;
+    color: #fff;
+}
+
 /* ── Widget controls ─────────────────────────────────────────────
    Single source for every button, text input and select inside a
    widget. Per-widget <style scoped> blocks must not override height,
