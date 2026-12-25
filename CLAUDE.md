@@ -8,7 +8,7 @@ UAV Log Viewer is a browser-only Vue 3.5 + Vite 8 app (live at plot.ardupilot.or
 
 ## Setup and commands
 
-Node >= 22.12 (Vite 8 and Plotly 4 require it; CI uses Node 24).
+Node 22.22.2+, 24.15+ or 26+ (jsdom and Stylelint require it; CI and Docker use Node 24).
 
 ```bash
 git submodule update --init --recursive   # required: the DataFlash parser is a submodule

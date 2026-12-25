@@ -28,7 +28,7 @@ Then open <http://localhost:8080>.
 
 ## Local development
 
-Requires Node.js 24 or newer. First time only:
+Requires Node.js 22.22.2+, 24.15+ or 26+. First time only:
 
 ```bash
 git submodule update --init --recursive
