@@ -196,10 +196,8 @@ Feature-slice layout: `src/{app,features,shared,assets}`.
 - [ ] Tell ArduPilot that plot.ardupilot.org's nginx sends the app (about
       13 MB of JS) and the 3.5 MB terrain `layer.json` uncompressed:
       `gzip on` would cut it to about a third. Outside this repo.
-- [ ] Plot colours: `state.allColors` still drives `firstFreeColor`.
-      `ColorPicker.vue` allows a per-plot custom colour, but the
-      auto-assigned pool is unchanged. Expanding the pool is fork
-      issue #10.
+- [x] Plot colours: 10 preset colours; the axes stay at 6 (fork issue
+      #10).
 
 ## Improvements
 
@@ -223,4 +221,4 @@ Feature-slice layout: `src/{app,features,shared,assets}`.
 - #7 MAVLink 2 signatures
 - #8 compass widget
 - #9 PX4 ULog
-- #10 more plot axes and colours
+- #10 more plot colours: done; the axes stay at 6

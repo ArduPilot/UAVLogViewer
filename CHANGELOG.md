@@ -1,0 +1,165 @@
+# Changelog
+
+Every change since ArduPilot's `master` at `01f9d51`, by topic. New changes go
+under the first heading, in the same commit as the change.
+
+The work is split in two:
+
+- [**2.0.0, unreleased**](#200-unreleased): the `upgrade` branch. Its pull
+  request opens once #485 is merged.
+- [**Modernization**](#modernization-pull-request-485): the `modernize` branch,
+  [pull request #485](https://github.com/ArduPilot/UAVLogViewer/pull/485).
+  `upgrade` contains it too.
+
+## 2.0.0, unreleased
+
+### Plots
+
+- The time axis shows the local time where the flight was, with the date.
+  Without an absolute time in the log, it shows the time since boot from
+  00:00:00.
+- Presets: 62 of the 485 built-in graphs failed. They needed functions that were
+  missing here, or had errors in their expressions. All but four work now; those
+  four use functions that pymavlink does not have either (`link_up`,
+  `flow_vel_ef`, `gps_vel_body`), so the menu leaves them out.
+- New functions for expressions, as in pymavlink: `gravity`, `mag_yaw`,
+  `expected_mag_yaw`, `earth_field_error`, `distance_two`, `distance_home`,
+  `diff`, `sim_body_rates`, and `delta` with a time. `getParam()`, `ln`,
+  `arcsin`, `arccos` and `arctan` work too.
+- MAVExplorer's `value{condition}` plots only the samples that meet the
+  condition.
+- One expression with an error no longer blocks the others: it shows its error
+  and the rest are drawn.
+- Text in quotes and constants such as `PI` are not taken for messages.
+- Values that are not finite, such as the square root of a negative number,
+  leave a gap instead of breaking the plot.
+- 10 preset colors instead of 6, and a picker with a custom color for each plot.
+- Typing an expression redraws the plot when you pause, not on every key.
+- The toolbar keeps its CSV and "open in new window" buttons after a redraw, and
+  titles stay editable.
+- Flight mode bands cover the whole flight after zooming out, and get their
+  colors when the modes arrive late.
+- The CSV has a column with the local time, and no `NaN` in its first row.
+- The detached window zooms with the main one, no longer changes the main plot,
+  and its CSV works.
+- The `?ranges=` time range in the URL applies.
+- Clear also closes the plot, and no longer opens the save dialog.
+
+### 3D view
+
+- The clock shows the time at the flight, not at the camera. DataFlash logs start
+  at the right moment, and tlog and DJI logs no longer show 25 March 2015.
+- The sun lights the scene as it did at the time and place of the flight, and the
+  vehicle has an outline that contrasts with its background.
+- Tracks colored by an expression or by the rangefinder use the colors of their
+  legend.
+- The settings open from Cesium's toolbar, with icons, and sliders for the
+  wingspan and the altitude offset.
+- The frame rate counter shows only in the dev server.
+
+### Logs
+
+- DJI: newer aircraft and correct dates for recent ones (a Mini 4 Pro log started
+  in 1970). Two fields changed name: `isGpdUsed` is `isGpsUsed`, and
+  `isAcceletorOverRange` is `isAccelerometerOverRange`.
+- Flight modes: complete tables for every vehicle, including VTOL, Blimp and
+  retired modes. An unknown one shows as `Mode(n)`.
+- tlog: modes and arming come from the vehicle, not from the ground station.
+- tlog: a trimmed log keeps the timestamp of each packet.
+- tlog: `SYSTEM_TIME` had every time twice.
+- The leap seconds come from IANA's list, included in the app, with a built-in
+  table as a fallback.
+- Time zones: current data, from a maintained package.
+
+### Tool windows and sidebar
+
+- The seven tool windows share one design: handles, close button, scrollbars and
+  controls. The radio window can be closed.
+- Closing the plots no longer stops the attitude, radio, message and EKF windows
+  from following the time.
+- MagFit no longer fails with logs whose compass messages lack the usual fields.
+- The attitude indicator has a green ground, and its window a fixed size.
+- The EKF window stops waiting when the log has no EKF status.
+- Buttons, text boxes, arrows and focus follow
+  [one standard](docs/ui-standard.md).
+- Record, End Rec and Trimmed log work with the keyboard, and images and fields
+  have labels for screen readers.
+
+### Security
+
+- Plot expressions run in an evaluator that allows only known names. They used to
+  run as any JavaScript.
+- Vite 8.4.6 fixes remote code execution in an exposed dev server
+  (GHSA-p4f5-76q4-ffq7). `npm run dev` listens only on this computer;
+  `npm run dev -- --host` opens it to the network.
+- `npm audit --omit=dev` reports nothing. Nine advisories remain in development
+  tools, none critical.
+
+### For contributors
+
+- Vue 2.7 to 3.5, and Vue Router 3 to 5.
+- Webpack to Vite 8: a build takes seconds. Babel is gone.
+- Jest to Vitest 5. New tests cover the presets, the expression functions
+  (against pymavlink's results), the extractors, the time axis, the CSV, the
+  terrain and the leap seconds.
+- Plotly 2 to 4.4, Cesium 1.115 to 1.148, Bootstrap 4 to 5.3, Font Awesome 5 to 7
+  and Stylelint 17 to 18.
+- `src/` is organized by feature: `app`, `features`, `shared` and `assets`.
+  Imports from another folder use `@/`.
+- Over 30 unused packages removed. Only `serve` is needed at runtime.
+- bootstrap-vue, vue-flight-indicators, file-saver, d3 and int64-buffer replaced
+  by small modules of our own or by code the app already had.
+- `Containerfile.dev`: a development container with hot reload.
+- The DataFlash parser comes from a fork until its own
+  [pull request #26](https://github.com/Williangalvani/JsDataflashParser/pull/26)
+  is merged.
+
+### What to know before upgrading
+
+- Node 22.22.2, 24.15 or 26 is required to build.
+- The app no longer writes `.gz` copies of its files; `npm start` compresses them
+  as it serves them.
+- The plots' time axis shows the local time instead of the elapsed time, and the
+  CSV has one more column.
+
+## Modernization (pull request #485)
+
+The pull request's description has the details and the checks.
+
+### Fixes
+
+- 3D view: closing it frees its memory, and a "3D" button opens it again.
+- 3D view: the StatKart imagery works again, from its new address.
+- 3D view: the loading screen waits for the map, up to 10 s.
+- Loading a second log starts clean, and the open tool windows follow it.
+- A `?file=` log is not downloaded and parsed again when going back to the home
+  tab.
+- Plots: `?plots=` in the URL works, and loading recovers when a message is
+  missing.
+- Plots: `lowpass()`, `altitude()` and `altitude2()` use all their arguments, and
+  `Math.PI` works.
+- Plots: the CSV interpolates between samples, and "Add expression" uses the
+  first free axis.
+- tlog: repeated parameter dumps are not shown as parameter changes.
+- The parser handles each message once.
+
+### Offline use and Docker
+
+- The app works offline: icons and a world map are included, and you can mount
+  your own terrain.
+- Terrain comes from the app's own `/quantized/`, then ArduPilot's server when
+  online, else a flat globe.
+- Without detailed terrain at the takeoff, the flight is placed on the visible
+  ground.
+- The image is built in two stages and runs as a normal user.
+- The leftover Cesium ion token settings are gone.
+
+### Code and tools
+
+- The dev server no longer serves the repository folder, with its git history, to
+  the network.
+- One format for the whole code (Prettier), and ES modules.
+- ESLint, Stylelint, markdownlint, Ruff, ShellCheck, hadolint and actionlint, all
+  run by CI with no findings.
+- Unit and browser tests work again, and CI uses current ArduPilot logs.
+- `CLAUDE.md` describes the architecture and the conventions.

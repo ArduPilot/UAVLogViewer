@@ -1,7 +1,9 @@
 # UAV Log Viewer
 
-A browser-based log viewer for MAVLink telemetry (`.tlog`) and dataflash (`.bin`)
-logs. Live demo: [plot.ardupilot.org](http://plot.ardupilot.org).
+A browser-based log viewer for MAVLink telemetry (`.tlog`), dataflash (`.bin`)
+and DJI (`.txt`) logs. Live demo: [plot.ardupilot.org](http://plot.ardupilot.org).
+
+What changed: see the [changelog](CHANGELOG.md).
 
 ![log seeking](preview.gif "Logo Title Text 1")
 
@@ -259,6 +261,10 @@ for all cells.
 
 ## Contributor docs
 
+- [`CHANGELOG.md`](CHANGELOG.md) — every change by topic. Add yours in the same
+  commit.
+- [`docs/ui-standard.md`](docs/ui-standard.md) — sizes, colors and timings of the
+  controls.
 - [`docs/widgets.md`](docs/widgets.md) — floating widget shell, CSS classes,
   modifiers, procedure for adding or converting a widget, and the pending
   rework plan.
