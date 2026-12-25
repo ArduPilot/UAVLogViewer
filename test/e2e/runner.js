@@ -1,7 +1,7 @@
 // Serve the production build (npm run build) and run the Nightwatch suite against it.
 // Extra arguments go to Nightwatch, e.g. `npm run e2e -- --env edgeHeadless`.
+import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import spawn from "cross-spawn";
 
 const port = process.env.E2E_PORT || "8089";
 process.env.E2E_URL = `http://localhost:${port}`;
@@ -12,7 +12,7 @@ if (!existsSync("dist/index.html")) {
 }
 
 const server = spawn(
-    "node",
+    process.execPath,
     [
         "node_modules/serve/build/main.js",
         "-s",
@@ -22,7 +22,7 @@ const server = spawn(
         "-c",
         "../serve.json",
     ],
-    { stdio: "ignore" },
+    { stdio: "ignore", windowsHide: true },
 );
 
 let opts = process.argv.slice(2);
@@ -34,7 +34,7 @@ if (!opts.includes("--env")) {
 }
 
 const runner = spawn(
-    "node",
+    process.execPath,
     ["node_modules/nightwatch/bin/nightwatch", ...opts],
     {
         stdio: "inherit",
