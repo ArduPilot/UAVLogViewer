@@ -14,9 +14,15 @@
         <span class="uav-widget__close" @click="close()"></span>
         <div class="uav-widget__content">
             <div class="filter-row">
-                <label for="filterbox">Filter</label>
-                <input id="filterbox" v-model="filter" placeholder="Filter" />
-                <button @click="saveParametersToFile">save</button>
+                <input
+                    v-model="filter"
+                    type="text"
+                    placeholder="Filter"
+                    aria-label="Filter the parameters"
+                />
+                <button type="button" @click="saveParametersToFile">
+                    <i class="fa-solid fa-floppy-disk"></i>Save
+                </button>
             </div>
             <div v-if="haveDefaults" class="param-check">
                 <input
@@ -201,26 +207,17 @@ export default {
 .filter-row {
     display: flex;
     align-items: center;
-    gap: 6px;
-    margin: 0 0 10px;
+    gap: 0.5rem;
+    margin: 0 0 12px;
 }
 
-.filter-row input#filterbox {
+.filter-row input {
     flex: 1;
     min-width: 0;
 }
 
-input#filterbox {
-    padding: 4px 8px;
-    background-color: rgb(255 255 255 / 83.6%);
-    border: 1px solid rgb(133 133 133);
-    border-radius: 3px;
-    box-sizing: border-box;
-}
-
-input#filterbox:focus {
-    outline: none;
-    border: 1px solid #162442;
+.filter-row i {
+    margin: 0;
 }
 
 .param-check {
@@ -239,7 +236,7 @@ input#filterbox:focus {
     width: 16px;
     height: 16px;
     border: 2px solid #263547;
-    border-radius: 3px;
+    border-radius: 2px;
     background-color: #fff;
     cursor: pointer;
     box-sizing: border-box;
@@ -254,8 +251,9 @@ input#filterbox:focus {
 }
 
 .param-check__box:focus-visible {
-    outline: 2px solid #162442;
-    outline-offset: 1px;
+    border-color: #d47f00;
+    box-shadow: 0 0 4px 0 rgb(212 127 0 / 40%);
+    outline: none;
 }
 
 .param-check__label {

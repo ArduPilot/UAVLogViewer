@@ -83,6 +83,8 @@ The work is split in two:
   the recording and downloads after them. All the sidebar's buttons look alike, work
   with the keyboard and show which one is active.
 - The files inside a DataFlash log are listed with their folder and size.
+- The tool windows have the close button in the corner, clear of the scrollbar, and
+  their buttons look like the sidebar's.
 - The messages have a color for the time and, in telemetry logs, one for each
   level: error, warning, notice, info and debug. They no longer end in boxes.
 - The tables of the parameters and the EKF set their header apart from the rows.

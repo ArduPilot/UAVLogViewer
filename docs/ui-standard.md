@@ -4,15 +4,16 @@ One system, two size tiers. Every value below is extracted from existing code, n
 
 ## Two tiers
 
-|                    | Sidebar tier     | Widget tier      |
-| ------------------ | ---------------- | ---------------- |
-| Control height     | 32px (2rem)      | 24px (1.5rem)    |
-| Font size          | 13px (0.8125rem) | 11px (0.6875rem) |
-| Horizontal padding | 12px (0.75rem)   | 10px (0.625rem)  |
+|                    | Sidebar tier     | Widget tier                              |
+| ------------------ | ---------------- | ---------------------------------------- |
+| Control height     | 32px (2rem)      | 28px (1.75rem)                           |
+| Font size          | 13px (0.8125rem) | 11px (0.6875rem), buttons 12px (0.75rem) |
+| Horizontal padding | 12px (0.75rem)   | 12px (0.75rem)                           |
+| Icon in a button   | 18px (1.125rem)  | the text's size                          |
 
 Rationale: sidebar is primary UI, widget content is 11px dense text — 32px buttons inside 11px content look broken. Two tiers, not three.
 
-Every button of the sidebar, its tabs and Add Expression included, has the icon in a 44px square, with at least 10px around it, and the name beside it, outside. The whole item is clickable, and 8px separate the rows. The tabs, Add Expression and the start page's buttons are centered; the menu goes in columns.
+Every button of the sidebar, its tabs and Add Expression included, has the icon in a 44px square, with at least 10px around it, and the name beside it, outside. The whole item is clickable, and 8px separate the rows. The tabs, Add Expression and the start page's buttons are centered; the menu goes in columns. The buttons of the widgets are small and most have no icon: the text goes inside.
 
 ## Radii
 
@@ -20,6 +21,7 @@ Every button of the sidebar, its tabs and Add Expression included, has the icon 
 | ---------------------------------------------------------- | --------------- |
 | All controls (buttons, inputs, selects, swatches, toggles) | 4px             |
 | Widget shells (.uav-widget)                                | 5px (unchanged) |
+| Inner corner of the widgets' handles                       | 4px             |
 | Swatch chips, checkboxes                                   | 2px             |
 
 No pills. The only exceptions are the two instruments, below.
@@ -37,33 +39,26 @@ Widgets (light surface rgb(253 254 255 / 85.6%)):
 
 | Element              | Background | Text    |
 | -------------------- | ---------- | ------- |
-| Buttons              | #263547    | #fff    |
+| Buttons              | #1a1e24    | #fff    |
+| Move, resize, close  | #263547    | #fff    |
 | Text inputs, selects | #fff       | #141924 |
 
-Inputs are the one place the user types into, so they are white everywhere. Everything clicked (buttons, selects, swatches, toggles) is dark: #1a1e24 on the sidebar, #263547 inside widgets.
+Inputs are the one place the user types into, so they are white everywhere. Buttons look the same everywhere: #1a1e24 with a thin border. The move, resize and close handles of the widgets are not buttons with text and keep their own navy.
 
 ## Borders
 
-| Context                           | Border                          |
-| --------------------------------- | ------------------------------- |
-| Sidebar buttons / selects on dark | 1px solid rgb(91 100 117 / 76%) |
-| Sidebar inputs on white           | 1px solid rgb(133 133 133)      |
-| Widget buttons                    | none                            |
-| Widget inputs / selects           | 1px solid rgb(133 133 133)      |
+| Context                      | Border                          |
+| ---------------------------- | ------------------------------- |
+| Buttons, and selects on dark | 1px solid rgb(91 100 117 / 76%) |
+| Sidebar inputs on white      | 1px solid rgb(133 133 133)      |
+| Widget inputs / selects      | 1px solid rgb(133 133 133)      |
 
 ## Focus — amber glow
 
 Every focusable control uses the same focus treatment. No outline.
 
-For bordered controls:
-
     border-color: #d47f00;
     box-shadow: 0 0 4px 0 rgb(212 127 0 / 40%);
-    outline: none;
-
-For borderless controls (widget buttons):
-
-    box-shadow: inset 0 0 0 2px rgb(212 127 0 / 60%);
     outline: none;
 
 The amber `#d47f00` (plane icon in Sidebar.vue) is the single accent for focus, everywhere.
@@ -72,18 +67,17 @@ The amber `#d47f00` (plane icon in Sidebar.vue) is the single accent for focus, 
 
 |                 | Background change                                 | Timing     |
 | --------------- | ------------------------------------------------- | ---------- |
-| Sidebar buttons | #1a1e24 to color-mix(in srgb, #1a1e24 92%, white) | 0.15s ease |
-| Widget buttons  | #263547 to #3a4f6b                                | 0.15s ease |
+| Buttons         | #1a1e24 to color-mix(in srgb, #1a1e24 92%, white) | 0.15s ease |
+| Widget handles  | #263547 to #3a4f6b                                | 0.15s ease |
 | Selects, inputs | border-color to #a0a8b8                           | 0.15s ease |
 
 Use the existing `#3a4f6b` from widget.css. Do not invent a second lighter navy.
 
 ## Active / pressed
 
-| Context         | Background                            |
-| --------------- | ------------------------------------- |
-| Sidebar buttons | #252b33 (one step lighter than hover) |
-| Widget buttons  | #162442 (darker than base)            |
+| Context | Background                            |
+| ------- | ------------------------------------- |
+| Buttons | #252b33 (one step lighter than hover) |
 
 ## Selected
 
@@ -111,9 +105,7 @@ No 0.5s, no 1s. Two durations, everywhere.
 ## Typography
 
 - Family: inherit everywhere. Monospace only in ExpressionEditor.
-- Button weight: 600.
-- Button transform: uppercase.
-- Button letter-spacing: 0.5px.
+- Buttons: normal weight and case, no letter-spacing.
 
 ## Carets / collapse indicators
 

@@ -30,18 +30,25 @@
     justify-content: center;
     background-color: rgb(38 53 71);
     color: #fff;
-    font-family: "Font Awesome 7 Free", sans-serif;
-    font-size: 10px;
-    border-radius: 10px 0 0;
+    border-radius: 4px 0 0;
     cursor: se-resize;
     transition: background-color 0.15s ease;
     z-index: 1;
 }
 
+/* Font Awesome's shapes as masks: a square of whole pixels stays centered, a font's glyph does not */
+.uav-widget__move::before,
+.uav-widget__close::before,
 .uav-widget__resize::before {
-    content: "\f065"; /* fa-expand */
-    font-weight: 900;
-    font-style: normal;
+    content: "";
+    width: 12px;
+    height: 12px;
+    background-color: currentcolor;
+    mask: var(--uav-icon) center / contain no-repeat;
+}
+
+.uav-widget__resize::before {
+    --uav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-32 0 512 512'%3E%3Cpath d='M32 32C14.3 32 0 46.3 0 64l0 96c0 17.7 14.3 32 32 32s32-14.3 32-32l0-64 64 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L32 32zM64 352c0-17.7-14.3-32-32-32S0 334.3 0 352l0 96c0 17.7 14.3 32 32 32l96 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-64 0 0-64zM320 32c-17.7 0-32 14.3-32 32s14.3 32 32 32l64 0 0 64c0 17.7 14.3 32 32 32s32-14.3 32-32l0-96c0-17.7-14.3-32-32-32l-96 0zM448 352c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 64-64 0c-17.7 0-32 14.3-32 32s14.3 32 32 32l96 0c17.7 0 32-14.3 32-32l0-96z'/%3E%3C/svg%3E");
 }
 
 .uav-widget__resize:hover {
@@ -60,9 +67,7 @@
     justify-content: center;
     background-color: rgb(38 53 71);
     color: #fff;
-    font-family: "Font Awesome 7 Free", sans-serif;
-    font-size: 12px;
-    border-radius: 0 0 10px;
+    border-radius: 0 0 4px;
     cursor: grab;
     transition:
         background-color 0.15s ease,
@@ -71,21 +76,19 @@
 }
 
 .uav-widget__move::before {
-    content: "\f047"; /* fa-up-down-left-right */
-    font-weight: 900;
-    font-style: normal;
+    --uav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M278.6 9.4c-12.5-12.5-32.8-12.5-45.3 0l-64 64c-9.2 9.2-11.9 22.9-6.9 34.9S179.1 128 192 128l32 0 0 96-96 0 0-32c0-12.9-7.8-24.6-19.8-29.6s-25.7-2.2-34.9 6.9l-64 64c-12.5 12.5-12.5 32.8 0 45.3l64 64c9.2 9.2 22.9 11.9 34.9 6.9S128 332.9 128 320l0-32 96 0 0 96-32 0c-12.9 0-24.6 7.8-29.6 19.8s-2.2 25.7 6.9 34.9l64 64c12.5 12.5 32.8 12.5 45.3 0l64-64c9.2-9.2 11.9-22.9 6.9-34.9S332.9 384 320 384l-32 0 0-96 96 0 0 32c0 12.9 7.8 24.6 19.8 29.6s25.7 2.2 34.9-6.9l64-64c12.5-12.5 12.5-32.8 0-45.3l-64-64c-9.2-9.2-22.9-11.9-34.9-6.9S384 179.1 384 192l0 32-96 0 0-96 32 0c12.9 0 24.6-7.8 29.6-19.8s2.2-25.7-6.9-34.9l-64-64z'/%3E%3C/svg%3E");
 }
 
 .uav-widget__move:hover {
     background-color: #3a4f6b;
 }
 
-/* scrollable content area — ends above the resize handle */
+/* scrollable content area: between the handles, so the scrollbar never touches them */
 .uav-widget__content {
-    /* top padding clears the close X (4px top + 18px height + 2px gap) */
-    padding: 24px 16px 16px;
+    margin-top: var(--uav-handle-size);
+    padding: 8px 16px;
     box-sizing: border-box;
-    height: calc(100% - 22px);
+    height: calc(100% - 2 * var(--uav-handle-size) - 2px);
     overflow: hidden auto;
     overflow-wrap: break-word;
     user-select: none;
@@ -102,36 +105,32 @@
     max-width: 100%;
 }
 
+/* top-right close button, the move handle's mirror image */
 .uav-widget__close {
     position: absolute;
-    top: 5px;
-    right: 5px;
+    top: 0;
+    right: 0;
     z-index: 1;
-    width: 18px;
-    height: 18px;
+    width: var(--uav-handle-size);
+    height: var(--uav-handle-size);
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #263547;
-    font-size: 12px;
-    line-height: 1;
+    background-color: rgb(38 53 71);
+    color: #fff;
     cursor: pointer;
-    border-radius: 3px;
+    border-radius: 0 0 0 4px;
     transition:
         background-color 0.15s ease,
         color 0.15s ease;
 }
 
 .uav-widget__close::before {
-    content: "\f00d"; /* fa-xmark */
-    font-family: "Font Awesome 7 Free", sans-serif;
-    font-weight: 900;
-    font-style: normal;
+    --uav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-63.5 0 512 512'%3E%3Cpath d='M55.1 73.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L147.2 256 9.9 393.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192.5 301.3 329.9 438.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.8 256 375.1 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192.5 210.7 55.1 73.4z'/%3E%3C/svg%3E");
 }
 
 .uav-widget__close:hover {
-    background-color: #263547;
-    color: #fff;
+    background-color: #3a4f6b;
 }
 
 .uav-widget__value {
@@ -171,7 +170,7 @@
 
 /* Dense content: auto-height + tighter side padding for data-dense tools */
 .uav-widget__content--dense {
-    padding: 24px 10px 10px;
+    padding: 4px 10px 10px;
     height: auto;
     overflow: visible;
 }
@@ -198,13 +197,12 @@
         inset 0 0 2px rgb(0 0 0 / 80%),
         0 0 0 1px rgb(255 255 255 / 14%);
     color: #a0a8b8;
-    font-size: 10px;
 }
 
-/* the icon font draws them a little high */
 .uav-widget--instrument .uav-widget__move::before,
 .uav-widget--instrument .uav-widget__close::before {
-    transform: translateY(1px);
+    width: 10px;
+    height: 10px;
 }
 
 /* a larger area to click than what is painted */
@@ -226,32 +224,33 @@
    widget. Per-widget <style scoped> blocks must not override height,
    padding, radius, background, colour or focus — see docs/ui-standard.md. */
 
+/* the look of the sidebar buttons, with the text inside */
 .uav-widget button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 1.5rem;
-    padding: 0 0.625rem;
-    border: none;
+    gap: 0.5rem;
+    height: 1.75rem;
+    padding: 0 0.75rem;
+    border: 1px solid rgb(91 100 117 / 76%);
     border-radius: 4px;
-    background: #263547;
+    background: #1a1e24;
     color: #fff;
     font-family: inherit;
-    font-size: 0.6875rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    font-size: 0.75rem;
+    font-weight: 400;
+    text-transform: none;
     cursor: pointer;
     transition: background-color 0.15s ease;
     white-space: nowrap;
 }
 
 .uav-widget button:hover:not(:disabled) {
-    background: #3a4f6b;
+    background: color-mix(in srgb, #1a1e24 92%, white);
 }
 
 .uav-widget button:active:not(:disabled) {
-    background: #162442;
+    background: #252b33;
 }
 
 .uav-widget button:disabled {
@@ -261,13 +260,14 @@
 }
 
 .uav-widget button:focus-visible {
-    box-shadow: inset 0 0 0 2px rgb(212 127 0 / 60%);
+    border-color: #d47f00;
+    box-shadow: 0 0 4px 0 rgb(212 127 0 / 40%);
     outline: none;
 }
 
 .uav-widget input[type="text"] {
     box-sizing: border-box;
-    height: 1.5rem;
+    height: 1.75rem;
     padding: 0 0.625rem;
     border: 1px solid rgb(133 133 133);
     border-radius: 4px;
@@ -286,7 +286,7 @@
 
 .uav-widget select {
     box-sizing: border-box;
-    height: 1.5rem;
+    height: 1.75rem;
     padding: 0 0.625rem;
     border: 1px solid rgb(133 133 133);
     border-radius: 4px;

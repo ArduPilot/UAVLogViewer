@@ -8,8 +8,8 @@ come the visual consistency, the optimization and the 2.0.0 release.
 
 ## UI consistency backlog
 
-- [ ] Radii that are not the standard's 4 px: some controls of the 3D view, MagFit
-      and the parameter window (3 px).
+- [ ] Radii that are not the standard's 4 px: some controls of the 3D view and
+      MagFit.
 - [ ] Hover animation consistency: the standard is `0.15 s ease`. 3D toolbar
       buttons fade color in 1 s, Cesium's own buttons change instantly.
 - [ ] Sidebar wiki icon: it is Wikipedia's W, but it links to the ArduPilot wiki.
