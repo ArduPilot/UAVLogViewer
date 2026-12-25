@@ -88,6 +88,7 @@ The work is split in two:
 - The plot menu opens as soon as the log is ready, without "Processed!" and its
   two seconds of waiting.
 - After a file that cannot be read, another one can be chosen.
+- The start page mentions DJI logs, and its file window shows only logs.
 - The message window has all the messages from the start; it was empty until the
   time moved.
 - The 3D clock has no button for the present time: it never worked with a log.

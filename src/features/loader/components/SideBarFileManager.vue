@@ -28,7 +28,7 @@
             @dragover.prevent
             @drop="onDrop"
         >
-            <p>Drop *.tlog or *.bin file here or click to browse</p>
+            <p>Drop a .bin, .tlog or DJI .txt log here, or click to browse</p>
             <!-- the drop zone opens the file picker; screen readers get the input with its label -->
             <label for="choosefile" class="visually-hidden"
                 >Choose a log file</label
@@ -37,6 +37,7 @@
                 id="choosefile"
                 class="visually-hidden"
                 type="file"
+                accept=".bin,.tlog,.txt"
                 @change="onChange"
             />
         </div>

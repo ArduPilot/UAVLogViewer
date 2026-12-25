@@ -15,8 +15,6 @@ come the visual consistency, the optimization and the 2.0.0 release.
 - [ ] Sidebar wiki icon: it is Wikipedia's W, but it links to the ArduPilot wiki.
 - [ ] Review the icons of all the buttons and change those that do not represent
       what the button does.
-- [ ] Drop zone text: does not mention DJI `.txt` logs, and the text
-      touches the box's right border.
 - [ ] `?plots=` with an instance the log lacks (e.g. `GPS[0]`) shows a
       blocking `alert()`: use a non-blocking message.
 - [ ] The standard says Cesium's toolbar is not touched, but
@@ -107,8 +105,6 @@ come the visual consistency, the optimization and the 2.0.0 release.
       it is plain text).
 - [ ] Search tool should allow searching through instance indices like
       `GPS[0]` or `CTUN`.
-- [ ] Fix the load-file window: currently doesn't filter to `*.tlog` /
-      `*.bin`.
 - [ ] Add a rule in the 3D scene view to measure distances and angles.
 - [ ] Add a linear compass visualizer in the 3D scene view for the drone.
 
