@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import "@/shared/lib/mavextra/mavextra";
 import { compileExpression } from "@/features/plot/lib/expressionEvaluator.js";
 
 describe("compileExpression", () => {
@@ -36,6 +37,20 @@ describe("compileExpression", () => {
         expect(compileExpression("arcsin(1)", [])([])).toBe(Math.PI / 2);
         expect(compileExpression("arccos(1)", [])([])).toBe(0);
         expect(compileExpression("arctan(1)", [])([])).toBeCloseTo(Math.PI / 4);
+    });
+
+    test("getParam reads a parameter, or its default", () => {
+        globalThis.params = { GND_TEMP: 25 };
+        const evaluate = (expression) => compileExpression(expression, [])([]);
+        expect(evaluate('getParam("GND_TEMP", 0)')).toBe(25);
+        expect(evaluate('getParam("NOT_THERE", 7) * 2')).toBe(14);
+        delete globalThis.params;
+    });
+
+    test("quoted text is not rewritten as a message", () => {
+        expect(
+            compileExpression('ATT.Roll == "ATT"', ["ATT"])([{ Roll: "ATT" }]),
+        ).toBe(true);
     });
 
     test("rejects fetch", () => {

@@ -27,6 +27,9 @@ const BLOCKED_GLOBALS = new Set([
     "btoa",
 ]);
 
+// Helpers whose names do not follow the snake_case pattern below
+const CAMEL_CASE_HELPERS = new Set(["getParam"]);
+
 const BLOCKED_PROPERTIES = new Set([
     "constructor",
     "__proto__",
@@ -46,7 +49,9 @@ function getSafeFunctions() {
     }
     for (const name of Object.getOwnPropertyNames(globalThis)) {
         if (BLOCKED_GLOBALS.has(name)) continue;
-        if (!/^[a-z][a-z0-9_]*$/.test(name)) continue;
+        if (!/^[a-z][a-z0-9_]*$/.test(name) && !CAMEL_CASE_HELPERS.has(name)) {
+            continue;
+        }
         if (typeof globalThis[name] === "function") {
             fns[name] = globalThis[name];
         }
@@ -76,19 +81,35 @@ const SAFE_FUNCTION_ALIASES = {
     arctan: Math.atan,
 };
 
-// Same shape as Plotly.vue#findMessagesInExpression, so the rewrite and
-// the discovery agree on what counts as a message reference.
 const MESSAGE_RE =
     /(?<!\.)\b(?<message>[A-Z][A-Z0-9_]+\b(\[[\w.]+\])?)(\.(?<field>\w+))?/g;
+// Quoted text is never a message: getParam("GND_TEMP", 0), lowpass(x, "GX", 0.9)
+const QUOTED_RE = /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/;
+
+// The messages an expression refers to, as [message, field] pairs; the field
+// is undefined when the expression uses the whole message.
+export function findMessages(expression) {
+    return expression
+        .split(QUOTED_RE)
+        .filter((_, i) => i % 2 === 0) // the odd parts are the quoted ones
+        .flatMap((part) => [...part.matchAll(MESSAGE_RE)])
+        .map(({ groups }) => [groups.message, groups.field]);
+}
 
 function rewriteMessages(expression, messages) {
     const ids = new Map(messages.map((msg, i) => [msg, `__m${i}`]));
-    return expression.replace(MESSAGE_RE, (match, ...args) => {
+    const rewrite = (match, ...args) => {
         const groups = args.at(-1);
         const replacement = ids.get(groups.message);
         if (replacement === undefined) return match;
         return groups.field ? `${replacement}.${groups.field}` : replacement;
-    });
+    };
+    return expression
+        .split(QUOTED_RE)
+        .map((part, i) =>
+            i % 2 === 0 ? part.replace(MESSAGE_RE, rewrite) : part,
+        )
+        .join("");
 }
 
 function applyUnary(op, v) {

@@ -1,10 +1,7 @@
 import { store, firstFreeAxis, firstFreeColor } from "@/shared/stores/index.js";
 import { Interpolator } from "@/shared/lib/interpolator.js";
 import ExpressionEditor from "@/features/plot/components/ExpressionEditor.vue";
-import Plotly from "@/features/plot/components/Plotly.vue";
-
-// the plot component is only needed for its expression parsing
-vi.mock("plotly.js/lib/core", () => ({ default: {} }));
+import { findMessages } from "@/features/plot/lib/expressionEvaluator.js";
 
 describe("free plot axis and color", () => {
     const state = (expressions) => ({
@@ -50,8 +47,7 @@ describe("Interpolator", () => {
 });
 
 describe("plot expressions", () => {
-    const find = (expression) =>
-        Plotly.methods.findMessagesInExpression(expression);
+    const find = findMessages;
 
     test("find messages, instances and fields", () => {
         expect(find("ATT.Roll * 2")).toEqual([["ATT", "Roll"]]);
@@ -63,6 +59,16 @@ describe("plot expressions", () => {
 
     test("ignore names after a dot, like Math.PI", () => {
         expect(find("ATT.Roll * Math.PI / 180")).toEqual([["ATT", "Roll"]]);
+    });
+
+    test("ignore quoted text", () => {
+        expect(find('ATT.Roll + getParam("GND_TEMP", 0)')).toEqual([
+            ["ATT", "Roll"],
+        ]);
+        expect(find("lowpass(IMU.GyrX, 'GX', 0.9) + GPS.Alt")).toEqual([
+            ["IMU", "GyrX"],
+            ["GPS", "Alt"],
+        ]);
     });
 
     test("the editor completes the word being typed", () => {

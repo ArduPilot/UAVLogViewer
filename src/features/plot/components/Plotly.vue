@@ -18,7 +18,10 @@ import { darken } from "@/shared/lib/cssColor.js";
 import { downloadData } from "@/shared/lib/download.js";
 import { plotCsv } from "@/features/plot/lib/plotCsv.js";
 import { logStartTime } from "@/shared/lib/flightTime.js";
-import { compileExpression } from "@/features/plot/lib/expressionEvaluator.js";
+import {
+    compileExpression,
+    findMessages,
+} from "@/features/plot/lib/expressionEvaluator.js";
 import {
     dataEnd,
     relayoutRange,
@@ -576,21 +579,9 @@ export default {
             }
             return names.join(", ");
         },
-        findMessagesInExpression(expression) {
-            const RE =
-                /(?<!\.)\b(?<message>[A-Z][A-Z0-9_]+\b(\[[\w.]+\])?)(\.(?<field>\w+))?/g;
-            const match = [];
-            for (const m of expression.matchAll(RE)) {
-                match.push([m.groups.message, m.groups.field]);
-            }
-            return match;
-        },
         expressionCanBePlotted(expression, reask = false) {
-            const messages = this.findMessagesInExpression(expression.name);
+            const messages = findMessages(expression.name);
 
-            if (messages === null) {
-                return [true, ""];
-            }
             for (const [message, field] of messages) {
                 if (!this.messagesInLog.includes(message)) {
                     console.log(
@@ -662,9 +653,7 @@ export default {
                 return this.state.plotCache[expression1];
             }
             console.log("MISS! evaluating : " + expression1);
-            const messages = this.findMessagesInExpression(expression1).map(
-                (field) => field[0],
-            );
+            const messages = findMessages(expression1).map((field) => field[0]);
             console.log(messages);
             if (
                 messages.length > 0 &&
@@ -835,9 +824,7 @@ export default {
             }
 
             const messages = this.state.expressions.flatMap((expression) =>
-                this.findMessagesInExpression(expression.name).map(
-                    (message) => message[0],
-                ),
+                findMessages(expression.name).map((message) => message[0]),
             );
             if (!this.messagesAreAvailable(messages)) {
                 this.waitForMessages(messages)
