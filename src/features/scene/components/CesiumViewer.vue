@@ -2357,9 +2357,11 @@ export default {
                     return;
                 }
                 const dataExtractor = this.getDataExtractor();
-                this.state.trajectories = dataExtractor.extractTrajectory(
-                    this.state.messages,
-                    source,
+                this.state.trajectories = keepRaw(
+                    dataExtractor.extractTrajectory(
+                        this.state.messages,
+                        source,
+                    ),
                 );
                 this.processTrajectory();
             });
@@ -2511,15 +2513,19 @@ export default {
                         : DataflashDataExtractor;
                 try {
                     this.state.timeAttitudeQ = [];
-                    this.state.timeAttitude = dataExtractor.extractAttitude(
-                        this.state.messages,
-                        source,
+                    this.state.timeAttitude = keepRaw(
+                        dataExtractor.extractAttitude(
+                            this.state.messages,
+                            source,
+                        ),
                     );
                 } catch {
                     this.state.timeAttitude = [];
-                    this.state.timeAttitudeQ = dataExtractor.extractAttitudeQ(
-                        this.state.messages,
-                        source,
+                    this.state.timeAttitudeQ = keepRaw(
+                        dataExtractor.extractAttitudeQ(
+                            this.state.messages,
+                            source,
+                        ),
                     );
                 }
                 this.addModel();
