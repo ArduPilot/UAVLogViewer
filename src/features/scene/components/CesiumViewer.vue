@@ -2497,10 +2497,7 @@ export default {
                 if (this.tornDown) {
                     return;
                 }
-                const dataExtractor =
-                    this.state.logType === "tlog"
-                        ? MavlinkDataExtractor
-                        : DataflashDataExtractor;
+                const dataExtractor = this.getDataExtractor();
                 try {
                     this.state.timeAttitudeQ = [];
                     this.state.timeAttitude = keepRaw(

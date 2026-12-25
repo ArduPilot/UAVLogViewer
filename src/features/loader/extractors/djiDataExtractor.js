@@ -55,6 +55,11 @@ export class DjiDataExtractor {
         return attitudes;
     }
 
+    // DJI logs have no quaternions; the method is here because the extractors share one API
+    static extractAttitudeQ(messages, source) {
+        return {};
+    }
+
     static extractAttitudeSources(messages) {
         const result = {
             quaternions: [],
