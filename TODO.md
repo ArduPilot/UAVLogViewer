@@ -8,15 +8,10 @@ come the visual consistency, the optimization and the 2.0.0 release.
 
 ## UI consistency backlog
 
-- [ ] Radii that are not the standard's 4 px: some controls of the 3D view and
-      MagFit.
-- [ ] Hover animation consistency: the standard is `0.15 s ease`. 3D toolbar
-      buttons fade color in 1 s, Cesium's own buttons change instantly.
 - [ ] Sidebar wiki icon: it is Wikipedia's W, but it links to the ArduPilot wiki.
 - [ ] Review the icons of all the buttons and change those that do not represent
-      what the button does.
-- [ ] The standard says Cesium's toolbar is not touched, but
-      `CesiumViewer.vue` changes it: decide which one is right.
+      what the button does. In the 3D view, "Fit the whole flight" looks like
+      the full screen button.
 - [ ] Make animations consistent between sidebar menus — right now they
       all differ.
 - [ ] Scope the large `<style>` block in `Sidebar.vue`. It is currently

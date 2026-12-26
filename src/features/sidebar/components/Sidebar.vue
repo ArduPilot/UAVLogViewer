@@ -571,13 +571,6 @@ label {
     padding: 6px;
 }
 
-.wingspan-text {
-    width: 20%;
-    border: none;
-    border-radius: 3px;
-    background-color: rgb(175 177 175);
-}
-
 /* MEDIA QUERIES */
 
 @media only screen and (max-width: 992px) {

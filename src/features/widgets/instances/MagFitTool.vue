@@ -1467,7 +1467,7 @@ table.results td.actions {
     display: block;
     background: #f3f5f8;
     border: 1px solid #d2d6dc;
-    border-radius: 3px;
+    border-radius: 4px;
 }
 
 .chart-caption {

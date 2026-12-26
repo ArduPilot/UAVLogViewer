@@ -21,6 +21,7 @@ Every button of the sidebar, its tabs and Add Expression included, has the icon 
 | ---------------------------------------------------------- | --------------- |
 | All controls (buttons, inputs, selects, swatches, toggles) | 4px             |
 | Widget shells (.uav-widget)                                | 5px (unchanged) |
+| Panels over the 3D view, and its error messages            | 5px             |
 | Inner corner of the widgets' handles                       | 4px             |
 | Swatch chips, checkboxes                                   | 2px             |
 
@@ -42,6 +43,16 @@ Widgets (light surface rgb(253 254 255 / 85.6%)):
 | Buttons              | #1a1e24    | #fff    |
 | Move, resize, close  | #263547    | #fff    |
 | Text inputs, selects | #fff       | #141924 |
+
+3D view (panels rgb(26 30 36 / 80%) over the map, with the border of the buttons):
+
+| Element                                 | Background | Text    |
+| --------------------------------------- | ---------- | ------- |
+| Cesium's toolbar buttons, and selects   | #1a1e24    | #fff    |
+| Text and number inputs                  | #fff       | #141924 |
+| Sliders and checkboxes (`accent-color`) | #a0a8b8    |         |
+
+The controls in the panels have the sizes of the widget tier. The toolbar's buttons keep Cesium's 32px square, 5px apart. The help, the imagery and the settings open in the same place, under the toolbar at the right, one at a time; the scene modes open to the left of their button. All of them fade in and out in 0.2s ease, without moving.
 
 Inputs are the one place the user types into, so they are white everywhere. Buttons look the same everywhere: #1a1e24 with a thin border. The move, resize and close handles of the widgets are not buttons with text and keep their own navy.
 
@@ -81,7 +92,7 @@ Use the existing `#3a4f6b` from widget.css. Do not invent a second lighter navy.
 
 ## Selected
 
-The open tab of the sidebar and the menu buttons whose window is open:
+The open tab of the sidebar, the menu buttons whose window is open, and the 3D view's follow button while it follows:
 `#252b33` with a `#a0a8b8` border. Amber stays for focus only.
 
 ## Disabled
@@ -97,7 +108,7 @@ No transition when disabled.
 | Purpose                                  | Timing     |
 | ---------------------------------------- | ---------- |
 | Interactive state (hover, focus, active) | 0.15s ease |
-| Collapse / expand (caret, panel)         | 0.2s ease  |
+| Collapse / expand (caret, panel, menu)   | 0.2s ease  |
 | Everything else                          | none       |
 
 No 0.5s, no 1s. Two durations, everywhere.
@@ -126,7 +137,7 @@ The wrapper element receives .is-open from v-collapse-toggle (see collapseToggle
 
 - Element layout (flex, grid, gap) — per-component.
 - Widget shell geometry (position, min-size, shadow) — see widget.css.
-- Cesium's own toolbar — third-party, untouched.
+- Cesium's clock, timeline and full screen button: they keep Cesium's look.
 
 ## Progress
 

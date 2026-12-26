@@ -1,12 +1,14 @@
 import { Color } from "cesium";
 
 export default class ColorCoderRange {
-    requiredMessages = ["RFND"];
     lastindex = 0; // lets track this so we are more efficient
     maxDist = 3;
     stats = null;
-    constructor(state) {
+    // message: RFND, or RFND[n] in the logs with one per rangefinder
+    constructor(state, message = "RFND") {
         this.state = state;
+        this.message = message;
+        this.requiredMessages = [message];
     }
 
     computeStats(arr) {
@@ -53,18 +55,17 @@ export default class ColorCoderRange {
     }
 
     getColor(time) {
+        const { Dist: distances, time_boot_ms: times } =
+            this.state.messages[this.message];
         if (!this.stats) {
-            this.stats = this.computeStats(this.state.messages.RFND.Dist);
+            this.stats = this.computeStats(distances);
         }
-        if (
-            this.state.messages.RFND.time_boot_ms[this.lastindex] - time >
-            1000
-        ) {
+        if (times[this.lastindex] - time > 1000) {
             this.lastindex = 0;
         }
         while (
-            this.state.messages.RFND.time_boot_ms[this.lastindex] < time &&
-            this.lastindex < this.state.messages.RFND.time_boot_ms.length - 1
+            times[this.lastindex] < time &&
+            this.lastindex < times.length - 1
         ) {
             this.lastindex++;
         }
@@ -74,10 +75,7 @@ export default class ColorCoderRange {
         );
         // 0 (shallow) to 1 (deep): red to blue, as in the legend
         const color = Math.max(
-            Math.min(
-                this.state.messages.RFND.Dist[this.lastindex] / maxDist,
-                1,
-            ),
+            Math.min(distances[this.lastindex] / maxDist, 1),
             0,
         );
         return new Color(1 - color, 0, color);

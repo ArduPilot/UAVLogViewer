@@ -73,7 +73,6 @@
                             <h3>Map Initialization Failed</h3>
                             <p>{{ state.mapError }}</p>
                             <button
-                                class="btn btn-outline-info btn-sm"
                                 @click="
                                     state.mapError = null;
                                     state.showMap = false;
@@ -92,10 +91,7 @@
                                 This log file does not contain enough GPS or
                                 trajectory data to display on the map.
                             </p>
-                            <button
-                                class="btn btn-outline-info btn-sm"
-                                @click="state.showMap = false"
-                            >
+                            <button @click="state.showMap = false">
                                 Close Map
                             </button>
                         </div>
@@ -458,13 +454,13 @@ div #waiting {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    height: 100%;
+    height: calc(100% - 20px); /* its margins */
     background-color: #1a1e24;
     color: #e0e6ed;
     text-align: center;
     padding: 2rem;
-    border: 1px solid #3d4450;
-    border-radius: 8px;
+    border: 1px solid rgb(91 100 117 / 76%);
+    border-radius: 5px;
     margin: 10px;
 }
 
@@ -483,6 +479,31 @@ div #waiting {
     max-width: 500px;
     margin-bottom: 1.5rem;
     color: #acb6c2;
+}
+
+.map-error-container button {
+    height: 2rem;
+    padding: 0 0.75rem;
+    border: 1px solid rgb(91 100 117 / 76%);
+    border-radius: 4px;
+    background: #1a1e24;
+    color: #fff;
+    font-size: 0.8125rem;
+    transition: background-color 0.15s ease;
+}
+
+.map-error-container button:hover {
+    background: color-mix(in srgb, #1a1e24 92%, white);
+}
+
+.map-error-container button:active {
+    background: #252b33;
+}
+
+.map-error-container button:focus-visible {
+    border-color: #d47f00;
+    box-shadow: 0 0 4px 0 rgb(212 127 0 / 40%);
+    outline: none;
 }
 
 /* ATOM SPINNER */

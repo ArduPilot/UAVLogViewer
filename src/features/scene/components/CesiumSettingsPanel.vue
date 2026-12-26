@@ -2,17 +2,6 @@
     <div class="cesium-settings-defaultContainer">
         <!-- a label column and a control column, so that the controls line up -->
         <div class="cesium-settings-display">
-            <label for="settings-camera"
-                ><i class="fa-solid fa-camera"></i> Camera</label
-            >
-            <select
-                id="settings-camera"
-                v-model="state.cameraType"
-                class="cesium-button"
-            >
-                <option value="free">Free</option>
-                <option value="follow">Follow</option>
-            </select>
             <div class="checks">
                 <label
                     ><input v-model="state.showWaypoints" type="checkbox" />
@@ -72,7 +61,6 @@
                 <select
                     id="settings-trajectory"
                     v-model="state.trajectorySource"
-                    class="cesium-button"
                 >
                     <option v-for="item in state.trajectorySources" :key="item">
                         {{ item }}
@@ -97,7 +85,6 @@
                 ></span>
                 <div class="control-row">
                     <select
-                        class="cesium-button"
                         :aria-label="'Comparison source ' + (idx + 1)"
                         :value="src"
                         @change="updateComparison(idx, $event.target.value)"
@@ -121,11 +108,7 @@
             <label for="settings-attitude"
                 ><i class="fa-solid fa-compass"></i> Attitude Source</label
             >
-            <select
-                id="settings-attitude"
-                v-model="state.attitudeSource"
-                class="cesium-button"
-            >
+            <select id="settings-attitude" v-model="state.attitudeSource">
                 <option v-for="item in attitudeSources" :key="item">
                     {{ item }}
                 </option>
@@ -181,20 +164,9 @@ export default {
 
 <style scoped>
 .cesium-settings-defaultContainer {
-    z-index: 1;
     height: fit-content;
-    position: relative;
-    font-weight: 400;
-    line-height: 1.5;
-    color: #fff;
-    font-family: sans-serif;
-    font-size: 16px;
-    box-sizing: border-box;
     overflow: hidden;
-    background-color: rgb(40 40 40 / 70%);
-    padding: 8px 10px;
-    border-radius: 5px;
-    border: 1px solid #444;
+    padding: 10px 12px;
 }
 
 /* scrolls when the comparison sources make it taller than the 3D view leaves room for */
@@ -206,7 +178,24 @@ export default {
     width: 340px;
     max-height: 400px;
     overflow: auto;
-    font: bold 12px sans-serif;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+/* the icons in a column, the names in another */
+.cesium-settings-display i {
+    width: 16px;
+    margin: 0 6px 0 0;
+    text-align: center;
+}
+
+.checks label {
+    display: flex;
+    align-items: center;
+}
+
+.checks input {
+    margin: 0 8px 0 0;
 }
 
 .cesium-settings-display select {
@@ -239,20 +228,10 @@ export default {
 }
 
 .traj-icon-button {
-    background: #303336;
-    border: 1px solid #444;
-    color: #edffff;
-    border-radius: 4px;
-    width: 22px;
-    height: 22px;
+    width: 1.75rem;
+    height: 1.75rem;
     line-height: 1;
-    cursor: pointer;
-    padding: 0;
     flex: 0 0 auto;
-}
-
-.traj-icon-button:hover {
-    background: #665a4f;
 }
 
 .traj-color-swatch {

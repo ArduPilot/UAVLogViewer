@@ -2,20 +2,21 @@
     <div id="wrapper">
         <div id="toolbar">
             <div class="infoPanel">
-                <select
-                    v-model="selectedColorCoder"
-                    class="color-coding-select"
-                    aria-label="Color coding"
-                    @change="updateColor"
+                <label
+                    class="color-by"
+                    title="Color the track by flight mode, by the rangefinder, or by any expression in the plot"
                 >
-                    <option
-                        v-for="(value, key) in useableColorCoders"
-                        :key="key"
-                        :value="key"
-                    >
-                        {{ key }}
-                    </option>
-                </select>
+                    Color by
+                    <select v-model="selectedColorCoder" @change="updateColor">
+                        <option
+                            v-for="key in Object.keys(useableColorCoders)"
+                            :key="key"
+                            :value="key"
+                        >
+                            {{ colorCoderLabels[key] ?? key }}
+                        </option>
+                    </select>
+                </label>
                 <table>
                     <thead class="visually-hidden">
                         <tr>
@@ -33,7 +34,10 @@
             </div>
         </div>
         <!-- opened by the gear on Cesium's toolbar; under the toolbar, on the right -->
-        <CesiumSettingsPanel v-show="settingsOpen" class="settings-panel" />
+        <CesiumSettingsPanel
+            class="settings-panel"
+            :class="{ 'is-open': settingsOpen }"
+        />
         <div id="cesiumContainer"></div>
         <div v-show="scaleBarLabel" id="distanceLegend">
             <div class="distanceLegendLabel">{{ scaleBarLabel }}</div>
@@ -90,6 +94,7 @@ import {
     ShaderSource,
     ImageMaterialProperty,
     CallbackProperty,
+    knockout,
 } from "cesium";
 
 import { DateTime } from "luxon";
@@ -123,6 +128,11 @@ import {
     expandPolygon,
     isPointInPolygon,
 } from "@/features/scene/lib/boundingPolygon.js";
+import {
+    CONTOUR_LINES_ICON,
+    FOLLOW_CAMERA_ICON,
+    FREE_CAMERA_ICON,
+} from "@/features/scene/lib/toolbarIcons.js";
 import { loadTerrainProvider } from "@/features/scene/lib/terrainProvider.js";
 
 // Quantized-mesh terrain (terrainProvider.js) + non-ion imagery: no Cesium ion token required.
@@ -137,7 +147,6 @@ const MAPTILER_SATELLITE_URL =
     "https://api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}.jpg?key=o3JREHNnXex8WSPPm2BU";
 
 const colorCoderMode = new ColorCoderMode(store);
-const colorCoderRange = new ColorCoderRange(store);
 
 function getMinTime(data) {
     // returns the minimum time in the array. Used to define the time range
@@ -242,11 +251,32 @@ export default {
         };
     },
     computed: {
+        // the log's rangefinder messages: RFND, or one RFND[n] for each rangefinder
+        rangefinders() {
+            const names = Object.keys(this.state.messageTypes);
+            const instances = names.filter((name) =>
+                /^RFND\[\d+\]$/.test(name),
+            );
+            return instances.length > 0
+                ? instances
+                : names.filter((name) => name === "RFND");
+        },
+        // the expressions have none: they show as they are
+        colorCoderLabels() {
+            const labels = { Mode: "Flight mode" };
+            for (const message of this.rangefinders) {
+                labels[message] =
+                    this.rangefinders.length > 1
+                        ? `Rangefinder ${message.slice(4)}`
+                        : "Rangefinder";
+            }
+            return labels;
+        },
         availableColorCoders() {
-            const coders = {
-                Mode: colorCoderMode,
-                range: colorCoderRange,
-            };
+            const coders = { Mode: colorCoderMode };
+            for (const message of this.rangefinders) {
+                coders[message] = new ColorCoderRange(store, message);
+            }
             for (const key in this.state.plotCache) {
                 coders[key] = new ColorCoderPlot(store, key);
             }
@@ -339,6 +369,13 @@ export default {
                 this.viewer.scene.requestRender();
             }
         },
+        // the expression that colors the track is no longer in the plot
+        useableColorCoders(coders) {
+            if (!(this.selectedColorCoder in coders)) {
+                this.selectedColorCoder = "Mode";
+                this.updateColor();
+            }
+        },
         colorCoder() {
             this.updateAndPlotTrajectory();
             this.processTrajectory();
@@ -374,6 +411,7 @@ export default {
         },
         cameraType() {
             this.changeCamera();
+            this.updateFollowButton();
         },
         showTrajectory() {
             this.updateAndPlotTrajectory();
@@ -952,12 +990,33 @@ export default {
             toolbar.append(wrapper);
         },
         addToolbarButtons() {
+            const { navigationHelpButton, sceneModePicker } = this.viewer;
+            const help = navigationHelpButton.viewModel;
+            help.tooltip = "How to move the camera";
+            Object.assign(sceneModePicker.viewModel, {
+                tooltip3D: "3D globe",
+                tooltip2D: "2D map",
+                tooltipColumbusView: "Flat map in perspective",
+            });
+            const imagery = this.viewer.baseLayerPicker; // only online
+            // the help, the imagery and the settings open in the same place, one at a time
+            const closeSettings = (open) => {
+                this.settingsOpen = this.settingsOpen && !open;
+            };
+            knockout
+                .getObservable(help, "showInstructions")
+                .subscribe(closeSettings);
+            if (imagery) {
+                knockout
+                    .getObservable(imagery.viewModel, "dropDownVisible")
+                    .subscribe(closeSettings);
+            }
             const fontAwesome = (name) =>
                 `<i class="fa-solid fa-${name}" style="font-style: unset;"></i>`;
             this.addToolbarButton({
                 id: "cesium-bathymetry-button",
-                title: "Toggle Bathymetry",
-                icon: fontAwesome("ship"),
+                title: "Draw the bottom measured by the rangefinder",
+                icon: CONTOUR_LINES_ICON,
                 onClick: () => {
                     this.plotBathymetry()
                         .catch((e) =>
@@ -970,26 +1029,24 @@ export default {
                 },
             });
             this.addToolbarButton({
-                id: "cesium-center-vehicle-button",
-                title: "Center vehicle",
-                icon: fontAwesome("car"),
+                id: "cesium-follow-button",
+                // updateFollowButton() sets both
+                title: "",
+                icon: "",
                 onClick: () => {
-                    this.$nextTick(() => {
-                        this.state.cameraType = "follow";
-                        this.changeCamera();
-                    });
+                    this.state.cameraType =
+                        this.cameraType === "follow" ? "free" : "follow";
                 },
             });
+            this.updateFollowButton();
             this.addToolbarButton({
                 id: "cesium-fit-button",
-                title: "Re-center view",
+                title: "Fit the whole flight in the view",
                 icon: fontAwesome("expand"),
                 onClick: () => {
-                    this.$nextTick(() => {
-                        this.state.cameraType = "free";
-                        this.changeCamera();
-                        this.fitTrajectoryBounds();
-                    });
+                    this.state.cameraType = "free";
+                    this.changeCamera();
+                    this.fitTrajectoryBounds();
                 },
             });
             this.addToolbarButton({
@@ -998,6 +1055,10 @@ export default {
                 icon: fontAwesome("gear"),
                 onClick: () => {
                     this.settingsOpen = !this.settingsOpen;
+                    help.showInstructions = false;
+                    if (imagery) {
+                        imagery.viewModel.dropDownVisible = false;
+                    }
                 },
             });
             this.addToolbarButton({
@@ -1066,14 +1127,24 @@ export default {
             return false;
         },
         changeCamera() {
-            if (
-                this.cameraType === "follow" &&
-                this.viewer.trackedEntity !== this.model
-            ) {
-                this.viewer.trackedEntity = this.model;
-            } else {
-                this.viewer.trackedEntity = undefined;
+            this.viewer.trackedEntity =
+                this.cameraType === "follow" ? this.model : undefined;
+        },
+        // the icon shows the current mode, the tooltip what a click does
+        updateFollowButton() {
+            const button = document.getElementById("cesium-follow-button");
+            if (!button) {
+                return;
             }
+            const following = this.cameraType === "follow";
+            button.innerHTML = following
+                ? FOLLOW_CAMERA_ICON
+                : FREE_CAMERA_ICON;
+            button.title = following
+                ? "The camera follows the vehicle: click to free it"
+                : "The camera is free: click to follow the vehicle";
+            button.setAttribute("aria-label", "Follow the vehicle");
+            button.setAttribute("aria-pressed", String(following));
         },
         fitTrajectoryBounds() {
             if (!this.viewer) {
@@ -2532,7 +2603,6 @@ export default {
     z-index: 5;
     color: #fff;
     font-size: 11px;
-    font-family: sans-serif;
     text-align: center;
     text-shadow:
         0 0 3px #000,
@@ -2555,29 +2625,13 @@ export default {
     box-sizing: border-box;
 }
 
-#loadingOverlay h1 {
-    text-align: center;
-    position: relative;
-    top: 50%;
-    margin-top: -0.5em;
-}
-
-.sandcastle-loading #loadingOverlay {
-    display: block;
-}
-
-.sandcastle-loading #toolbar {
-    display: none;
-}
-
 #toolbar {
     margin: 5px;
     padding: 5px;
     position: absolute;
     top: 0;
     color: #eee;
-    font-family: Montserrat, sans-serif;
-    font-size: 9pt;
+    font-size: 0.75rem;
     z-index: 1;
     height: fit-content;
     display: flex;
@@ -2587,10 +2641,11 @@ export default {
 
 .infoPanel {
     top: 10px;
-    background-color: rgb(40 40 40 / 70%);
-    padding: 6px 10px;
+    background-color: rgb(26 30 36 / 80%);
+    padding: 10px 12px;
     border-radius: 5px;
-    border: 1px solid #444;
+    border: 1px solid rgb(91 100 117 / 76%);
+    font-weight: 600;
 }
 
 #wrapper {
@@ -2599,127 +2654,291 @@ export default {
     position: relative;
 }
 
-.mode {
-    padding: 0 4px;
+.color-by {
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
-.settings-panel {
-    position: absolute;
+.color-by select {
+    max-width: 180px;
+}
+
+.infoPanel table {
+    margin-top: 6px;
+}
+
+.mode {
+    padding: 0;
+}
+
+/* in the same place as Cesium's own panels, which are inside its toolbar */
+#wrapper .settings-panel {
     top: 42px;
     right: 5px;
     z-index: 2;
 }
-
-.cesium-button {
-    display: inline-block;
-    position: relative;
-    background: #303336;
-    border: 1px solid #444;
-    color: #edffff;
-    fill: #edffff;
-    border-radius: 4px;
-    padding: 5px 12px;
-    margin: 2px 3px;
-    cursor: pointer;
-    overflow: hidden;
-    user-select: none;
-}
-
-.demo-container {
-    background-color: #303336;
-    border-radius: 5px;
-    padding: 5px;
-    margin: 5px 3px;
-    float: left;
-}
-
-.demo-container input {
-    vertical-align: middle;
-    margin-top: 0;
-    margin-right: 5px;
-}
-
-.demo-container div {
-    margin: 0;
-}
-
-input#collapsible {
-    display: none;
-}
-
-.lbl-toggle {
-    display: block;
-    text-transform: uppercase;
-    text-align: center;
-    cursor: pointer;
-    transition: all 0.25s ease-out;
-    margin: 0;
-}
-
-.lbl-toggle:hover {
-    color: #5b5b5b;
-}
-
-.lbl-toggle::before {
-    content: " ";
-    display: inline-block;
-    border-top: 5px solid transparent;
-    border-bottom: 5px solid transparent;
-    border-left: 5px solid currentcolor;
-    vertical-align: middle;
-    margin-right: 0.7rem;
-    transform: translateY(-2px);
-    transition: transform 0.2s ease-out;
-}
-
-.toggle:checked + .lbl-toggle::before {
-    transform: rotate(90deg) translateX(-3px);
-}
-
-.collapsible-content {
-    max-height: 0;
-    overflow: hidden;
-    transition: max-height 0.25s ease-in-out;
-}
-
-.toggle:checked + .lbl-toggle + .collapsible-content {
-    max-height: 350px;
-}
-
-.toggle:checked + .lbl-toggle {
-    border-bottom-right-radius: 0;
-    border-bottom-left-radius: 0;
-}
-
-.collapsible-content .content-inner {
-    background: rgb(250 224 66 / 20%);
-    border-bottom: 1px solid rgb(250 224 66 / 45%);
-    border-bottom-left-radius: 7px;
-    border-bottom-right-radius: 7px;
-    padding: 0.5rem 1rem;
-}
 </style>
 
 <style>
-/* TOOLBAR BUTTONS */
+/* BUTTONS: Cesium's toolbar and the panels, see docs/ui-standard.md */
 
-.cesium-toolbar-button {
-    background-color: rgb(61 58 56);
-    border-radius: 3px;
-
-    /* the icon in the middle of the button (the Font Awesome ones sat lower right) */
+button.cesium-toolbar-button,
+.settings-panel button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex: none;
+    margin: 0;
     padding: 0;
+    border: 1px solid rgb(91 100 117 / 76%);
+    border-radius: 4px;
+    background: #1a1e24;
+    color: #fff;
+    fill: #fff;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
 }
 
-.cesium-toolbar-button:hover {
-    background-color: rgb(102 90 79);
-    color: #fff;
+button.cesium-toolbar-button:focus {
+    border-color: rgb(91 100 117 / 76%);
+}
+
+button.cesium-toolbar-button:hover,
+.settings-panel button:hover {
+    border-color: rgb(91 100 117 / 76%);
+    background: color-mix(in srgb, #1a1e24 92%, white);
     box-shadow: none;
-    border: #5b5b5b;
-    transition: all 1s ease;
+}
+
+button.cesium-toolbar-button:active,
+.settings-panel button:active {
+    border-color: rgb(91 100 117 / 76%);
+    background: #252b33;
+    color: #fff;
+    fill: #fff;
+    box-shadow: none;
+}
+
+/* TOOLBAR: 5px between buttons; the panels open under it, at its right edge */
+
+.cesium-viewer-toolbar {
+    display: flex;
+    gap: 5px;
+}
+
+.cesium-viewer-toolbar > .cesium-navigationHelpButton-wrapper {
+    position: static;
+}
+
+/* the scene modes open to the left */
+span.cesium-sceneModePicker-wrapper {
+    display: flex;
+    flex-direction: row-reverse;
+    gap: 5px;
+    margin: 0;
+}
+
+.cesium-sceneModePicker-wrapper button.cesium-toolbar-button {
+    margin: 0;
+}
+
+/* its menu is open, or the camera follows the vehicle */
+.cesium-sceneModePicker-wrapper button.cesium-sceneModePicker-selected,
+button.cesium-toolbar-button[aria-pressed="true"] {
+    border-color: #a0a8b8;
+    background: #252b33;
+    box-shadow: none;
+}
+
+/* PANELS: help, imagery and settings look, open and close the same way */
+
+.cesium-navigation-help,
+.cesium-baseLayerPicker-dropDown,
+.settings-panel {
+    position: absolute;
+    top: 37px;
+    right: 0;
+    box-sizing: border-box;
+    margin: 0;
+    border: 1px solid rgb(91 100 117 / 76%);
+    border-radius: 5px;
+    background: rgb(26 30 36 / 80%);
+    color: #fff;
+}
+
+.cesium-navigation-help,
+.cesium-baseLayerPicker-dropDown,
+.settings-panel,
+.cesium-toolbar-button.cesium-sceneModePicker-hidden {
+    visibility: hidden;
+    opacity: 0;
+    transform: none;
+    transition:
+        visibility 0s 0.2s,
+        opacity 0.2s ease;
+}
+
+.cesium-navigation-help-visible,
+.cesium-baseLayerPicker-dropDown-visible,
+.settings-panel.is-open,
+.cesium-toolbar-button.cesium-sceneModePicker-visible {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 0.2s ease;
+}
+
+.cesium-sceneModePicker-slide-svg {
+    transition: left 0.2s ease;
+}
+
+.cesium-navigation-help {
+    overflow: hidden;
+}
+
+.cesium-navigation-help-instructions,
+.cesium-navigation-button,
+.cesium-navigation-button-selected {
+    border: none;
+    border-radius: 0;
+    background: none;
+}
+
+.cesium-navigation-button-unselected {
+    background: rgb(0 0 0 / 35%);
+}
+
+.cesium-navigation-button-unselected:hover {
+    background: rgb(0 0 0 / 15%);
+}
+
+.cesium-baseLayerPicker-dropDown {
+    width: 366px;
+    padding: 10px 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.cesium-baseLayerPicker-sectionTitle {
+    margin: 0 0 8px;
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.75rem;
+}
+
+.cesium-baseLayerPicker-categoryTitle:empty {
+    display: none;
+}
+
+.cesium-baseLayerPicker-choices {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    border: none;
+}
+
+.cesium-baseLayerPicker-item {
+    width: auto;
+    margin: 0;
+    padding: 5px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    transition: background-color 0.15s ease;
+}
+
+.cesium-baseLayerPicker-item:hover {
+    background: color-mix(in srgb, #1a1e24 92%, white);
+}
+
+.cesium-baseLayerPicker-selectedItem {
+    border-color: #a0a8b8;
+    background: #252b33;
+}
+
+.cesium-baseLayerPicker-item .cesium-baseLayerPicker-itemIcon,
+.cesium-baseLayerPicker-item:hover .cesium-baseLayerPicker-itemIcon {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: contain;
+    border: none;
+    border-radius: 2px;
+    box-shadow: none;
+}
+
+.cesium-baseLayerPicker-item .cesium-baseLayerPicker-itemLabel,
+.cesium-baseLayerPicker-item:hover .cesium-baseLayerPicker-itemLabel {
+    margin-top: 4px;
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.6875rem;
+    font-weight: 400;
+    text-decoration: none;
+}
+
+.cesium-baseLayerPicker-selected {
+    object-fit: cover;
+}
+
+/* CONTROLS OF THE PANELS: the legend's select and the settings */
+
+.infoPanel select,
+.settings-panel select,
+.settings-panel input[type="text"],
+.settings-panel input[type="number"] {
+    box-sizing: border-box;
+    height: 1.75rem;
+    padding: 0 0.5rem;
+    border: 1px solid rgb(91 100 117 / 76%);
+    border-radius: 4px;
+    background: #1a1e24;
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.6875rem;
+    transition: border-color 0.15s ease;
+}
+
+.infoPanel select,
+.settings-panel select {
+    cursor: pointer;
+}
+
+.settings-panel input[type="text"],
+.settings-panel input[type="number"] {
+    border-color: rgb(133 133 133);
+    background: #fff;
+    color: #141924;
+}
+
+.settings-panel input[type="range"],
+.settings-panel input[type="checkbox"] {
+    border-radius: 4px;
+    accent-color: #a0a8b8;
+    cursor: pointer;
+}
+
+.settings-panel input[type="checkbox"] {
+    border-radius: 2px;
+}
+
+.infoPanel select:hover,
+.settings-panel select:hover,
+.settings-panel input:hover {
+    border-color: #a0a8b8;
+}
+
+.cesium-toolbar-button:focus-visible,
+.infoPanel select:focus-visible,
+.settings-panel button:focus-visible,
+.settings-panel select:focus-visible,
+.settings-panel input:focus-visible {
+    border-color: #d47f00;
+    box-shadow: 0 0 4px 0 rgb(212 127 0 / 40%);
+    outline: none;
 }
 
 /* the clock's button goes to the present time, which is never in a log (Cesium then
@@ -2744,9 +2963,5 @@ input#collapsible {
     stroke: white;
     stroke-width: 2px;
     width: 25px;
-}
-
-.color-coding-select {
-    margin: 4px;
 }
 </style>

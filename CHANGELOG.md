@@ -56,6 +56,18 @@ The work is split in two:
 - The settings open from Cesium's toolbar, with icons, and sliders for the
   wingspan and the altitude offset.
 - The frame rate counter shows only in the dev server.
+- The toolbar, the legend and the settings look like the rest of the app, and
+  their buttons react at once instead of fading for a second.
+- The help, the imagery and the settings open in the same place, one at a time
+  and with the same animation. The 3D/2D menu opens to the left.
+- The buttons' tooltips say what each one does.
+- One button on the toolbar follows the vehicle or frees the camera, with a drone
+  icon for each mode; it replaces the camera setting. The old "Center vehicle"
+  button often did not follow it.
+- The bathymetry button has an icon of contour lines instead of a ship.
+- The legend says what its selector is for: "Color by". The track can be colored
+  by the rangefinder in the logs with `RFND[0]` too, and goes back to the flight
+  modes when the expression that colors it is replaced in the plot.
 
 ### Logs
 
