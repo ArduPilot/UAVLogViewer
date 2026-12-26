@@ -88,6 +88,9 @@ The work is split in two:
 - The plot menu opens as soon as the log is ready, without "Processed!" and its
   two seconds of waiting.
 - After a file that cannot be read, another one can be chosen.
+- Errors no longer stop the page with a dialog. A plot whose message is not in the
+  log says so next to its expression, at once and without dropping the other plots;
+  a log that cannot be downloaded, in the start page.
 - The start page mentions DJI logs, and its file window shows only logs.
 - The message window has all the messages from the start; it was empty until the
   time moved.

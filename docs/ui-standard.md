@@ -135,6 +135,16 @@ color of the loading animation, over `rgb(91 100 117 / 40%)`. The percentage goe
 inside and the name of the task below. It goes away when the task ends, with no
 message; only errors leave a text.
 
+## Errors
+
+Next to what failed: under the expression of a plot, under the drop zone for a file.
+The class `.error-text` gives them a soft red, `#f28b82`, 14px and weight 600. The
+letters are centered on their own, with the `fa-circle-exclamation` icon at their
+left. Never `alert()`, which stops the page.
+
+In a longer white text, only the part that matters most is in bold, such as the
+file types of the drop zone.
+
 ## Table headers
 
 The header of a widget's table is not like its rows: `#4b5563`, weight 700 and a

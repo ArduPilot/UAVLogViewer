@@ -28,7 +28,10 @@
             @dragover.prevent
             @drop="onDrop"
         >
-            <p>Drop a .bin, .tlog or DJI .txt log here, or click to browse</p>
+            <p>
+                Drop a <strong>.bin</strong>, <strong>.tlog</strong> or DJI
+                <strong>.txt</strong> log here, or click to browse
+            </p>
             <!-- the drop zone opens the file picker; screen readers get the input with its label -->
             <label for="choosefile" class="visually-hidden"
                 >Choose a log file</label
@@ -51,8 +54,9 @@
             task="Processing"
             :percent="state.processPercentage"
         />
-        <p v-if="state.processStatus" class="error" role="alert">
-            {{ state.processStatus }}
+        <p v-if="state.processStatus" class="error error-text" role="alert">
+            <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+            <span>{{ state.processStatus }}</span>
         </p>
     </div>
 </template>
@@ -192,6 +196,12 @@ export default {
 
             // Use arrow function to preserve 'this' context
             oReq.onload = () => {
+                if (oReq.status >= 400) {
+                    this.showDownloadError(
+                        `the server answered ${oReq.status}`,
+                    );
+                    return;
+                }
                 const arrayBuffer = oReq.response;
 
                 this.sampleLoaded = true;
@@ -209,14 +219,16 @@ export default {
                 },
                 false,
             );
-            oReq.onerror = (error) => {
-                alert(
-                    "unable to fetch remote file, check CORS settings in the target server",
+            oReq.onerror = () =>
+                this.showDownloadError(
+                    "check the address, and that its server allows other sites (CORS)",
                 );
-                console.log(error);
-            };
 
             oReq.send();
+        },
+        showDownloadError(reason) {
+            this.uploadpercentage = -1;
+            this.state.processStatus = `Could not download the log: ${reason}`;
         },
         onChange() {
             const fileinput = document.getElementById("choosefile");
@@ -284,8 +296,8 @@ export default {
                     this.uploadpercentage = 100;
                     this.url = request.responseText;
                 } else {
-                    alert("error! " + request.status);
-                    this.uploadpercentage = 100;
+                    this.state.processStatus = `Could not upload the log: the server answered ${request.status}`;
+                    this.uploadpercentage = -1;
                     console.log(request);
                 }
             };

@@ -58,12 +58,15 @@
                                 ></i>
                             </a>
                         </li>
-                        <li v-if="state.expressionErrors[index]" class="error">
+                        <li
+                            v-if="state.expressionErrors[index]"
+                            class="error error-text"
+                        >
                             <i
-                                class="fa-solid fa-circle-exclamation error"
+                                class="fa-solid fa-circle-exclamation"
                                 :title="state.expressionErrors[index]"
                             ></i>
-                            {{ state.expressionErrors[index] }}
+                            <span>{{ state.expressionErrors[index] }}</span>
                         </li>
                     </template>
                 </template>
@@ -298,10 +301,6 @@ li.plotsetup .remove-button {
     outline: none;
 }
 
-.error {
-    color: var(--bs-danger);
-}
-
 /* BUTTONS */
 
 .buttons {
@@ -320,7 +319,10 @@ li.plotsetup .remove-button {
     display: inline;
 }
 
-li.error i {
-    margin-right: 0.25rem;
+/* 7px at the left balance the list's scrollbar */
+ul.colorpicker li.error {
+    padding: 0.5rem 0 0.5rem 7px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 }
 </style>

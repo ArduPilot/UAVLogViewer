@@ -15,8 +15,6 @@ come the visual consistency, the optimization and the 2.0.0 release.
 - [ ] Sidebar wiki icon: it is Wikipedia's W, but it links to the ArduPilot wiki.
 - [ ] Review the icons of all the buttons and change those that do not represent
       what the button does.
-- [ ] `?plots=` with an instance the log lacks (e.g. `GPS[0]`) shows a
-      blocking `alert()`: use a non-blocking message.
 - [ ] The standard says Cesium's toolbar is not touched, but
       `CesiumViewer.vue` changes it: decide which one is right.
 - [ ] Make animations consistent between sidebar menus — right now they

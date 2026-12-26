@@ -478,16 +478,16 @@ export default {
             };
         },
 
-        // instanced messages the plots need that are not loaded yet (ATT, GPS... come with the log)
+        // instanced messages the plots need that the log has and are not loaded yet (ATT, GPS...
+        // come with it)
         missingInstances(plots) {
             const requested = new Set();
             for (const plot of plots) {
                 for (const message of plot[0].match(INSTANCE_RE) ?? []) {
                     if (
                         !(message in this.state.messages) &&
-                        !requested.has(message)
+                        this.messagesInLog.includes(message)
                     ) {
-                        console.log("missing message type: " + message);
                         requested.add(message);
                     }
                 }
@@ -498,18 +498,16 @@ export default {
         addPlots(plots) {
             this.state.plotLoading = true;
             const requested = this.missingInstances(plots);
-            if (requested.length > 0) {
-                console.log(requested);
-                this.waitForMessages(requested)
-                    .then(() => {
-                        this.addPlots(plots);
-                    })
-                    .catch((e) => {
-                        alert(e);
-                        this.plot();
-                    });
+            if (requested.length === 0) {
+                this.createPlots(plots);
                 return;
             }
+            // a plot whose message does not arrive is added too, and shows its error
+            this.waitForMessages(requested)
+                .catch((e) => console.warn(e.message))
+                .then(() => this.createPlots(plots));
+        },
+        createPlots(plots) {
             const newplots = [];
             for (const plot of plots) {
                 const expression = plot[0];
@@ -518,6 +516,11 @@ export default {
                         this.createNewField(expression, plot[1], plot[2]),
                     );
                 }
+            }
+            if (newplots.length === 0) {
+                // all of them were plotted already: nothing will be redrawn
+                this.state.plotLoading = false;
+                return;
             }
             this.state.expressions.push(...newplots);
         },
@@ -594,7 +597,7 @@ export default {
                     if (reask) {
                         this.$eventHub.$emit("loadType", message);
                     }
-                    return [false, `invalid message: ${message}`];
+                    return [false, `${message} is not in this log`];
                 }
                 if (field !== undefined) {
                     if (
@@ -607,7 +610,7 @@ export default {
                             "ERROR: attempted to plot unavailable field: " +
                                 field,
                         );
-                        return [false, `invalid field: ${message}.${field}`];
+                        return [false, `${message} has no field ${field}`];
                     }
                 }
                 console.log(message + " is plottable");
@@ -696,7 +699,7 @@ export default {
             );
             if (missing !== undefined) {
                 console.log("ERROR: message " + missing + " not found");
-                return { error: "message " + missing + " not found" };
+                return { error: missing + " is not loaded" };
             }
             let f;
             try {
@@ -833,12 +836,10 @@ export default {
                     findMessages(expression.name).map((message) => message[0]),
                 );
             if (!this.messagesAreAvailable(messages)) {
-                this.waitForMessages(messages)
-                    .then(this.plot)
-                    .catch((e) => {
-                        alert(e);
-                        this.plot();
-                    });
+                // meanwhile, or if they do not arrive, their plots show it
+                this.waitForMessages(messages).then(this.plot, (e) =>
+                    console.warn(e.message),
+                );
             }
 
             const previous = this.axis;
