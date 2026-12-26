@@ -67,7 +67,7 @@ npx vitest run -t "parse"                            # filter by test name
 
 ### Event bus
 
-`$eventHub` (`app.config.globalProperties`, set in `main.js`) is the small emitter in `src/shared/lib/eventHub.js` (`$on`, `$once`, `$off` with the handler, `$emit`), used for cross-component communication: `messageTypes`, `messagesDoneLoading`, `loadType`, `trimFile`, `addPlots`, `togglePlot`, `cesium-time-changed`, and others. Grep for `$eventHub.$on("<name>"` to find listeners. `togglePlot` and `addPlots` sent before the plot has downloaded are kept until it emits `plotReady` (`features/plot/lib/heldPlots.js`).
+`$eventHub` (`app.config.globalProperties`, set in `main.js`) is the small emitter in `src/shared/lib/eventHub.js` (`$on`, `$off` with the handler, `$emit`), used for cross-component communication: `messageTypes`, `messagesDoneLoading`, `loadType`, `trimFile`, `addPlots`, `togglePlot`, `cesium-time-changed`, and others. Grep for `$eventHub.$on("<name>"` to find listeners. `togglePlot` and `addPlots` sent before the plot has downloaded are kept until it emits `plotReady` (`features/plot/lib/heldPlots.js`).
 
 ### Plot expressions
 

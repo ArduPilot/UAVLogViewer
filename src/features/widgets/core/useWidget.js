@@ -1,4 +1,4 @@
-import { onMounted, ref } from "vue";
+import { onBeforeUnmount, onMounted, ref } from "vue";
 import { eventHub } from "@/shared/lib/eventHub.js";
 
 // The floating tool windows (div#pane<name>): moved by dragging their top-left corner or handle, resized by
@@ -121,6 +121,9 @@ export function useWidget(props, emit, { name, width, height, left, top }) {
         pane.addEventListener("mousedown", onPointerDown);
         pane.addEventListener("touchstart", onPointerDown);
         eventHub.$on("paramsUpdated", onParamsUpdated);
+    });
+    onBeforeUnmount(() => {
+        eventHub.$off("paramsUpdated", onParamsUpdated);
     });
 
     return {

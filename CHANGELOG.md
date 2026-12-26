@@ -226,6 +226,8 @@ The work is split in two:
 - Over 30 unused packages removed. Only `serve` is needed at runtime.
 - bootstrap-vue, vue-flight-indicators, file-saver, d3 and int64-buffer replaced
   by small modules of our own or by code the app already had.
+- A closed tool window stops listening to the parameters, and the event hub has no
+  `$once`: nothing used it, and `$off` did not cancel it.
 - `Containerfile.dev`: a development container with hot reload.
 - The guides match the code: how to add a tool window, the development container
   and the Python version that the terrain tiler needs.
