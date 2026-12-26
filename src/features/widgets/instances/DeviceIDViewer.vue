@@ -127,6 +127,28 @@ const airspeedTypes = {
     0x0a: "AIRSPEED_ASP5033",
 };
 
+// the types of the devices of each group of parameters, by how their names start
+const deviceTypes = [
+    ["COMPASS", compassTypes],
+    ["INS", imuTypes],
+    ["GND_BARO", baroTypes],
+    ["BARO", baroTypes],
+    ["ARSP", airspeedTypes],
+];
+
+function deviceName(param, busType, devtype) {
+    // these buses number their compasses apart
+    if (
+        param.startsWith("COMPASS") &&
+        devtype === 1 &&
+        ["UAVCAN", "EAHRS"].includes(busType)
+    ) {
+        return busType;
+    }
+    const known = deviceTypes.find(([start]) => param.startsWith(start));
+    return known && (known[1][devtype] || "UNKNOWN");
+}
+
 export default {
     name: "DeviceIDViewer",
     props: widgetProps,
@@ -143,20 +165,10 @@ export default {
     data() {
         return {
             state: store,
-            cursorTime: 0,
             devices: [],
         };
     },
 
-    computed: {
-        filteredData() {
-            // this seems necessary to force a recomputation
-            this.dependOnParams();
-            return this.state.textMessages.filter(
-                (key) => key[0] < this.cursorTime,
-            );
-        },
-    },
     mounted() {
         this.init();
     },
@@ -188,32 +200,9 @@ export default {
             const address = (devid >> 8) & 0xff;
             const devtype = devid >> 16;
 
-            let decodedDevname;
-
-            if (device.startsWith("COMPASS")) {
-                if (busType === 3 && devtype === 1) {
-                    decodedDevname = "UAVCAN";
-                } else if (busType === 6 && devtype === 1) {
-                    decodedDevname = "EAHRS";
-                } else {
-                    decodedDevname = compassTypes[devtype] || "UNKNOWN";
-                }
-            }
-            if (device.startsWith("INS")) {
-                decodedDevname = imuTypes[devtype] || "UNKNOWN";
-            }
-            if (device.startsWith("GND_BARO")) {
-                decodedDevname = baroTypes[devtype] || "UNKNOWN";
-            }
-            if (device.startsWith("BARO")) {
-                decodedDevname = baroTypes[devtype] || "UNKNOWN";
-            }
-            if (device.startsWith("ARSP")) {
-                decodedDevname = airspeedTypes[devtype] || "UNKNOWN";
-            }
             this.devices.push({
                 param: device,
-                deviceName: decodedDevname,
+                deviceName: deviceName(device, busType, devtype),
                 busType,
                 bus,
                 address,

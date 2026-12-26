@@ -171,6 +171,8 @@ The work is split in two:
 
 ### Tool windows and sidebar
 
+- Device IDs names the compasses on the CAN bus and of external AHRS. It showed the name of
+  an old chip.
 - The tool windows share one design: handles, close button, scrollbars and
   controls. The attitude indicator and the RC inputs have their own, as
   instruments. The RC inputs can be closed.
