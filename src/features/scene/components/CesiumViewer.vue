@@ -87,10 +87,10 @@ import { DjiDataExtractor } from "@/features/loader/extractors/djiDataExtractor"
 import "cesium/Build/Cesium/Widgets/widgets.css";
 import "@/features/scene/lib/sceneControls.css";
 import CesiumSettingsPanel from "./CesiumSettingsPanel.vue";
-import submarineModel from "@/assets/models/bluerovsimple.glb";
-import quadPlusModel from "@/assets/models/quadp.glb";
-import quadXModel from "@/assets/models/quadx.glb";
-import boatModel from "@/assets/models/boat.glb";
+import submarineModel from "@/assets/models/sub-bluerov.glb";
+import quadPlusModel from "@/assets/models/quad-plus.glb";
+import quadXModel from "@/assets/models/copter.glb";
+import boatModel from "@/assets/models/boat-blueboat.glb";
 import planeModel from "@/assets/models/plane.glb";
 import ColorCoderMode from "@/features/scene/lib/colorCoderMode.js";
 import ColorCoderRange from "@/features/scene/lib/colorCoderRange.js";
@@ -226,7 +226,7 @@ export default {
             // The settings field is free text: ignore values that are not positive numbers
             const value = Number.parseFloat(this.state.modelScale);
             const scale = Number.isNaN(value) || value <= 0 ? 1 : value;
-            // bluerovsimple.glb is small, so it is scaled up here (https://github.com/igoutta/UAVLogViewer/issues/1)
+            // sub-bluerov.glb is small, so it is scaled up here (https://github.com/igoutta/UAVLogViewer/issues/1)
             return this.state.vehicle === "submarine" ? scale * 6.86 : scale;
         },
         heightOffset() {
