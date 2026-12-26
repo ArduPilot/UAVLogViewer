@@ -1,6 +1,6 @@
 import "@/shared/lib/mavextra/mavextra";
 import "@/shared/lib/mavextra/mymavextra";
-import { markRaw, reactive, toRaw } from "vue";
+import { markRaw, nextTick, reactive, toRaw } from "vue";
 import { eventHub } from "@/shared/lib/eventHub.js";
 
 // Log data the app only replaces, never edits in place (messages, trajectories, attitudes,
@@ -74,6 +74,8 @@ export const store = reactive({
     cameraType: "follow",
     expressions: [], // holds message name
     expressionErrors: [],
+    // what Undo brings back, see clearExpressions()
+    replacedPlots: [],
     plotCache: {},
     allAxis: [0, 1, 2, 3, 4, 5],
     allColors: [
@@ -118,10 +120,34 @@ export function firstFreeColor(state) {
     );
 }
 
-// Remove every plotted expression and close the plot, as removing the last plot does
-export function clearExpressions(state) {
+// Remove every plotted expression and close the plot, as removing the last plot does. They are kept
+// for undoPlots(); names are the expressions that take their place, if any.
+export function clearExpressions(state, names = []) {
+    if (state.expressions.length > 0) {
+        state.replacedPlots.push({ plots: [...state.expressions], names });
+    }
     state.expressions.splice(0);
     state.plotOn = false;
+}
+
+// The plots that Undo can bring back: only while nothing else changed since they were removed
+export function undoablePlots(state) {
+    const last = state.replacedPlots.at(-1);
+    const { expressions } = state;
+    const untouched =
+        last &&
+        (expressions.length === 0 ||
+            (expressions.length === last.names.length &&
+                expressions.every(({ name }) => last.names.includes(name))));
+    return untouched ? last : null;
+}
+
+export function undoPlots(state) {
+    const { plots } = state.replacedPlots.pop();
+    state.expressions.splice(0);
+    state.plotOn = true;
+    // the plot needs to be there before they are, to draw them
+    return nextTick(() => state.expressions.push(...plots));
 }
 
 // Everything derived from the loaded log. Cleared before a new log is parsed (Open, or a second
@@ -171,6 +197,7 @@ export function resetLogState() {
         cursorTime: null,
         expressions: [],
         expressionErrors: [],
+        replacedPlots: [],
         plotCache: {},
         // the mode color palette is sized for the log's flight modes
         colors: [],

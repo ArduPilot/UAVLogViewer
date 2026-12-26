@@ -13,7 +13,7 @@ One system, two size tiers. Every value below is extracted from existing code, n
 
 Rationale: sidebar is primary UI, widget content is 11px dense text — 32px buttons inside 11px content look broken. Two tiers, not three.
 
-Every button of the sidebar, Plot and 3D included, has the icon in a 44px square, with at least 10px around it, and the name beside it, outside. The whole item is clickable, and 8px separate the rows. Plot and 3D and the start page's buttons are centered; the actions of the plots share one line and the tools go in columns. The sections and the rows of the lists are not buttons of this kind, see Sidebar. The only exceptions are Open, in the file's row: 28px, with the text inside, like the widgets' buttons; and the axis, the color and the trash of a plot: 32px squares, as tall as its expression. The buttons of the widgets are small: the icon and the text go inside. The same icon means the same thing everywhere.
+Every button of the sidebar, Plot and 3D included, has the icon in a 44px square, with at least 10px around it, and the name beside it, outside. The whole item is clickable, and 8px separate the rows. Plot and 3D and the start page's buttons are centered; the actions of the plots share one line and the tools go in columns. The sections and the rows of the lists are not buttons of this kind, see Sidebar. The only exceptions are Open, in the file's row, and Undo (`.text-button`): 28px, with the text inside, like the widgets' buttons; and the axis, the color and the trash of a plot: 32px squares, as tall as its expression. The buttons of the widgets are small: the icon and the text go inside. The same icon means the same thing everywhere.
 
 ## Radii
 
@@ -156,6 +156,9 @@ Both are real buttons, so the keyboard reaches them.
 A field has a 10px square instead of the caret: empty, or with the color of its line while
 it is plotted. Its row is then lit, with the trash at the right: only an icon, to leave the room to the text.
 
+Undo is a 40px bar over the bottom of the lists, so nothing moves under the mouse. It goes
+away when the plots change. What can be undone never asks first.
+
 Plot and 3D are switches: lit while their view shows. The plot has no close button
 of its own. Hiding a view never deletes anything.
 
@@ -254,7 +257,7 @@ Sidebar tier — declared per file:
 
 Both tiers:
 
-- `shared/ui/controls.css` — focus, the carets, the trash of a row (`.remove-button`, a 24px icon without a frame), and every button of the sidebar (`.menu-item`, in a `.menu-grid`)
+- `shared/ui/controls.css` — focus, the carets, the trash of a row (`.remove-button`, a 24px icon without a frame), and every button of the sidebar (`.menu-item`, in a `.menu-grid`, and `.text-button`)
 
 Widget tier — declared once, shared:
 

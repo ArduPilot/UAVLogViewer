@@ -130,3 +130,28 @@ label:has(input[type="color"]:focus-visible) {
     opacity: 0.45;
     cursor: not-allowed;
 }
+
+/* the small buttons of the sidebar, with the text inside: Open and Undo */
+.text-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.375rem;
+    height: 1.75rem;
+    padding: 0 0.75rem;
+    border: 1px solid rgb(91 100 117 / 76%);
+    border-radius: 4px;
+    background: #1a1e24;
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.75rem;
+    transition: background-color 0.15s ease;
+}
+
+.text-button:hover {
+    background: color-mix(in srgb, #1a1e24 92%, white);
+}
+
+.text-button:active {
+    background: #252b33;
+}

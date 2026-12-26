@@ -75,7 +75,10 @@ export default {
             this.$eventHub.$emit("presetsChanged");
         },
         openPreset(preset) {
-            clearExpressions(this.state);
+            clearExpressions(
+                this.state,
+                preset.map(([expression]) => expression),
+            );
             this.state.plotOn = true;
             this.$nextTick(function () {
                 const msgs = [];

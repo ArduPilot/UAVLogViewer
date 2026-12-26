@@ -5,7 +5,7 @@
             <span class="filename" :title="state.file">{{ state.file }}</span>
             <button
                 type="button"
-                class="open-button"
+                class="text-button"
                 title="Open another log"
                 @click="openAnother"
             >
@@ -435,28 +435,10 @@ export default {
     text-align: center;
 }
 
-.open-button {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: 0.375rem;
-    height: 1.75rem;
-    padding: 0 0.75rem;
-    border: 1px solid rgb(91 100 117 / 76%);
-    border-radius: 4px;
-    background: #1a1e24;
-    color: #fff;
-    font-family: inherit;
-    font-size: 0.75rem;
-    transition: background-color 0.15s ease;
-}
-
-.open-button:hover,
 #drop_zone:hover {
     background: color-mix(in srgb, #1a1e24 92%, white);
 }
 
-.open-button:active,
 #drop_zone:active {
     background: #252b33;
 }
