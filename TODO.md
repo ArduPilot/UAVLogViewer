@@ -1,17 +1,10 @@
 # TODO — `upgrade` branch
 
 What is left to do. What is done is in [`CHANGELOG.md`](CHANGELOG.md). The upgrade
-itself, the reorganization of `src/` and the shared tool windows are done; next
-come the sidebar, the optimization and the 2.0.0 release.
+itself, the reorganization of `src/`, the shared tool windows and the sidebar are
+done; next come the optimization and the 2.0.0 release.
 
 ---
-
-## Sidebar rework
-
-The flow is agreed. Each step is shown before its commit.
-
-- [ ] 1. Colors of the new buttons for the dialogs, still white with a blue
-      button.
 
 ## Phase 5 — optimize
 

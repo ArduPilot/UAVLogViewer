@@ -190,6 +190,18 @@ The plot and the 3D view, which cannot tell how much is left, show the atom of
 `LoadingVeil` (200px, `#64e9ff`, over black at 75%) on their own area only. The rest
 of the page stays usable.
 
+## Dialogs
+
+`Modal.vue`, for the whole app; never `confirm()`, which stops the page. A panel of the sidebar over
+the dimmed page (black at 50%): `#22272f`, 420px, 5px radius and the border of the buttons, with a
+bar like a section's for the title and the X.
+
+- The title says what is about to happen, and the button what it does: "Save", "Open",
+  "Delete", never "OK".
+- Its buttons are `.text-button`, at the right, Cancel first. The other one is `#252b33` with a
+  `#a0a8b8` border. It has the focus, unless there is something to type.
+- A dialog asks for confirmation only before losing what cannot be undone.
+
 ## Errors
 
 Next to what failed: under the expression of a plot, under the drop zone for a file.

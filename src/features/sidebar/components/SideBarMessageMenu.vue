@@ -60,6 +60,15 @@
         <p v-if="foundTypes.size === 0 && !presetsFound" class="nothing">
             No presets or fields with that name
         </p>
+        <Modal
+            :show="deleting"
+            title="Delete the preset?"
+            ok-text="Delete"
+            @ok="deletePreset"
+            @cancel="deleting = false"
+        >
+            <b>{{ presetToDelete }}</b> cannot be recovered.
+        </Modal>
     </div>
 </template>
 <script>
@@ -68,6 +77,7 @@ import TreeMenu from "./TreeMenu.vue";
 import TreeRow from "./TreeRow.vue";
 import Collapse from "@/shared/ui/Collapse.vue";
 import PanelSection from "@/shared/ui/PanelSection.vue";
+import Modal from "@/shared/ui/Modal.vue";
 import { isPresetFound, matches } from "@/features/sidebar/lib/search.js";
 import { XMLParser } from "fast-xml-parser";
 import {
@@ -105,7 +115,10 @@ function presetTree(presets) {
 
 export default {
     name: "MessageMenu",
-    components: { TreeMenu, TreeRow, Collapse, PanelSection },
+    components: { TreeMenu, TreeRow, Collapse, PanelSection, Modal },
+    provide() {
+        return { askToDelete: this.askToDelete };
+    },
     // of the sidebar's search
     inject: ["words"],
     data() {
@@ -141,6 +154,9 @@ export default {
             messagePresets: {},
             userPresets: {},
             messageDocs: {},
+            // the dialog, and the preset it asks about, which stays while it fades
+            deleting: false,
+            presetToDelete: "",
         };
     },
     computed: {
@@ -213,6 +229,22 @@ export default {
                 dict[key].messages.push([...field, color++]);
             }
             return true;
+        },
+        askToDelete(preset) {
+            this.presetToDelete = preset;
+            this.deleting = true;
+        },
+        deletePreset() {
+            this.deleting = false;
+            const saved = JSON.parse(
+                globalThis.localStorage.getItem("savedFields"),
+            );
+            delete saved[this.presetToDelete];
+            globalThis.localStorage.setItem(
+                "savedFields",
+                JSON.stringify(saved),
+            );
+            this.loadLocalPresets();
         },
         loadLocalPresets() {
             const saved = globalThis.localStorage.getItem("savedFields");

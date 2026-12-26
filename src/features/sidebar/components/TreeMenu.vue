@@ -19,7 +19,7 @@
                     class="remove-button"
                     title="Delete preset"
                     aria-label="Delete preset"
-                    @click="deletePreset(path + nodeName)"
+                    @click="askToDelete(path + nodeName)"
                 >
                     <i class="fa-solid fa-trash"></i>
                 </button>
@@ -54,7 +54,8 @@ import { isPresetFound } from "@/features/sidebar/lib/search.js";
 export default {
     name: "TreeMenu",
     components: { Collapse, TreeRow },
-    inject: ["words"],
+    // of the sidebar's search, and of MessageMenu
+    inject: ["words", "askToDelete"],
     props: {
         // folders and presets by name, see presetTree()
         nodes: { type: Object, required: true },
@@ -70,22 +71,6 @@ export default {
     methods: {
         isFound(node, path) {
             return isPresetFound(node, path, this.words);
-        },
-        deletePreset(preset) {
-            const text = `Are you sure you want to delete the preset "${preset}"?`;
-            if (confirm(text) === false) {
-                return;
-            }
-            const myStorage = window.localStorage;
-            let saved = myStorage.getItem("savedFields");
-            if (saved === null) {
-                return;
-            } else {
-                saved = JSON.parse(saved);
-            }
-            delete saved[preset];
-            myStorage.setItem("savedFields", JSON.stringify(saved));
-            this.$eventHub.$emit("presetsChanged");
         },
         openPreset(preset) {
             clearExpressions(

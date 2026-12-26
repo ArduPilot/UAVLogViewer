@@ -78,6 +78,7 @@
         <Modal
             :show="askingToReplace"
             title="Open another log?"
+            ok-text="Open"
             @ok="replace"
             @cancel="askingToReplace = false"
         >

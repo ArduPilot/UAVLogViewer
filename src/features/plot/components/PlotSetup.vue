@@ -98,21 +98,20 @@
                 </button>
             </div>
         </panel-section>
-        <!-- MODAL -->
         <Modal
             :show="saveModalOpen"
+            title="Save the plots as a preset"
+            ok-text="Save"
             @ok="handleOk"
             @cancel="saveModalOpen = false"
         >
             <form @submit.prevent="handleOk">
-                <label for="name-input" class="form-label"
-                    >New Preset Name</label
-                >
+                <label for="name-input">Name, with its folder if any</label>
                 <input
                     id="name-input"
                     ref="nameInput"
                     v-model="name"
-                    class="form-control"
+                    class="preset-name"
                     placeholder="Attitude/OtherRoll"
                     required
                     autofocus
@@ -275,9 +274,23 @@ export default {
     background: #252b33;
 }
 
-.form-label {
+.preset-name {
     display: block;
-    padding: 6px;
+    box-sizing: border-box;
+    width: 100%;
+    height: 2rem;
+    margin-top: 0.25rem;
+    padding: 0 0.75rem;
+    border: 1px solid rgb(133 133 133);
+    border-radius: 4px;
+    background: #fff;
+    color: #141924;
+    font: inherit;
+}
+
+.preset-name::placeholder {
+    color: #6b7280;
+    opacity: 1;
 }
 
 .actions {
