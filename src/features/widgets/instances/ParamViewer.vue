@@ -11,7 +11,12 @@
     >
         <span class="uav-widget__move"></span>
         <span class="uav-widget__resize"></span>
-        <span class="uav-widget__close" @click="close()"></span>
+        <button
+            type="button"
+            class="uav-widget__close"
+            aria-label="Close"
+            @click="close()"
+        ></button>
         <div class="uav-widget__content">
             <div class="filter-row">
                 <input
@@ -230,12 +235,6 @@ export default {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6 L5 8 L9 4' stroke='white' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     background-size: 100% 100%;
     background-repeat: no-repeat;
-}
-
-.param-check__box:focus-visible {
-    border-color: #d47f00;
-    box-shadow: 0 0 4px 0 rgb(212 127 0 / 40%);
-    outline: none;
 }
 
 .param-check__label {

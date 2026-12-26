@@ -66,11 +66,16 @@ Inputs are the one place the user types into, so they are white everywhere. Butt
 
 ## Focus — amber glow
 
-Every focusable control uses the same focus treatment. No outline.
+Every control the keyboard reaches uses the same focus treatment, declared once in
+`shared/ui/controls.css`. Components have no focus styles of their own.
 
-    border-color: #d47f00;
+    outline: 1px solid #d47f00;
+    outline-offset: -1px;
     box-shadow: 0 0 4px 0 rgb(212 127 0 / 40%);
-    outline: none;
+
+The outline covers the control's border, or stands in for it where there is none. The
+sidebar's buttons show it on the icon's square. Whatever acts as a button is a
+`<button>`, or the keyboard never reaches it.
 
 The amber `#d47f00` (plane icon in Sidebar.vue) is the single accent for focus, everywhere.
 
@@ -204,8 +209,12 @@ Sidebar tier — declared per file:
 - `SideBarMessageMenu.vue` — `#filterbox`
 - `ExpressionEditor.vue` — `.code-input`
 
+Both tiers:
+
+- `shared/ui/controls.css` — focus, and the trash of a row (`.remove-button`, a 24px icon without a frame)
+
 Widget tier — declared once, shared:
 
 - `features/widgets/core/widget.css` — `.uav-widget button`, `.uav-widget input[type="text"]`, `.uav-widget select`
 - `features/widgets/core/widget.css` — `.uav-widget--instrument`: surface, border and handles of the two instruments
-- Per-widget `<style scoped>` blocks must not override height, padding, radius, background, colour or focus. Strip them when found; the shared rule wins.
+- Per-widget `<style scoped>` blocks must not override height, padding, radius, background or colour, and no component has focus styles. Strip them when found; the shared rule wins.

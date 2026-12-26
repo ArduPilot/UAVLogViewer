@@ -129,6 +129,8 @@ The work is split in two:
 - The EKF window stops waiting when the log has no EKF status.
 - Buttons, text boxes, arrows and focus follow
   [one standard](docs/ui-standard.md).
+- Every control shows the same amber focus. The buttons that close a window or remove
+  a plot or a preset also work with the keyboard.
 - Record, End Rec and Trimmed log work with the keyboard, and images and fields
   have labels for screen readers.
 

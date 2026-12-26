@@ -1,0 +1,50 @@
+/* What every control of the app shares, see docs/ui-standard.md */
+
+/* FOCUS: one look for whatever the keyboard reaches. The outline is drawn over the control's own
+   border, so it also works where there is none. !important because this is the only focus style:
+   Bootstrap, Cesium and the components' own borders and shadows come after it. */
+
+:focus-visible:not([tabindex="-1"], .menu-item),
+.menu-item:focus-visible i,
+label:has(input[type="color"]:focus-visible) {
+    outline: 1px solid #d47f00 !important;
+    outline-offset: -1px !important;
+    box-shadow: 0 0 4px 0 rgb(212 127 0 / 40%) !important;
+}
+
+/* its icon has the frame */
+.menu-item:focus-visible {
+    outline: none;
+}
+
+/* REMOVE: the trash of a row, an icon without a frame */
+
+.remove-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+    vertical-align: middle;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.remove-button:hover {
+    background: color-mix(in srgb, #1a1e24 92%, white);
+}
+
+.remove-button:active {
+    background: #252b33;
+}
+
+.remove-button > i.fa-solid {
+    margin: 0;
+}

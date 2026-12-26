@@ -113,15 +113,15 @@ export default {
     border-radius: 4px; /* user-specified app radius */
     background: #1a1e24; /* user-specified dark surface */
     cursor: pointer;
+    transition: background-color 0.15s ease;
 }
 
 .color-picker-trigger:hover {
-    border-color: #a0a8b8;
+    background: color-mix(in srgb, #1a1e24 92%, white);
 }
 
-.color-picker-trigger:focus-visible {
-    box-shadow: inset 0 0 0 2px rgb(212 127 0 / 60%);
-    outline: none;
+.color-picker-trigger:active {
+    background: #252b33;
 }
 
 .color-picker-swatch {
@@ -170,11 +170,6 @@ export default {
 .color-picker-item:hover,
 .color-picker-item.selected {
     background: color-mix(in srgb, #1a1e24 92%, white);
-}
-
-.color-picker-item:focus-visible {
-    box-shadow: inset 0 0 0 2px rgb(212 127 0 / 60%);
-    outline: none;
 }
 
 .color-picker-custom {

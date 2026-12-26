@@ -249,16 +249,6 @@ button.cesium-toolbar-button[aria-pressed="true"] {
     border-color: #a0a8b8;
 }
 
-.cesium-toolbar-button:focus-visible,
-.infoPanel select:focus-visible,
-.settings-panel button:focus-visible,
-.settings-panel select:focus-visible,
-.settings-panel input:focus-visible {
-    border-color: #d47f00;
-    box-shadow: 0 0 4px 0 rgb(212 127 0 / 40%);
-    outline: none;
-}
-
 /* the clock's button goes to the present time, which is never in a log (Cesium then
    gives it the disabled class instead of its own) */
 

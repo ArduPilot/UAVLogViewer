@@ -46,17 +46,17 @@
                                 :colors="state.allColors"
                                 aria-label="Plot color"
                             />
-                            <a
+                            <button
+                                type="button"
                                 class="remove-button"
+                                title="Remove data"
+                                aria-label="Remove data"
                                 @click="
                                     $eventHub.$emit('togglePlot', field.name)
                                 "
                             >
-                                <i
-                                    class="expand fa-solid fa-trash"
-                                    title="Remove data"
-                                ></i>
-                            </a>
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
                         </li>
                         <li
                             v-if="state.expressionErrors[index]"
@@ -263,14 +263,8 @@ li.plotsetup .expression-editor {
     min-width: 0;
 }
 
-li.plotsetup .axis-toggle,
-li.plotsetup .remove-button {
+li.plotsetup .axis-toggle {
     flex-shrink: 0;
-}
-
-li.plotsetup .remove-button {
-    display: inline-flex;
-    align-items: center;
 }
 
 /* Axis toggle -- cycles through state.allAxis on click */
@@ -282,7 +276,7 @@ li.plotsetup .remove-button {
     min-width: 2rem;
     height: 2rem;
     padding: 0 0.75rem;
-    border: 1px solid rgb(133 133 133);
+    border: 1px solid rgb(91 100 117 / 76%);
     border-radius: 4px;
     background: #1a1e24;
     color: #fff;
@@ -296,9 +290,8 @@ li.plotsetup .remove-button {
     background: color-mix(in srgb, #1a1e24 92%, white);
 }
 
-.axis-toggle:focus-visible {
-    box-shadow: inset 0 0 0 2px rgb(212 127 0 / 60%);
-    outline: none;
+.axis-toggle:active {
+    background: #252b33;
 }
 
 /* BUTTONS */

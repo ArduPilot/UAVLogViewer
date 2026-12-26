@@ -102,12 +102,15 @@
                             </span>
 
                             <!-- clicking anywhere on the item (also this icon) toggles the plot -->
-                            <a v-if="isPlotted(key, item.name)">
-                                <i
-                                    class="remove-icon fa-solid fa-trash"
-                                    title="Remove data"
-                                ></i>
-                            </a>
+                            <button
+                                v-if="isPlotted(key, item.name)"
+                                type="button"
+                                class="remove-button"
+                                title="Remove data"
+                                aria-label="Remove data"
+                            >
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
                         </li>
                     </template>
                 </Collapse>
@@ -388,12 +391,6 @@ export default {
     width: calc(100% - 20px);
 }
 
-#filterbox:focus-visible {
-    border-color: #d47f00;
-    box-shadow: 0 0 4px 0 rgb(212 127 0 / 40%);
-    outline: none;
-}
-
 .input-li:hover {
     background-color: rgb(30 37 54 / 20.5%);
     border-left: 3px solid rgb(24 30 44 / 21.2%);
@@ -453,10 +450,8 @@ li.field > .description {
     grid-column: 2;
 }
 
-li.field > a:last-child {
+li.field > .remove-button {
     grid-column: 3;
-    text-align: center;
-    margin: 0;
 }
 
 /* Description text (shared) */

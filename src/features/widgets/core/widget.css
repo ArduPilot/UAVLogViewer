@@ -116,6 +116,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    padding: 0;
+    border: 0;
     background-color: rgb(38 53 71);
     color: #fff;
     cursor: pointer;
@@ -222,10 +224,10 @@
 /* ── Widget controls ─────────────────────────────────────────────
    Single source for every button, text input and select inside a
    widget. Per-widget <style scoped> blocks must not override height,
-   padding, radius, background, colour or focus — see docs/ui-standard.md. */
+   padding, radius, background or colour — see docs/ui-standard.md. */
 
-/* the look of the sidebar buttons, with the text inside */
-.uav-widget button {
+/* the look of the sidebar buttons, with the text inside; the close button is a handle, above */
+.uav-widget button:where(:not(.uav-widget__close)) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -245,11 +247,11 @@
     white-space: nowrap;
 }
 
-.uav-widget button:hover:not(:disabled) {
+.uav-widget button:hover:where(:not(:disabled, .uav-widget__close)) {
     background: color-mix(in srgb, #1a1e24 92%, white);
 }
 
-.uav-widget button:active:not(:disabled) {
+.uav-widget button:active:where(:not(:disabled, .uav-widget__close)) {
     background: #252b33;
 }
 
@@ -257,12 +259,6 @@
     background: #b8c0cc;
     color: #444;
     cursor: not-allowed;
-}
-
-.uav-widget button:focus-visible {
-    border-color: #d47f00;
-    box-shadow: 0 0 4px 0 rgb(212 127 0 / 40%);
-    outline: none;
 }
 
 .uav-widget input[type="text"] {
@@ -278,12 +274,6 @@
     font-size: 0.6875rem;
 }
 
-.uav-widget input[type="text"]:focus-visible {
-    border-color: #d47f00;
-    box-shadow: 0 0 4px 0 rgb(212 127 0 / 40%);
-    outline: none;
-}
-
 .uav-widget select {
     box-sizing: border-box;
     height: 1.75rem;
@@ -295,10 +285,4 @@
     font-family: inherit;
     font-size: 0.6875rem;
     cursor: pointer;
-}
-
-.uav-widget select:focus-visible {
-    border-color: #d47f00;
-    box-shadow: 0 0 4px 0 rgb(212 127 0 / 40%);
-    outline: none;
 }

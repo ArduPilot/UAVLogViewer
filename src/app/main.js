@@ -10,6 +10,7 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import { collapseToggle } from "@/shared/ui/collapseToggle.js";
 // Icons bundled with the app (no CDN, works offline)
 import "@fortawesome/fontawesome-free/css/all.css";
+import "@/shared/ui/controls.css";
 
 // Fetch leap-seconds.list before mounting so log parsing uses the
 // runtime table. Falls back to the built-in one on failure, so the

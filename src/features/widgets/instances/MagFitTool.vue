@@ -6,7 +6,12 @@
     >
         <span class="uav-widget__move"></span>
         <span class="uav-widget__resize"></span>
-        <span class="uav-widget__close" @click="close()"></span>
+        <button
+            type="button"
+            class="uav-widget__close"
+            aria-label="Close"
+            @click="close()"
+        ></button>
         <div class="uav-widget__content uav-widget__content--dense">
             <div class="header">
                 <h5>Mag Fit Tool</h5>

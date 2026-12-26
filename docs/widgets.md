@@ -68,7 +68,12 @@ elsewhere. The 3D settings, for example, are a panel of the 3D view:
     >
         <span class="uav-widget__move"></span>
         <span class="uav-widget__resize"></span>
-        <span class="uav-widget__close" @click="close()"></span>
+        <button
+            type="button"
+            class="uav-widget__close"
+            aria-label="Close"
+            @click="close()"
+        ></button>
         <div class="uav-widget__content">
             <!-- widget content -->
         </div>

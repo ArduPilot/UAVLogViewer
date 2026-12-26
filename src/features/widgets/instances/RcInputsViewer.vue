@@ -77,7 +77,12 @@
             Mode {{ state.radioMode }}
         </button>
         <span class="uav-widget__move"></span>
-        <span class="uav-widget__close" @click="close()"></span>
+        <button
+            type="button"
+            class="uav-widget__close"
+            aria-label="Close"
+            @click="close()"
+        ></button>
     </div>
 </template>
 

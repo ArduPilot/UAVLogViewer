@@ -218,12 +218,6 @@ export default {
     color: #a0a8b8;
 }
 
-.code-input:focus-visible {
-    border-color: #d47f00;
-    box-shadow: 0 0 4px 0 rgb(212 127 0 / 40%);
-    outline: none;
-}
-
 .suggestions-box {
     position: fixed;
     text-align: left;

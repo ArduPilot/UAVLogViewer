@@ -462,15 +462,6 @@ i {
     border-color: #a0a8b8;
 }
 
-.menu-item:focus-visible {
-    outline: none;
-}
-
-.menu-item:focus-visible i {
-    border-color: #d47f00;
-    box-shadow: 0 0 4px 0 rgb(212 127 0 / 40%);
-}
-
 /* a list: name and folder, and the size at the end of the row */
 .menu-item.file {
     grid-column: 1 / -1;
@@ -540,11 +531,14 @@ i {
     color: rgb(54 72 114);
 }
 
-.github img {
+.github {
     float: left;
+    margin: 10px 0 0 8px;
+}
+
+.github img {
+    display: block;
     max-height: 30px;
-    margin-left: 8px;
-    margin-top: 10px;
 }
 
 a:hover {

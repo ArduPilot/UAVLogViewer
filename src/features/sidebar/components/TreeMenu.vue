@@ -43,15 +43,16 @@
                             {{ nodeName }}
                         </a>
                         <!-- user presets (deletable) are flagged at index 3 of their first field (https://github.com/igoutta/UAVLogViewer/issues/4) -->
-                        <a
+                        <button
                             v-if="newNode[Object.keys(newNode)[0]][0][3] === 1"
+                            type="button"
+                            class="remove-button"
+                            title="Delete preset"
+                            aria-label="Delete preset"
                             @click="deletePreset(name + nodeName)"
                         >
-                            <i
-                                class="remove-icon fa-solid fa-trash"
-                                title="Delete preset"
-                            ></i>
-                        </a>
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
                     </li>
                 </template>
             </Collapse>

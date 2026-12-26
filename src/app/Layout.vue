@@ -500,12 +500,6 @@ div #waiting {
     background: #252b33;
 }
 
-.map-error-container button:focus-visible {
-    border-color: #d47f00;
-    box-shadow: 0 0 4px 0 rgb(212 127 0 / 40%);
-    outline: none;
-}
-
 /* ATOM SPINNER */
 
 div .atom-spinner {
