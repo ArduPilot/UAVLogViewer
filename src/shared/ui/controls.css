@@ -1,0 +1,222 @@
+/* What every control of the app shares, see docs/ui-standard.md */
+
+/* FOCUS: one look for whatever the keyboard reaches. The outline is drawn over the control's own
+   border, so it also works where there is none. !important because this is the only focus style:
+   Bootstrap, Cesium and the components' own borders and shadows come after it. */
+
+:focus-visible:not([tabindex="-1"], .menu-item),
+.menu-item:focus-visible i,
+label:has(input[type="color"]:focus-visible) {
+    outline: 1px solid #d47f00 !important;
+    outline-offset: -1px !important;
+    box-shadow: 0 0 4px 0 rgb(212 127 0 / 40%) !important;
+}
+
+/* its icon has the frame */
+.menu-item:focus-visible {
+    outline: none;
+}
+
+/* REMOVE: the trash of a row, an icon without a frame */
+
+.remove-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+    vertical-align: middle;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.remove-button:hover {
+    background: rgb(255 255 255 / 12%);
+}
+
+.remove-button:active {
+    background: rgb(255 255 255 / 18%);
+}
+
+.remove-button > i.fa-solid {
+    margin: 0;
+}
+
+/* CARETS: of what v-collapse-toggle opens and closes */
+
+.expand--open,
+.is-open .expand--closed {
+    display: none;
+}
+
+.is-open .expand--open {
+    display: inline-block;
+}
+
+/* OPEN AND CLOSE: one duration for whatever opens. Bootstrap's own are 0.35s for the panels and
+   0.15s and 0.3s for the dialogs; its script waits for the ones set here. */
+
+.collapsing {
+    transition: height 0.2s ease;
+}
+
+.fade {
+    transition: opacity 0.2s ease;
+}
+
+.modal.fade .modal-dialog {
+    transition: none;
+    transform: none;
+}
+
+/* Bootstrap fades its backdrop first and the dialog after it: the dialog brings the shade itself */
+.modal {
+    background: rgb(0 0 0 / 50%);
+}
+
+.modal-backdrop {
+    display: none;
+}
+
+.modal-backdrop.fade {
+    transition: none;
+}
+
+/* a <Transition name="fade"> */
+.fade-enter-active,
+.fade-leave-active {
+    transition: opacity 0.2s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+    opacity: 0;
+}
+
+/* closing, it no longer takes clicks */
+.fade-leave-active {
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .collapsing,
+    .fade,
+    .fade-enter-active,
+    .fade-leave-active {
+        transition: none;
+    }
+}
+
+/* SIDEBAR BUTTONS */
+
+/* as many columns as fit, two in the usual widths, aligned with the tabs */
+.menu-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7.25rem, 1fr));
+    gap: 0.5rem;
+    margin: 0 1rem 1rem;
+}
+
+/* one column in the middle, with its icons in line */
+.menu-grid.centered {
+    grid-template-columns: max-content;
+    justify-content: center;
+}
+
+/* every button of the sidebar: the icon in a square, the name beside it; see docs/ui-standard.md */
+.menu-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.8125rem;
+    line-height: 1.2;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.menu-item i {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: 0;
+    border: 1px solid rgb(91 100 117 / 76%);
+    border-radius: 4px;
+    background: #1a1e24;
+    font-size: 1.125rem;
+    transition: background-color 0.15s ease;
+}
+
+.menu-item:hover {
+    color: #fff;
+}
+
+.menu-item:hover:not(:disabled) i {
+    background: color-mix(in srgb, #1a1e24 92%, white);
+}
+
+.menu-item:active i,
+.menu-item[aria-pressed="true"] i {
+    background: #252b33;
+}
+
+.menu-item[aria-pressed="true"] i {
+    border-color: #a0a8b8;
+}
+
+.menu-item:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* the small buttons of the sidebar, with the text inside: Open and Undo */
+.text-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.375rem;
+    height: 1.75rem;
+    padding: 0 0.75rem;
+    border: 1px solid rgb(91 100 117 / 76%);
+    border-radius: 4px;
+    background: #1a1e24;
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.75rem;
+    transition: background-color 0.15s ease;
+}
+
+.text-button:hover {
+    background: color-mix(in srgb, #1a1e24 92%, white);
+}
+
+.text-button:active,
+.text-button[aria-pressed="true"] {
+    background: #252b33;
+}
+
+.text-button[aria-pressed="true"] {
+    border-color: #a0a8b8;
+}
+
+.text-button:disabled {
+    background: #1a1e24;
+    opacity: 0.45;
+    cursor: not-allowed;
+}

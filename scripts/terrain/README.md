@@ -2,9 +2,8 @@
 
 Builds a Cesium `quantized-mesh-1.0` terrain tileset (`layer.json` + `{z}/{x}/{y}.terrain`)
 from ArduPilot's existing SRTM `.hgt.zip` cells, so the log viewer can serve its own 3D
-terrain instead of paying for Cesium ion. This is the server-side ("Path B") half of the
-ion-removal work; the client change is `CesiumTerrainProvider.fromUrl('/quantized/')` in
-`CesiumViewer.vue`.
+terrain instead of paying for Cesium ion. The app loads it from `/quantized/` in
+`src/features/scene/lib/terrainProvider.js`.
 
 Reads cells via GDAL `/vsizip/` (no unzip). Output is EPSG:4326 / TMS with oct-encoded
 vertex normals (for lighting) and per-level availability in `layer.json` (so
@@ -21,12 +20,25 @@ reads only where the tile pokes past the DEM extent, which keeps interior tiles 
 edge-aligned. `pydelatin` (`--max-error`) is still imported for an experimental adaptive
 path but is **not** the default.
 
-## Setup (Ubuntu 24.04 / Python 3.12)
+## Setup (Python 3.12)
+
+With a much newer Python, such as 3.15, `quantized-mesh-encoder` has no wheel and fails to
+install.
+
+Ubuntu 24.04:
 
 ```bash
 python3 -m venv .venv
 . .venv/bin/activate
 pip install -r requirements.txt   # rasterio wheel bundles GDAL; no apt needed
+```
+
+Any system, Windows included, with [uv](https://docs.astral.sh/uv/), which also gets Python
+3.12:
+
+```bash
+uv venv --python 3.12 .venv
+uv pip install --python .venv -r requirements.txt
 ```
 
 ## Build (two steps for a whole-world / large run)
@@ -66,7 +78,7 @@ for incremental upgrades), `--grid` (default 65), `--max-error` (adaptive path o
 
 ## Memory / long runs
 
-Workers read windows from a single VRT mosaicking *all* SRTM cells, so GDAL would
+Workers read windows from a single VRT mosaicking _all_ SRTM cells, so GDAL would
 otherwise accumulate block + `/vsizip` cache unbounded as high-zoom tiles march across
 the globe (seen growing to ~2 GB/worker over hours). The fix is to cap GDAL in the parent
 (inherited by forked workers): `GDAL_CACHEMAX` (block cache) and
@@ -119,4 +131,3 @@ written gzip-compressed.
   ellipsoid).
 - `/vsizip` re-reads the zip per tile; pre-unzipping cells to `.hgt` speeds up an I/O-bound
   world build.
-```

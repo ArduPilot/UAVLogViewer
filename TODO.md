@@ -1,0 +1,51 @@
+# TODO — `upgrade` branch
+
+What is left to do. What is done is in [`CHANGELOG.md`](CHANGELOG.md). The upgrade
+itself, the reorganization of `src/`, the shared tool windows, the sidebar and the
+optimization are done; next comes the 2.0.0 release.
+
+---
+
+## Phase 6 — finish
+
+- [ ] Last look at the whole app once the sidebar is done: spacing and fonts.
+- [ ] Version 2.0.0 in `package.json` and tag `v2.0.0` at the merge.
+- [ ] Docs: screenshots of the changes, from public logs only.
+- [ ] Rebase `upgrade` onto the fork's `master` once it has `modernize`. Only
+      `a68586b` (widgets fix) is missing here, and `upgrade` has its own
+      version of it: conflicts expected in the file manager and
+      `ParamViewer.vue`.
+- [ ] Merge into the fork's `master` (publishes the GHCR image); rebuild
+      the local container.
+- [ ] Remove this `TODO.md` before the upstream PR.
+- [ ] Open the upgrade PR upstream after #485 is merged.
+- [ ] Switch `.gitmodules` back to Williangalvani/JsDataflashParser once
+      its PR #26 is merged.
+
+## Decisions pending (yours)
+
+- [ ] Load Google Analytics only on plot.ardupilot.org, so dev servers,
+      containers, forks and tests stop counting as visits (changes
+      upstream behaviour).
+- [ ] Tell ArduPilot that plot.ardupilot.org's nginx sends the app (about
+      13 MB of JS) and the 3.5 MB terrain `layer.json` uncompressed:
+      `gzip on` would cut it to about a third. Outside this repo.
+
+## Improvements
+
+- [ ] Guide to plot expressions for users: functions, `getParam()`,
+      constants and examples.
+- [ ] Add a rule in the 3D scene view to measure distances and angles.
+- [ ] Add a linear compass visualizer in the 3D scene view for the drone.
+
+## Later (fork issues)
+
+- #1 submarine model scale
+- #2 camera in the URL
+- #3 model orientation
+- #4 presets as objects
+- #5 MagFit points
+- #6 widget interpolation
+- #7 MAVLink 2 signatures
+- #8 compass widget
+- #9 PX4 ULog

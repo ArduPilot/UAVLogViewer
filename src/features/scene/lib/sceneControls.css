@@ -1,0 +1,274 @@
+/* The controls over the 3D view: Cesium's toolbar and the panels, see docs/ui-standard.md.
+   Imported after Cesium's own styles, which it overrides. */
+
+/* BUTTONS */
+
+button.cesium-toolbar-button,
+.settings-panel button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid rgb(91 100 117 / 76%);
+    border-radius: 4px;
+    background: #1a1e24;
+    color: #fff;
+    fill: #fff;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+button.cesium-toolbar-button:focus {
+    border-color: rgb(91 100 117 / 76%);
+}
+
+button.cesium-toolbar-button:hover,
+.settings-panel button:hover {
+    border-color: rgb(91 100 117 / 76%);
+    background: color-mix(in srgb, #1a1e24 92%, white);
+    box-shadow: none;
+}
+
+button.cesium-toolbar-button:active,
+.settings-panel button:active {
+    border-color: rgb(91 100 117 / 76%);
+    background: #252b33;
+    color: #fff;
+    fill: #fff;
+    box-shadow: none;
+}
+
+/* TOOLBAR: 5px between buttons; the panels open under it, at its right edge */
+
+.cesium-viewer-toolbar {
+    display: flex;
+    gap: 5px;
+}
+
+.cesium-viewer-toolbar > .cesium-navigationHelpButton-wrapper {
+    position: static;
+}
+
+/* the scene modes open to the left */
+span.cesium-sceneModePicker-wrapper {
+    display: flex;
+    flex-direction: row-reverse;
+    gap: 5px;
+    margin: 0;
+}
+
+.cesium-sceneModePicker-wrapper button.cesium-toolbar-button {
+    margin: 0;
+}
+
+/* its menu is open, or the camera follows the vehicle */
+.cesium-sceneModePicker-wrapper button.cesium-sceneModePicker-selected,
+button.cesium-toolbar-button[aria-pressed="true"] {
+    border-color: #a0a8b8;
+    background: #252b33;
+    box-shadow: none;
+}
+
+/* PANELS: help, imagery and settings look, open and close the same way */
+
+.cesium-navigation-help,
+.cesium-baseLayerPicker-dropDown,
+.settings-panel {
+    position: absolute;
+    top: 37px;
+    right: 0;
+    box-sizing: border-box;
+    margin: 0;
+    border: 1px solid rgb(91 100 117 / 76%);
+    border-radius: 5px;
+    background: rgb(26 30 36 / 80%);
+    color: #fff;
+}
+
+.cesium-navigation-help,
+.cesium-baseLayerPicker-dropDown,
+.settings-panel,
+.cesium-toolbar-button.cesium-sceneModePicker-hidden {
+    visibility: hidden;
+    opacity: 0;
+    transform: none;
+    transition:
+        visibility 0s 0.2s,
+        opacity 0.2s ease;
+}
+
+.cesium-navigation-help-visible,
+.cesium-baseLayerPicker-dropDown-visible,
+.settings-panel.is-open,
+.cesium-toolbar-button.cesium-sceneModePicker-visible {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 0.2s ease;
+}
+
+.cesium-sceneModePicker-slide-svg {
+    transition: left 0.2s ease;
+}
+
+.cesium-navigation-help {
+    overflow: hidden;
+}
+
+.cesium-navigation-help-instructions,
+.cesium-navigation-button,
+.cesium-navigation-button-selected {
+    border: none;
+    border-radius: 0;
+    background: none;
+}
+
+.cesium-navigation-button-unselected {
+    background: rgb(0 0 0 / 35%);
+}
+
+.cesium-navigation-button-unselected:hover {
+    background: rgb(0 0 0 / 15%);
+}
+
+.cesium-baseLayerPicker-dropDown {
+    width: 366px;
+    padding: 10px 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.cesium-baseLayerPicker-sectionTitle {
+    margin: 0 0 8px;
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.75rem;
+}
+
+.cesium-baseLayerPicker-categoryTitle:empty {
+    display: none;
+}
+
+.cesium-baseLayerPicker-choices {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    border: none;
+}
+
+.cesium-baseLayerPicker-item {
+    width: auto;
+    margin: 0;
+    padding: 5px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    transition: background-color 0.15s ease;
+}
+
+.cesium-baseLayerPicker-item:hover {
+    background: color-mix(in srgb, #1a1e24 92%, white);
+}
+
+.cesium-baseLayerPicker-selectedItem {
+    border-color: #a0a8b8;
+    background: #252b33;
+}
+
+.cesium-baseLayerPicker-item .cesium-baseLayerPicker-itemIcon,
+.cesium-baseLayerPicker-item:hover .cesium-baseLayerPicker-itemIcon {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: contain;
+    border: none;
+    border-radius: 2px;
+    box-shadow: none;
+}
+
+.cesium-baseLayerPicker-item .cesium-baseLayerPicker-itemLabel,
+.cesium-baseLayerPicker-item:hover .cesium-baseLayerPicker-itemLabel {
+    margin-top: 4px;
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.6875rem;
+    font-weight: 400;
+    text-decoration: none;
+}
+
+.cesium-baseLayerPicker-selected {
+    object-fit: cover;
+}
+
+/* CONTROLS OF THE PANELS: the legend's select and the settings */
+
+.infoPanel select,
+.settings-panel select,
+.settings-panel input[type="text"],
+.settings-panel input[type="number"] {
+    box-sizing: border-box;
+    height: 1.75rem;
+    padding: 0 0.5rem;
+    border: 1px solid rgb(91 100 117 / 76%);
+    border-radius: 4px;
+    background: #1a1e24;
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.6875rem;
+    transition: border-color 0.15s ease;
+}
+
+.infoPanel select,
+.settings-panel select {
+    cursor: pointer;
+}
+
+.settings-panel input[type="text"],
+.settings-panel input[type="number"] {
+    border-color: rgb(133 133 133);
+    background: #fff;
+    color: #141924;
+}
+
+.settings-panel input[type="range"],
+.settings-panel input[type="checkbox"] {
+    border-radius: 4px;
+    accent-color: #a0a8b8;
+    cursor: pointer;
+}
+
+.settings-panel input[type="checkbox"] {
+    border-radius: 2px;
+}
+
+.infoPanel select:hover,
+.settings-panel select:hover,
+.settings-panel input:hover {
+    border-color: #a0a8b8;
+}
+
+/* the clock's button goes to the present time, which is never in a log (Cesium then
+   gives it the disabled class instead of its own) */
+
+.cesium-animation-rectButton:first-child,
+.cesium-animation-buttonDisabled:first-child {
+    display: none;
+}
+
+/* HELP BUTTON */
+
+.cesium-navigation-help-button svg {
+    width: 27px;
+    padding-left: 3px;
+    color: #fff;
+}
+
+/* CLOSE BUTTON */
+
+.cesium-close-button svg {
+    stroke: white;
+    stroke-width: 2px;
+    width: 25px;
+}

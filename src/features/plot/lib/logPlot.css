@@ -1,0 +1,91 @@
+/* A plot with its buttons and its overview, in the main window and in one of its own */
+
+.log-plot {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    background: #fff;
+}
+
+.log-plot__area {
+    flex: 1;
+    min-height: 0;
+}
+
+/* Plotly's "Click to enter Plot subtitle", and the same for the titles that the plot leaves out */
+.log-plot .js-placeholder {
+    display: none;
+}
+
+/* the whole log, see overview.js */
+.overview {
+    position: relative;
+    flex: none;
+    height: clamp(2.5rem, 12%, 6rem);
+    margin: 0 0.75rem 0.5rem;
+    background: #f8f8f8;
+    cursor: crosshair;
+    touch-action: none;
+}
+
+.overview canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.overview div {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+}
+
+.overview__before,
+.overview__after {
+    background: rgb(0 0 0 / 40%);
+}
+
+.overview__before {
+    left: 0;
+}
+
+.overview__after {
+    right: 0;
+}
+
+.overview__window {
+    cursor: grab;
+}
+
+.overview__window:active {
+    cursor: grabbing;
+}
+
+/* 20px to take them, and 12px to see */
+.overview__from,
+.overview__to {
+    width: 20px;
+    margin-left: -10px;
+    cursor: ew-resize;
+}
+
+.overview__from::before,
+.overview__to::before {
+    position: absolute;
+    inset: 20% 4px;
+    border: 1px solid rgb(91 100 117 / 76%);
+    border-radius: 4px;
+    background:
+        linear-gradient(#a0a8b8, #a0a8b8) 3px center / 1px 14px no-repeat,
+        linear-gradient(#a0a8b8, #a0a8b8) 6px center / 1px 14px no-repeat,
+        #1a1e24;
+    content: "";
+    transition: background-color 0.15s ease;
+}
+
+.overview__from:hover::before,
+.overview__to:hover::before {
+    background-color: color-mix(in srgb, #1a1e24 92%, white);
+}
