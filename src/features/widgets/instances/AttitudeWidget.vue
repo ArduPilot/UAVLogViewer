@@ -53,15 +53,6 @@ export default {
             yaw: 0,
         };
     },
-    computed: {
-        filteredData() {
-            this.dependOnParams();
-            return Object.keys(this.state.params?.values ?? {}).filter((key) =>
-                key.includes(this.filter.toUpperCase()),
-            );
-        },
-    },
-
     mounted() {
         let x, y, msg;
         if ("ATTITUDE" in this.state.messages) {
