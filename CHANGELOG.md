@@ -69,7 +69,8 @@ The work is split in two:
   by the rangefinder in the logs with `RFND[0]` too, and goes back to the flight
   modes when the expression that colors it is replaced in the plot.
 - The 3D view downloads 3.2 MB less: an aerial photo of a house in Brazil, a test of 2020
-  that was laid over everyone's map.
+  that was laid over everyone's map. The boat's model takes 0.8 MB instead of 9.3,
+  and the submarine's 0.6 instead of 2.9; they look the same.
 - A waypoint without a position no longer shifts the numbers and heights of the
   ones after it.
 
