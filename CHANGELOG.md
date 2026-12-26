@@ -104,6 +104,8 @@ The work is split in two:
 - The RC inputs open without the 3D view.
 - The search is above the lists. While you type, the plots fold; clear it and everything
   is as it was.
+- The plots' buttons take one line, the list of plots is as tall as its content, and each
+  plotted field has the color of its line.
 - The sidebar is graphite, with darker bars, instead of a blue gradient.
 - The app has a logo, a jet taking off, also in the browser's tab.
 - A file that is not a log says so; it opened as an empty one, or never finished.

@@ -20,7 +20,7 @@
                         />
                         <button
                             type="button"
-                            class="axis-toggle"
+                            class="plot-button"
                             :aria-label="
                                 'Plot axis: ' +
                                 field.axis +
@@ -38,7 +38,7 @@
                         />
                         <button
                             type="button"
-                            class="remove-button"
+                            class="plot-button"
                             title="Remove data"
                             aria-label="Remove data"
                             @click="$eventHub.$emit('togglePlot', field.name)"
@@ -58,30 +58,43 @@
                     </p>
                 </template>
                 <p v-if="state.expressions.length === 0" class="empty">
-                    Please plot something first.
+                    Add an expression, or choose a preset or a field
                 </p>
             </div>
-            <!-- BUTTONS -->
-            <div class="menu-grid centered buttons">
-                <button class="menu-item" @click="createNewExpression">
+            <div class="actions">
+                <button
+                    type="button"
+                    class="menu-item"
+                    title="Add an expression"
+                    @click="createNewExpression"
+                >
                     <i class="fa-solid fa-plus" aria-hidden="true"></i>Add
-                    Expression
                 </button>
                 <button
-                    v-if="state.expressions.length > 0"
+                    type="button"
                     class="menu-item"
+                    :disabled="state.expressions.length === 0"
+                    :title="
+                        state.expressions.length === 0
+                            ? 'No plots to save'
+                            : 'Save the plots as a preset'
+                    "
                     @click="openSaveModal"
                 >
                     <i class="fa-solid fa-bookmark" aria-hidden="true"></i>Save
-                    Preset
                 </button>
                 <button
-                    v-if="state.expressions.length > 0"
+                    type="button"
                     class="menu-item"
+                    :disabled="state.expressions.length === 0"
+                    :title="
+                        state.expressions.length === 0
+                            ? 'No plots to remove'
+                            : 'Remove all the plots'
+                    "
                     @click="clearExpressions(state)"
                 >
-                    <i class="fa-solid fa-trash" aria-hidden="true"></i>
-                    Clear
+                    <i class="fa-solid fa-trash" aria-hidden="true"></i>Clear
                 </button>
             </div>
         </panel-section>
@@ -217,7 +230,7 @@ export default {
 .plot {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.375rem;
     margin-bottom: 0.5rem;
 }
 
@@ -228,21 +241,22 @@ export default {
 
 .empty {
     margin: 0;
-    padding: 0.25rem 0;
+    padding: 0 0 0.625rem;
+    color: #a0a8b8;
     font-size: 0.8125rem;
     text-align: center;
 }
 
-/* Axis toggle -- cycles through state.allAxis on click */
+/* its axis, which goes to the next one on click, and its trash; the color has its own */
 
-.axis-toggle {
+.plot-button {
     display: inline-flex;
     flex: none;
     align-items: center;
     justify-content: center;
-    min-width: 2rem;
+    width: 2rem;
     height: 2rem;
-    padding: 0 0.75rem;
+    padding: 0;
     border: 1px solid rgb(91 100 117 / 76%);
     border-radius: 4px;
     background: #1a1e24;
@@ -253,11 +267,11 @@ export default {
     transition: background-color 0.15s ease;
 }
 
-.axis-toggle:hover {
+.plot-button:hover {
     background: color-mix(in srgb, #1a1e24 92%, white);
 }
 
-.axis-toggle:active {
+.plot-button:active {
     background: #252b33;
 }
 
@@ -266,10 +280,12 @@ export default {
     padding: 6px;
 }
 
-/* BUTTONS */
-
-.buttons {
-    margin-top: 0.75rem;
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.25rem 0.75rem 0.75rem;
 }
 
 .error {

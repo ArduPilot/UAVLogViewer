@@ -41,6 +41,7 @@
                             :description="fieldDoc(key, item.name)"
                             :level="1"
                             :pressed="isPlotted(key, item.name)"
+                            :color="plotOf(key, item.name)?.color"
                             @choose="toggle(key, item.name)"
                         >
                             <button
@@ -280,14 +281,12 @@ export default {
             const docs = this.messageDocs[msgtype.split("[")[0]];
             return docs ? docs[field.split("[")[0]] || "" : "";
         },
-        isPlotted(message, field) {
+        plotOf(message, field) {
             const fullname = message + "." + field;
-            for (const field of this.state.expressions) {
-                if (field.name === fullname) {
-                    return true;
-                }
-            }
-            return false;
+            return this.state.expressions.find(({ name }) => name === fullname);
+        },
+        isPlotted(message, field) {
+            return this.plotOf(message, field) !== undefined;
         },
         getMessageNumericField(message) {
             const numberFields = [];

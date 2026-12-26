@@ -20,7 +20,12 @@
             :aria-pressed="pressed"
             @click="$emit('choose')"
         >
-            <i class="fa-solid" :class="icon" aria-hidden="true"></i>
+            <i
+                v-if="pressed !== undefined"
+                class="line-color"
+                :style="{ background: color, borderColor: color }"
+            ></i>
+            <i v-else class="fa-solid" :class="icon" aria-hidden="true"></i>
             <span>{{ label }}</span>
             <small v-if="unit">{{ unit }}</small>
             <small class="description">{{ description }}</small>
@@ -50,6 +55,8 @@ export default {
         toggles: { type: String, default: null },
         // for what is either on or off, as a plotted field
         pressed: { type: Boolean, default: undefined },
+        // of its square while it is on
+        color: { type: String, default: undefined },
     },
     emits: ["choose"],
     computed: {
@@ -76,6 +83,10 @@ export default {
     background: rgb(255 255 255 / 6%);
 }
 
+.marked:hover {
+    background: rgb(255 255 255 / 10%);
+}
+
 /* the whole row is clickable, but for its other buttons */
 .tree-row > button:first-child {
     display: flex;
@@ -100,6 +111,13 @@ i {
     color: #a0a8b8;
     font-size: 0.75rem;
     text-align: center;
+}
+
+.line-color {
+    box-sizing: border-box;
+    height: 10px;
+    border: 1px solid #a0a8b8;
+    border-radius: 2px;
 }
 
 small {
