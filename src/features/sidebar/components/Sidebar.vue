@@ -34,19 +34,8 @@
                 >
                     <i class="fa-solid fa-cube"></i>3D
                 </button>
-                <!-- more -->
-                <button
-                    type="button"
-                    class="menu-item"
-                    title="Tool windows, recording and downloads"
-                    aria-label="Tool windows, recording and downloads"
-                    :aria-pressed="selected === 'other'"
-                    @click="selected = selected === 'other' ? 'plot' : 'other'"
-                >
-                    <i class="fa-solid fa-ellipsis-vertical"></i>
-                </button>
             </div>
-            <div v-show="plotting" class="search">
+            <div v-show="state.processDone" class="search">
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                 <input
                     v-model.trim="search"
@@ -56,14 +45,20 @@
                 />
             </div>
             <div class="scroller">
-                <div v-show="plotting">
+                <div v-show="state.processDone">
                     <plotSetup :folded="search !== ''" />
                     <message-menu :filter="search" />
                 </div>
-                <div v-if="state.processDone && selected === 'other'">
-                    <!-- PARAM/MESSAGES/RADIO -->
+            </div>
+            <!-- these stay in sight, whatever the lists above take -->
+            <div v-show="state.processDone" class="fixed-sections">
+                <panel-section
+                    name="tools"
+                    title="Tools"
+                    description="Windows, and the screen recorder"
+                    :note="openWindows"
+                >
                     <div class="menu-grid">
-                        <span class="menu-title">Show / Hide</span>
                         <button
                             v-for="{ flag, name, icon } in widgets"
                             :key="flag"
@@ -75,11 +70,11 @@
                             <i class="fa-solid" :class="icon"></i>
                             <span>{{ name }}</span>
                         </button>
-                        <span class="menu-title">Record / Export</span>
                         <button
                             v-if="!recording"
                             type="button"
                             class="menu-item"
+                            title="Record the screen as a video"
                             @click="startCapture"
                         >
                             <i class="fa-solid fa-video"></i>
@@ -97,44 +92,42 @@
                         <a
                             v-if="chunks"
                             class="menu-item"
+                            title="Download the recorded video"
                             :href="downloadURL"
                             :download="fileName"
                         >
                             <i class="fa-solid fa-download"></i>
                             <span>Download</span>
                         </a>
-                        <button
-                            v-if="state.logType === 'tlog'"
-                            type="button"
-                            class="menu-item"
-                            title="Download a log with starting and end time matching the current views"
-                            @click="downloadTrimmed"
-                        >
-                            <i class="fa-solid fa-scissors"></i>
-                            <span>Trimmed log</span>
-                        </button>
                     </div>
-                    <div v-if="state.files" class="menu-grid">
-                        <span class="menu-title">Files</span>
-                        <button
+                </panel-section>
+                <panel-section
+                    v-if="files.length > 0 || isTlog"
+                    name="files"
+                    title="Files"
+                    description="To download"
+                    :note="files.length + Number(isTlog)"
+                >
+                    <div class="files">
+                        <tree-row
+                            v-if="isTlog"
+                            label="Trimmed log"
+                            icon="fa-scissors"
+                            title="Download a log with starting and end time matching the current views"
+                            @choose="downloadTrimmed"
+                        />
+                        <tree-row
                             v-for="{ path, name, folder, size } in files"
                             :key="path"
-                            type="button"
-                            class="menu-item file"
-                            :title="path"
-                            @click="downloadFile(path)"
-                        >
-                            <i class="fa-solid fa-file-arrow-down"></i>
-                            <span class="file-name"
-                                >{{ name
-                                }}<small v-if="folder">{{
-                                    folder
-                                }}</small></span
-                            >
-                            <small>{{ size }}</small>
-                        </button>
+                            :label="name"
+                            :description="folder"
+                            :title="`Download ${path}`"
+                            :note="size"
+                            icon="fa-file-arrow-down"
+                            @choose="downloadFile(path)"
+                        />
                     </div>
-                </div>
+                </panel-section>
             </div>
             <footer class="footer">
                 <a href="https://github.com/ardupilot/uavlogviewer"
@@ -157,10 +150,12 @@
 import logo from "@/assets/images/logo.svg";
 import FileManager from "@/features/loader/components/FileManager.vue";
 import MessageMenu from "./SideBarMessageMenu.vue";
+import TreeRow from "./TreeRow.vue";
 import { store } from "@/shared/stores/index.js";
 import { downloadData } from "@/shared/lib/download.js";
 import PlotSetup from "@/features/plot/components/PlotSetup.vue";
 import Collapse from "@/shared/ui/Collapse.vue";
+import PanelSection from "@/shared/ui/PanelSection.vue";
 
 // the tool windows, by use; flag is what shows them in the store
 const WIDGETS = [
@@ -175,11 +170,17 @@ const WIDGETS = [
 
 export default {
     name: "Sidebar",
-    components: { PlotSetup, MessageMenu, FileManager, Collapse },
+    components: {
+        PlotSetup,
+        MessageMenu,
+        FileManager,
+        Collapse,
+        PanelSection,
+        TreeRow,
+    },
     data() {
         return {
             logo,
-            selected: "plot",
             search: "",
             state: store,
             chunks: false,
@@ -204,9 +205,12 @@ export default {
             }
             return this.state.showMap ? "Hide the 3D view" : "Show the 3D view";
         },
-        // the panel with the plots, the presets and the fields
-        plotting() {
-            return this.state.processDone && this.selected === "plot";
+        openWindows() {
+            const open = this.widgets.filter(({ flag }) => this.state[flag]);
+            return open.length > 0 ? `${open.length} open` : "";
+        },
+        isTlog() {
+            return this.state.logType === "tlog";
         },
         widgets() {
             // these two need their data
@@ -243,17 +247,7 @@ export default {
             this.downloadURL = URL.createObjectURL(this.blob);
         },
     },
-    created() {
-        this.$eventHub.$on("set-selected", this.setSelected);
-    },
-    beforeUnmount() {
-        this.$eventHub.$off("set-selected", this.setSelected);
-    },
     methods: {
-        setSelected(selected) {
-            this.selected = selected;
-        },
-
         startCapture() {
             navigator.mediaDevices
                 .getDisplayMedia({ video: { mediaSource: "screen" } })
@@ -331,8 +325,26 @@ export default {
 }
 
 .scroller {
-    flex: 1;
+    flex: 1 1 0;
     min-height: 0;
+    overflow: hidden auto;
+}
+
+/* they open upwards; in a low window they scroll and leave room for the lists */
+.fixed-sections {
+    flex: none;
+    max-height: 60%;
+    overflow: hidden auto;
+}
+
+.fixed-sections .menu-grid {
+    margin: 0;
+    padding: 0.625rem 0.75rem 0.75rem;
+}
+
+.files {
+    max-height: 30vh;
+    padding: 0.25rem 0;
     overflow: hidden auto;
 }
 
@@ -398,27 +410,6 @@ export default {
 
 .version {
     margin-left: auto;
-}
-
-/* a list: name and folder, and the size at the end of the row */
-.menu-item.file {
-    grid-column: 1 / -1;
-}
-
-.file-name {
-    flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.file small {
-    font-size: 0.6875rem;
-    opacity: 0.7;
-}
-
-.file-name small {
-    display: block;
 }
 
 /* BRAND */
@@ -508,34 +499,6 @@ export default {
 </style>
 
 <style>
-/* What reaches the lists of the child components (plots, presets, fields). Every rule starts with
-   .nav-side-menu, so nothing leaks out of the sidebar. */
-
-.nav-side-menu ul,
-.nav-side-menu li {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    line-height: 35px;
-    cursor: pointer;
-}
-
-.nav-side-menu li {
-    padding-left: 0;
-    transition: background-color 0.15s ease;
-    border-left: 3px solid #2e353d;
-    border-bottom: 1px solid #23282e;
-}
-
-.nav-side-menu li:hover {
-    border-left: 3px solid #01204191;
-    background-color: rgb(52 70 100 / 33.6%);
-}
-
-.nav-side-menu a.section {
-    margin-left: 6px;
-}
-
 /* SCROLLBAR -- white thumb to stand out against the dark sidebar gradient.
    The tool windows have their own dark one (widget.css), so these rules are
    scoped to .nav-side-menu. */

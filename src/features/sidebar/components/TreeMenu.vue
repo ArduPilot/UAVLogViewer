@@ -1,61 +1,38 @@
 <template>
     <div>
-        <li
-            v-collapse-toggle="cleanName"
-            :style="{ 'margin-left': '' + level * 15 + 'px' }"
-        >
-            <a class="section">
-                {{ label }}
-                <i class="expand--closed fa-solid fa-caret-right"></i
-                ><i class="expand--open fa-solid fa-caret-down"></i
-            ></a>
-        </li>
-        <template v-if="nodes.length === undefined">
-            <Collapse :name="cleanName">
-                <template
-                    v-for="(newNode, nodeName) in nodes"
-                    :key="cleanNodeName(nodeName)"
+        <template v-for="(node, nodeName) in nodes" :key="nodeName">
+            <tree-row
+                v-if="node.messages"
+                :label="nodeName"
+                :level="level"
+                @choose="openPreset(node.messages)"
+            >
+                <!-- user presets (deletable) are flagged at index 3 of their first field (https://github.com/igoutta/UAVLogViewer/issues/4) -->
+                <button
+                    v-if="node.messages[0][3] === 1"
+                    type="button"
+                    class="remove-button"
+                    title="Delete preset"
+                    aria-label="Delete preset"
+                    @click="deletePreset(path + nodeName)"
                 >
+                    <i class="fa-solid fa-trash"></i>
+                </button>
+            </tree-row>
+            <template v-else>
+                <tree-row
+                    :label="nodeName"
+                    :level="level"
+                    :toggles="`preset:${path}${nodeName}`"
+                />
+                <Collapse :name="`preset:${path}${nodeName}`">
                     <tree-menu
-                        v-if="
-                            newNode.length === undefined &&
-                            newNode.messages === undefined
-                        "
-                        :label="nodeName"
-                        :nodes="newNode"
+                        :nodes="node"
                         :level="level + 1"
-                        :name="name + nodeName + '/'"
-                        :clean-name="cleanNodeName(nodeName)"
-                    >
-                    </tree-menu>
-                    <li
-                        v-if="
-                            newNode.messages !== undefined &&
-                            newNode.messages.length !== undefined
-                        "
-                        :style="{ 'margin-left': '' + (level + 1) * 15 + 'px' }"
-                        class="type"
-                    >
-                        <a
-                            class="section"
-                            @click="openPreset(newNode.messages)"
-                        >
-                            {{ nodeName }}
-                        </a>
-                        <!-- user presets (deletable) are flagged at index 3 of their first field (https://github.com/igoutta/UAVLogViewer/issues/4) -->
-                        <button
-                            v-if="newNode[Object.keys(newNode)[0]][0][3] === 1"
-                            type="button"
-                            class="remove-button"
-                            title="Delete preset"
-                            aria-label="Delete preset"
-                            @click="deletePreset(name + nodeName)"
-                        >
-                            <i class="fa-solid fa-trash"></i>
-                        </button>
-                    </li>
-                </template>
-            </Collapse>
+                        :path="`${path}${nodeName}/`"
+                    />
+                </Collapse>
+            </template>
         </template>
     </div>
 </template>
@@ -63,22 +40,17 @@
 <script>
 import { store, clearExpressions } from "@/shared/stores/index.js";
 import Collapse from "@/shared/ui/Collapse.vue";
+import TreeRow from "./TreeRow.vue";
 
 export default {
     name: "TreeMenu",
-    components: { Collapse },
+    components: { Collapse, TreeRow },
     props: {
-        label: { type: String, required: true },
+        // folders and presets by name, see presetTree()
         nodes: { type: Object, required: true },
-        level: { type: Number, required: true },
-        name: {
-            type: String,
-            default: "",
-        },
-        cleanName: {
-            type: String,
-            default: "",
-        },
+        level: { type: Number, default: 0 },
+        // of the folder these nodes are in, ending in "/"
+        path: { type: String, default: "" },
     },
     data() {
         return {
@@ -86,9 +58,6 @@ export default {
         };
     },
     methods: {
-        cleanNodeName(name) {
-            return name.replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
-        },
         deletePreset(preset) {
             const text = `Are you sure you want to delete the preset "${preset}"?`;
             if (confirm(text) === false) {
@@ -119,23 +88,3 @@ export default {
     },
 };
 </script>
-
-<style scoped>
-.section i {
-    display: inline-block;
-    width: auto;
-    margin: 8px 8px 8px 0.25rem;
-}
-
-.section .expand--open {
-    display: none;
-}
-
-.is-open .section .expand--closed {
-    display: none;
-}
-
-.is-open .section .expand--open {
-    display: inline;
-}
-</style>

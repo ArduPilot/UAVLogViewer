@@ -1,114 +1,71 @@
 <template>
     <div v-if="hasMessages">
-        <tree-menu
+        <panel-section
             v-if="Object.keys(availableMessagePresets).length > 0"
-            :nodes="availableMessagePresets"
-            :label="'Presets'"
-            :clean-name="'Presets'"
-            :level="0"
+            name="presets"
+            title="Presets"
         >
-        </tree-menu>
-        <ul>
-            <li v-collapse-toggle="'messages'">
-                <a class="section">
-                    Plot Individual Field
-                    <i class="expand--closed fa-solid fa-caret-right"></i>
-                    <i class="expand--open fa-solid fa-caret-down"></i
-                ></a>
-            </li>
-        </ul>
-
-        <Collapse name="messages" :forced="filter === '' ? null : true">
+            <tree-menu :nodes="availableMessagePresets" />
+        </panel-section>
+        <panel-section
+            name="fields"
+            title="Fields"
+            :forced="filter === '' ? null : true"
+        >
             <template
                 v-for="key of Object.keys(messageTypesFiltered).sort()"
                 :key="key"
             >
-                <ul>
-                    <li class="type">
-                        <div
-                            v-collapse-toggle="'type' + key"
-                            :title="
-                                messageDocs[key.split('[')[0]]
-                                    ? messageDocs[key.split('[')[0]].doc
-                                    : ''
-                            "
-                        >
-                            <a class="section"
-                                >{{ key }}
-                                <span v-if="messageTypes[key].isArray">{{
-                                    "[...]"
-                                }}</span>
-                                <i
-                                    class="expand expand--closed fa-solid fa-caret-right"
-                                ></i>
-                                <i
-                                    class="expand expand--open fa-solid fa-caret-down"
-                                ></i>
-                                <span class="description">
-                                    {{
-                                        messageDocs[key.split("[")[0]]
-                                            ? messageDocs[key.split("[")[0]].doc
-                                            : ""
-                                    }}
-                                </span>
-                            </a>
-                        </div>
-                    </li>
-                </ul>
+                <tree-row
+                    :label="messageTypes[key].isArray ? `${key} [...]` : key"
+                    :description="typeDoc(key)"
+                    :toggles="`type:${key}`"
+                />
                 <Collapse
-                    :name="'type' + key"
+                    :name="`type:${key}`"
                     :forced="filter === '' ? null : true"
                 >
                     <template
                         v-for="item in messageTypes[key].complexFields"
                         :key="key + '.' + item.name"
                     >
-                        <li
+                        <tree-row
                             v-if="
                                 isPlottable(key, item.name) &&
                                 item.name
                                     .toLowerCase()
                                     .includes(filter.toLowerCase())
                             "
-                            class="field"
-                            :title="fieldDoc(key, item.name)"
-                            @click="toggle(key, item.name)"
+                            :label="item.name"
+                            :unit="item.units === '?' ? '' : item.units"
+                            :description="fieldDoc(key, item.name)"
+                            :level="1"
+                            :pressed="isPlotted(key, item.name)"
+                            @choose="toggle(key, item.name)"
                         >
-                            <a>
-                                {{ item.name }}
-                                <span
-                                    v-if="
-                                        item.units !== '?' && item.units !== ''
-                                    "
-                                >
-                                    ({{ item.units }})</span
-                                >
-                            </a>
-                            <span class="description">
-                                {{ fieldDoc(key, item.name) }}
-                            </span>
-
-                            <!-- clicking anywhere on the item (also this icon) toggles the plot -->
                             <button
                                 v-if="isPlotted(key, item.name)"
                                 type="button"
                                 class="remove-button"
                                 title="Remove data"
                                 aria-label="Remove data"
+                                @click="toggle(key, item.name)"
                             >
                                 <i class="fa-solid fa-trash"></i>
                             </button>
-                        </li>
+                        </tree-row>
                     </template>
                 </Collapse>
             </template>
-        </Collapse>
+        </panel-section>
     </div>
 </template>
 <script>
 import { store } from "@/shared/stores/index.js";
 import TreeMenu from "./TreeMenu.vue";
+import TreeRow from "./TreeRow.vue";
 import Collapse from "@/shared/ui/Collapse.vue";
+import PanelSection from "@/shared/ui/PanelSection.vue";
 import { XMLParser } from "fast-xml-parser";
 import { findMessages } from "@/features/plot/lib/expressionEvaluator.js";
 import { loadPresetGraphs } from "@/features/plot/lib/presetGraphs.js";
@@ -142,7 +99,7 @@ function presetTree(presets) {
 
 export default {
     name: "MessageMenu",
-    components: { TreeMenu, Collapse },
+    components: { TreeMenu, TreeRow, Collapse, PanelSection },
     props: {
         // the text of the sidebar's search
         filter: { type: String, default: "" },
@@ -314,6 +271,9 @@ export default {
             this.messageTypes = newMessages;
             this.state.messageTypes = newMessages;
         },
+        typeDoc(type) {
+            return this.messageDocs[type.split("[")[0]]?.doc ?? "";
+        },
         fieldDoc(msgtype, field) {
             // Message types can carry an instance suffix (e.g. GPYW[1]) which the
             // metadata is not keyed by, so strip it before looking the docs up.
@@ -364,92 +324,3 @@ export default {
     },
 };
 </script>
-<style scoped>
-/* Baseline margin for standalone carets (Plot Individual Field); overridden in flex/grid rows */
-i {
-    margin: 5px;
-}
-
-.section i {
-    width: 20px;
-    padding-right: 20px;
-}
-
-/* Type row: label, [...], description, caret */
-li.type {
-    line-height: 30px;
-    padding-left: 10px;
-    font-size: 85%;
-    container-type: inline-size;
-}
-
-li.type .section {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    width: 100%;
-    min-width: 0;
-}
-
-li.type .section > .description {
-    order: 2;
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-li.type .section > i {
-    order: 3;
-    margin: 0;
-    flex-shrink: 0;
-}
-
-/* Field row: label, description, trash. Trash column always reserved. */
-li.field {
-    display: grid;
-    grid-template-columns: auto 1fr 1.5rem;
-    align-items: center;
-    gap: 0.5rem;
-    line-height: 29px;
-    padding-left: 40px;
-    font-size: 90%;
-    container-type: inline-size;
-}
-
-li.field > .description {
-    grid-column: 2;
-}
-
-li.field > .remove-button {
-    grid-column: 3;
-}
-
-/* Description text (shared) */
-span.description {
-    opacity: 0.7;
-    font-size: 90%;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    min-width: 0;
-}
-
-/* Hide description when row gets narrow */
-@container (max-width: 280px) {
-    span.description {
-        display: none;
-    }
-}
-
-/* Collapse caret swap */
-.expand--open {
-    display: none;
-}
-
-.is-open .expand--closed {
-    display: none;
-}
-
-.is-open .expand--open {
-    display: inline;
-}
-</style>

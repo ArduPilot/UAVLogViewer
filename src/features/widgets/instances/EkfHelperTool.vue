@@ -288,15 +288,6 @@ export default {
     background: #a3120a;
 }
 
-.expand--open,
-.is-open .expand--closed {
-    display: none;
-}
-
-.is-open .expand--open {
-    display: inline;
-}
-
 h6 {
     margin: 0.625rem 0 0.25rem;
     font-size: 0.6875rem;

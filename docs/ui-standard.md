@@ -13,7 +13,7 @@ One system, two size tiers. Every value below is extracted from existing code, n
 
 Rationale: sidebar is primary UI, widget content is 11px dense text — 32px buttons inside 11px content look broken. Two tiers, not three.
 
-Every button of the sidebar, its tabs and Add Expression included, has the icon in a 44px square, with at least 10px around it, and the name beside it, outside. The whole item is clickable, and 8px separate the rows. The tabs, Add Expression and the start page's buttons are centered; the menu goes in columns. The only exception is Open, in the file's row: 28px, with the text inside, like the widgets' buttons. The buttons of the widgets are small: the icon and the text go inside. The same icon means the same thing everywhere.
+Every button of the sidebar, Plot, 3D and Add Expression included, has the icon in a 44px square, with at least 10px around it, and the name beside it, outside. The whole item is clickable, and 8px separate the rows. Plot and 3D, Add Expression and the start page's buttons are centered; the tools go in columns. The sections and the rows of the lists are not buttons of this kind, see Sidebar. The only exception is Open, in the file's row: 28px, with the text inside, like the widgets' buttons. The buttons of the widgets are small: the icon and the text go inside. The same icon means the same thing everywhere.
 
 ## Radii
 
@@ -131,19 +131,26 @@ Two icons, no rotation:
     <i class="expand--closed fa-solid fa-caret-right"></i>
     <i class="expand--open fa-solid fa-caret-down"></i>
 
-    .expand--open { display: none; }
-    .is-open .expand--closed { display: none; }
-    .is-open .expand--open { display: inline; }
+Their styles are in `shared/ui/controls.css`, for the whole app.
 
 Rotating a filled fa-caret-down shifts its visual center. Two static glyphs are centered by construction. Do not reintroduce a rotate transform on filled carets.
 
-The wrapper element receives .is-open from v-collapse-toggle (see collapseToggle.js); aria-expanded goes on the inner focusable child.
+`v-collapse-toggle` (see `collapseToggle.js`) goes on the button itself: it gets `.is-open` and `aria-expanded`.
 
 ## Sidebar
 
 The header (50px, the logo and the name), the file's row, the views, the search and the
-footer (32px) stay in place; only the lists between the search and the footer scroll. The
-header and the footer are `#1a1e24`, with a `1px solid rgb(91 100 117 / 40%)` line.
+footer (32px) stay in place. Plots, Presets and Fields scroll between the search and the
+fixed sections, Tools and Files, which open upwards from the footer. The header, the
+sections and the footer are `#1a1e24`, with a `1px solid rgb(91 100 117 / 40%)` line.
+
+- Section (`PanelSection.vue`): 34px, 13px at weight 700, the caret at the left and, at
+  the right, how many things it has. Only Plots, Tools (its open windows) and Files count.
+- Row (`TreeRow.vue`): 28px, 13px, the caret or an icon at the left, 14px of indentation
+  per level, `#252b33` when hovered. Units, descriptions and sizes are 11px, `#a0a8b8`,
+  and what does not fit ends in an ellipsis. Its other buttons, as the trash, are beside it.
+
+Both are real buttons, so the keyboard reaches them.
 
 Plot and 3D are switches: lit while their view shows. The plot has no close button
 of its own. Hiding a view never deletes anything.
@@ -237,12 +244,13 @@ Sidebar tier — declared per file:
 - `PlotSetup.vue` — axis toggle (`.axis-toggle`)
 - `ColorPicker.vue` — trigger, item cells
 - `Sidebar.vue` — the search
+- `PanelSection.vue`, `TreeRow.vue` — the sections and the rows of the lists
 - `FileManager.vue` — the drop zone and Open
 - `ExpressionEditor.vue` — `.code-input`
 
 Both tiers:
 
-- `shared/ui/controls.css` — focus, the trash of a row (`.remove-button`, a 24px icon without a frame), and every button of the sidebar (`.menu-item`, in a `.menu-grid`)
+- `shared/ui/controls.css` — focus, the carets, the trash of a row (`.remove-button`, a 24px icon without a frame), and every button of the sidebar (`.menu-item`, in a `.menu-grid`)
 
 Widget tier — declared once, shared:
 

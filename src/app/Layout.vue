@@ -256,7 +256,6 @@ export default {
 
             this.state.processPercentage = 100;
             this.state.processDone = true;
-            this.$eventHub.$emit("set-selected", "plot");
 
             // Starting Cesium blocks the page: let it paint the plot tab first
             setTimeout(this.showMapIfAvailable, 50);

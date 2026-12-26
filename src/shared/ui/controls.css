@@ -49,6 +49,17 @@ label:has(input[type="color"]:focus-visible) {
     margin: 0;
 }
 
+/* CARETS: of what v-collapse-toggle opens and closes */
+
+.expand--open,
+.is-open .expand--closed {
+    display: none;
+}
+
+.is-open .expand--open {
+    display: inline-block;
+}
+
 /* SIDEBAR BUTTONS */
 
 /* as many columns as fit, two in the usual widths, aligned with the tabs */
@@ -63,13 +74,6 @@ label:has(input[type="color"]:focus-visible) {
 .menu-grid.centered {
     grid-template-columns: max-content;
     justify-content: center;
-}
-
-.menu-title {
-    grid-column: 1 / -1;
-    margin-top: 0.5rem;
-    font-size: 0.8125rem;
-    opacity: 0.8;
 }
 
 /* every button of the sidebar: the icon in a square, the name beside it; see docs/ui-standard.md */

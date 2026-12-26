@@ -10,19 +10,15 @@ come the sidebar, the optimization and the 2.0.0 release.
 
 The flow is agreed. Each step is shown before its commit.
 
-- [ ] 1. The menu goes away: its windows go to a Tools section and its files
-      to a Files section. One kind of section and row for all of them, with
-      the same caret, sizes and indentation. The rows are real buttons, so
-      the keyboard reaches them.
-- [ ] 2. Plots: the actions in one line, a list as tall as its content, and
+- [ ] 1. Plots: the actions in one line, a list as tall as its content, and
       the plotted fields marked with the color of their line. Opening a
       preset replaces the plots: offer to undo it.
-- [ ] 3. Search: it only looks at field names today. Typing `CTUN` or
+- [ ] 2. Search: it only looks at field names today. Typing `CTUN` or
       `GPS[0]` finds nothing. Search messages, instances, presets, tools
       and files too.
-- [ ] 4. One animation, 0.2 s as in `docs/ui-standard.md`: the panels take
+- [ ] 3. One animation, 0.2 s as in `docs/ui-standard.md`: the panels take
       0.35 s (Bootstrap's) and the color picker has none.
-- [ ] 5. Colors of the new buttons for the whole sidebar, as the header and the
+- [ ] 4. Colors of the new buttons for the whole sidebar, as the header and the
       footer have now, and for the dialogs, still white with a blue button.
 
 ## Phase 5 — optimize

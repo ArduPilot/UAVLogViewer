@@ -106,15 +106,19 @@ The work is split in two:
   is as it was.
 - The app has a logo, a jet taking off, also in the browser's tab.
 - A file that is not a log says so; it opened as an empty one, or never finished.
-- The sidebar menu lines up its buttons in columns, with the tool windows first and
-  the recording and downloads after them. All the sidebar's buttons look alike, work
-  with the keyboard and show which one is active.
-- The files inside a DataFlash log are listed with their folder and size.
+- The sidebar has five sections that open and close: Plots, Presets, Fields, Tools and
+  Files. The last two were behind a menu that hid the lists; now they are always at the
+  bottom. Tools says how many windows are open.
+- The presets, messages, fields and files are rows of one kind, and all of them work
+  with the keyboard. All the sidebar's buttons look alike and show which one is active.
+- Two preset folders with the same name in different places open separately.
+- The files inside a DataFlash log are listed with their folder and size, and so is the
+  trimmed telemetry log.
 - The loading animation covers only the plot or the 3D view that is loading: you can
-  plot, open windows and use the menu while the map arrives.
+  plot, open windows and use the sidebar while the map arrives.
 - The loading progress is a ring with the percentage inside. It only goes up: the
   old bar started full and went back several times.
-- The plot menu opens as soon as the log is ready, without "Processed!" and its
+- The sidebar's sections appear as soon as the log is ready, without "Processed!" and its
   two seconds of waiting.
 - After a file that cannot be read, another one can be chosen.
 - Errors no longer stop the page with a dialog. A plot whose message is not in the

@@ -1,0 +1,116 @@
+<template>
+    <div class="tree-row" :class="{ marked: pressed }">
+        <button
+            v-if="toggles"
+            v-collapse-toggle="toggles"
+            type="button"
+            :style="indent"
+            :title="description"
+        >
+            <i class="expand--closed fa-solid fa-caret-right"></i>
+            <i class="expand--open fa-solid fa-caret-down"></i>
+            <span>{{ label }}</span>
+            <small class="description">{{ description }}</small>
+        </button>
+        <button
+            v-else
+            type="button"
+            :style="indent"
+            :title="title ?? description"
+            :aria-pressed="pressed"
+            @click="$emit('choose')"
+        >
+            <i class="fa-solid" :class="icon" aria-hidden="true"></i>
+            <span>{{ label }}</span>
+            <small v-if="unit">{{ unit }}</small>
+            <small class="description">{{ description }}</small>
+            <small v-if="note">{{ note }}</small>
+        </button>
+        <!-- what else can be done with it, as its trash -->
+        <slot />
+    </div>
+</template>
+
+<script>
+// A row of the sidebar's lists: a folder that opens and closes (toggles), or something to choose
+export default {
+    name: "TreeRow",
+    props: {
+        label: { type: String, required: true },
+        description: { type: String, default: "" },
+        // on hover, instead of the description
+        title: { type: String, default: undefined },
+        unit: { type: String, default: "" },
+        // at the right
+        note: { type: String, default: "" },
+        // in the place of the caret
+        icon: { type: String, default: "" },
+        level: { type: Number, default: 0 },
+        // the name of the Collapse it opens
+        toggles: { type: String, default: null },
+        // for what is either on or off, as a plotted field
+        pressed: { type: Boolean, default: undefined },
+    },
+    emits: ["choose"],
+    computed: {
+        indent() {
+            return { paddingLeft: `${0.75 + this.level * 0.875}rem` };
+        },
+    },
+};
+</script>
+
+<style scoped>
+.tree-row {
+    display: flex;
+    align-items: center;
+    padding-right: 0.75rem;
+    transition: background-color 0.15s ease;
+}
+
+.tree-row:hover {
+    background: #252b33;
+}
+
+.marked {
+    background: rgb(255 255 255 / 6%);
+}
+
+/* the whole row is clickable, but for its other buttons */
+.tree-row > button:first-child {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.8125rem;
+    text-align: start;
+    white-space: nowrap;
+}
+
+i {
+    flex: none;
+    width: 10px;
+    color: #a0a8b8;
+    font-size: 0.75rem;
+    text-align: center;
+}
+
+small {
+    color: #a0a8b8;
+    font-size: 0.6875rem;
+}
+
+.description {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+</style>

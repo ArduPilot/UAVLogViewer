@@ -1,81 +1,66 @@
 <template>
     <div>
-        <ul>
-            <li class="type">
-                <div v-collapse-toggle="'plotsetupcontent'">
-                    <a class="section">
-                        Plots Setup
-                        <i
-                            class="expand expand--closed fa-solid fa-caret-right"
-                        ></i>
-                        <i
-                            class="expand expand--open fa-solid fa-caret-down"
-                        ></i>
-                    </a>
-                </div>
-            </li>
-        </ul>
-        <Collapse
-            name="plotsetupcontent"
+        <panel-section
+            name="plots"
+            title="Plots"
+            :note="state.expressions.length || ''"
             visible
             :forced="folded ? false : null"
         >
-            <ul class="colorpicker plot-wrapper">
-                <template v-if="state.expressions.length">
-                    <template
-                        v-for="(field, index) in state.expressions"
-                        :key="'field' + index"
-                    >
-                        <li class="field plotsetup">
-                            <expression-editor
-                                v-model="field.name"
-                                :suggestions="completionOptions"
-                                class="expression-editor"
-                            />
-                            <button
-                                type="button"
-                                class="axis-toggle"
-                                :aria-label="
-                                    'Plot axis: ' +
-                                    field.axis +
-                                    '. Click to advance.'
-                                "
-                                title="Click to advance axis"
-                                @click="advanceAxis(field)"
-                            >
-                                {{ field.axis }}
-                            </button>
-                            <color-picker
-                                v-model="field.color"
-                                :colors="state.allColors"
-                                aria-label="Plot color"
-                            />
-                            <button
-                                type="button"
-                                class="remove-button"
-                                title="Remove data"
-                                aria-label="Remove data"
-                                @click="
-                                    $eventHub.$emit('togglePlot', field.name)
-                                "
-                            >
-                                <i class="fa-solid fa-trash"></i>
-                            </button>
-                        </li>
-                        <li
-                            v-if="state.expressionErrors[index]"
-                            class="error error-text"
+            <div class="plots">
+                <template
+                    v-for="(field, index) in state.expressions"
+                    :key="'field' + index"
+                >
+                    <div class="plot">
+                        <expression-editor
+                            v-model="field.name"
+                            :suggestions="completionOptions"
+                            class="expression-editor"
+                        />
+                        <button
+                            type="button"
+                            class="axis-toggle"
+                            :aria-label="
+                                'Plot axis: ' +
+                                field.axis +
+                                '. Click to advance.'
+                            "
+                            title="Click to advance axis"
+                            @click="advanceAxis(field)"
                         >
-                            <i
-                                class="fa-solid fa-circle-exclamation"
-                                :title="state.expressionErrors[index]"
-                            ></i>
-                            <span>{{ state.expressionErrors[index] }}</span>
-                        </li>
-                    </template>
+                            {{ field.axis }}
+                        </button>
+                        <color-picker
+                            v-model="field.color"
+                            :colors="state.allColors"
+                            aria-label="Plot color"
+                        />
+                        <button
+                            type="button"
+                            class="remove-button"
+                            title="Remove data"
+                            aria-label="Remove data"
+                            @click="$eventHub.$emit('togglePlot', field.name)"
+                        >
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                    <p
+                        v-if="state.expressionErrors[index]"
+                        class="error error-text"
+                    >
+                        <i
+                            class="fa-solid fa-circle-exclamation"
+                            :title="state.expressionErrors[index]"
+                        ></i>
+                        <span>{{ state.expressionErrors[index] }}</span>
+                    </p>
                 </template>
-                <li v-else>Please plot something first.</li>
-            </ul>
+                <p v-if="state.expressions.length === 0" class="empty">
+                    Please plot something first.
+                </p>
+            </div>
             <!-- BUTTONS -->
             <div class="menu-grid centered buttons">
                 <button class="menu-item" @click="createNewExpression">
@@ -99,7 +84,7 @@
                     Clear
                 </button>
             </div>
-        </Collapse>
+        </panel-section>
         <!-- MODAL -->
         <Modal
             :show="saveModalOpen"
@@ -132,7 +117,7 @@ import {
 } from "@/shared/stores/index.js";
 import ExpressionEditor from "./ExpressionEditor.vue";
 import ColorPicker from "./ColorPicker.vue";
-import Collapse from "@/shared/ui/Collapse.vue";
+import PanelSection from "@/shared/ui/PanelSection.vue";
 import Modal from "@/shared/ui/Modal.vue";
 
 export default {
@@ -140,7 +125,7 @@ export default {
     components: {
         ExpressionEditor,
         ColorPicker,
-        Collapse,
+        PanelSection,
         Modal,
     },
     props: {
@@ -225,60 +210,34 @@ export default {
 };
 </script>
 <style scoped>
-/* MAIN */
-.plot-wrapper {
-    min-height: 160px;
-    overflow: hidden;
-    overflow-y: scroll;
+.plots {
+    padding: 0.625rem 0.75rem 0;
 }
 
-/* COLOR PICKER */
-
-ul.colorpicker {
-    font-family: Montserrat, sans-serif;
-}
-
-ul.colorpicker li {
-    text-align: center;
-    cursor: default;
-    font-size: 13px;
-    padding-top: 1px;
-}
-
-ul.colorpicker li:hover {
-    background-color: #1e2536;
-    border-left: 3px solid #1e2536;
-}
-
-ul.colorpicker li a {
-    cursor: pointer;
-}
-
-li.field {
-    line-height: 26px;
-    padding-left: 20px;
-    font-size: 90%;
-}
-
-li.plotsetup {
+.plot {
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    margin-bottom: 0.5rem;
 }
 
-li.plotsetup .expression-editor {
+.plot .expression-editor {
     flex: 1;
     min-width: 0;
 }
 
-li.plotsetup .axis-toggle {
-    flex-shrink: 0;
+.empty {
+    margin: 0;
+    padding: 0.25rem 0;
+    font-size: 0.8125rem;
+    text-align: center;
 }
 
 /* Axis toggle -- cycles through state.allAxis on click */
 
 .axis-toggle {
     display: inline-flex;
+    flex: none;
     align-items: center;
     justify-content: center;
     min-width: 2rem;
@@ -313,28 +272,7 @@ li.plotsetup .axis-toggle {
     margin-top: 0.75rem;
 }
 
-.expand {
-    width: 20px;
-    margin: 8px;
-    padding-right: 20px;
-}
-
-.expand--open {
-    display: none;
-}
-
-.is-open .expand--closed {
-    display: none;
-}
-
-.is-open .expand--open {
-    display: inline;
-}
-
-/* 7px at the left balance the list's scrollbar */
-ul.colorpicker li.error {
-    padding: 0.5rem 0 0.5rem 7px;
-    font-size: 0.875rem;
-    line-height: 1.25rem;
+.error {
+    margin: 0 0 0.5rem;
 }
 </style>
