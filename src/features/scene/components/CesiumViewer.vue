@@ -89,9 +89,13 @@ import "@/features/scene/lib/sceneControls.css";
 import CesiumSettingsPanel from "./CesiumSettingsPanel.vue";
 import submarineModel from "@/assets/models/sub-bluerov.glb";
 import quadPlusModel from "@/assets/models/quad-plus.glb";
-import quadXModel from "@/assets/models/copter.glb";
+import quadXModel from "@/assets/models/quad-x-iris.glb";
+import hexacopterModel from "@/assets/models/hexa-x-pollux.glb";
+import helicopterModel from "@/assets/models/heli-trex700.glb";
+import copterModel from "@/assets/models/copter.glb";
 import boatModel from "@/assets/models/boat-blueboat.glb";
 import planeModel from "@/assets/models/plane.glb";
+import quadPlaneModel from "@/assets/models/qplane-quad-x-doosan.glb";
 import ColorCoderMode from "@/features/scene/lib/colorCoderMode.js";
 import ColorCoderRange from "@/features/scene/lib/colorCoderRange.js";
 import ColorCoderPlot from "@/features/scene/lib/colorCoderPlot.js";
@@ -132,6 +136,18 @@ function getMaxTime(data) {
     // returns the maximum time in   the array. Used to define the time range
     return data.reduce((max, p) => Math.max(p[3], max), data[0][3]);
 }
+
+// the rest are drawn as a plane
+const VEHICLE_MODELS = new Map([
+    ["submarine", submarineModel],
+    ["quadcopter+", quadPlusModel],
+    ["quadcopterx", quadXModel],
+    ["hexacopter", hexacopterModel],
+    ["helicopter", helicopterModel],
+    ["copter", copterModel],
+    ["quadplane", quadPlaneModel],
+    ["boat", boatModel],
+]);
 
 export default {
     name: "CesiumViewer",
@@ -1422,20 +1438,7 @@ export default {
             this.viewer.scene.requestRender();
         },
         getVehicleModel() {
-            const type = this.state.vehicle;
-            if (type === "submarine") {
-                return submarineModel;
-            }
-            if (type === "quadcopter+") {
-                return quadPlusModel;
-            }
-            if (type === "quadcopterx" || type === "quadcopter") {
-                return quadXModel;
-            }
-            if (type === "boat") {
-                return boatModel;
-            }
-            return planeModel;
+            return VEHICLE_MODELS.get(this.state.vehicle) ?? planeModel;
         },
         getDataExtractor() {
             if (this.state.logType === "tlog") {

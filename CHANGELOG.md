@@ -71,6 +71,10 @@ The work is split in two:
 - The 3D view downloads 3.2 MB less: an aerial photo of a house in Brazil, a test of 2020
   that was laid over everyone's map. The boat's model takes 0.8 MB instead of 9.3,
   and the submarine's 0.6 instead of 2.9; they look the same.
+- X quads are drawn as a 3DR Iris, the copter of ArduPilot's simulator, with orange
+  propellers at the front. Hexacopters, helicopters and QuadPlanes have their own models
+  too: a Pollux V3, a T-Rex 700 and a Doosan VTOL. The rest of the copters (octos,
+  tricopters…) keep the previous model.
 - A waypoint without a position no longer shifts the numbers and heights of the
   ones after it.
 

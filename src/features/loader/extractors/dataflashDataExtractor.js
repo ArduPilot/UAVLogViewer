@@ -329,7 +329,7 @@ export class DataflashDataExtractor {
                     return "tracker";
                 }
             }
-            return "quadcopter";
+            return "copter";
         }
     }
 

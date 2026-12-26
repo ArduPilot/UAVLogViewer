@@ -122,6 +122,7 @@ import colormap from "colormap";
 import { DataflashDataExtractor } from "@/features/loader/extractors/dataflashDataExtractor";
 import { MavlinkDataExtractor } from "@/features/loader/extractors/mavlinkDataExtractor";
 import { DjiDataExtractor } from "@/features/loader/extractors/djiDataExtractor";
+import { vehicleWithFrame } from "@/features/loader/lib/vehicleFrame.js";
 import { zoneOfFlight } from "@/shared/lib/flightTime.js";
 import MagFitTool from "@/features/widgets/instances/MagFitTool.vue";
 import EkfHelperTool from "@/features/widgets/instances/EkfHelperTool.vue";
@@ -306,7 +307,7 @@ export default {
         },
 
         extractVehicleAndParams() {
-            this.state.vehicle = this.dataExtractor.extractVehicleType(
+            const type = this.dataExtractor.extractVehicleType(
                 this.state.messages,
             );
             if (this.state.params === undefined) {
@@ -320,10 +321,7 @@ export default {
                         );
                 }
             }
-            if (this.state.vehicle === "quadcopter") {
-                this.state.vehicle +=
-                    this.state.params?.get("FRAME_TYPE") === 0 ? "+" : "x";
-            }
+            this.state.vehicle = vehicleWithFrame(type, this.state.params);
         },
 
         extractAttitudeData() {
