@@ -1,29 +1,15 @@
 # TODO — `upgrade` branch
 
 What is left to do. What is done is in [`CHANGELOG.md`](CHANGELOG.md). The upgrade
-itself, the reorganization of `src/`, the shared tool windows and the sidebar are
-done; next come the optimization and the 2.0.0 release.
+itself, the reorganization of `src/`, the shared tool windows, the sidebar and the
+optimization are done; next comes the 2.0.0 release.
 
 ---
-
-## Phase 5 — optimize
-
-- [ ] Starting Cesium still stops the page for 0.6 to 1 s the first time: a
-      table that all its models need (`BrdfLutGenerator`), without an option
-      to leave it out. The browser keeps it for the next times. Look again
-      when Cesium is updated.
 
 ## Housekeeping
 
 - [ ] Run the Nightwatch e2e on the Vite build (skipped: it loads the
       page online and reports a visit to ArduPilot's analytics).
-- [ ] `npm audit`: 9 advisories left (2026-12-25), none critical and none
-      in production (`npm audit --omit=dev` is clean). The Stylelint
-      HTML/Vue configs wait for a postcss-html with a fixed htmlparser2,
-      and Nightwatch has no fixed release. Never use `--force`: it
-      downgrades them (Nightwatch to 2.0.10). Recheck after Phase 5.
-- [ ] Test data: `HeliCopter-test.tlog` fails the tlog spec (fewer than
-      50 attitude samples).
 
 ## Phase 6 — finish
 

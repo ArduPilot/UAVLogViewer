@@ -271,8 +271,7 @@ The work is split in two:
 - Vite 8.4.6 fixes remote code execution in an exposed dev server
   (GHSA-p4f5-76q4-ffq7). `npm run dev` listens only on this computer;
   `npm run dev -- --host` opens it to the network.
-- `npm audit --omit=dev` reports nothing. Nine advisories remain in development
-  tools, none critical.
+- `npm audit` reports nothing, development tools included.
 
 ### For contributors
 

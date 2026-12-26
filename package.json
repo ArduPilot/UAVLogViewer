@@ -86,8 +86,13 @@
         "brace-expansion@1": ">=1.1.21",
         "compression": ">=1.8.2",
         "fast-uri": ">=3.1.8",
+        "htmlparser2": ">=12.0.0",
         "katex": ">=0.18.2",
         "lodash": ">=4.17.23",
+        "nightwatch": {
+            "jsdom": "$jsdom",
+            "semver": ">=7.8.6"
+        },
         "picomatch@2": ">=2.3.2",
         "serialize-javascript": ">=7.0.5",
         "smol-toml": ">=1.8.1",
