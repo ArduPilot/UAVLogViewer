@@ -140,7 +140,8 @@ function forwardWorkerRequests(eventHub) {
         // a plain array: the worker can't receive Vue's proxy of it
         worker.postMessage({
             action: "trimFile",
-            time: toRaw(store.timeRange),
+            // null while no view has been open: the whole log
+            time: toRaw(store.timeRange) ?? [-Infinity, Infinity],
         });
     });
 }

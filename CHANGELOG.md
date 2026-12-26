@@ -132,7 +132,8 @@ The work is split in two:
 - tlog: modes and arming come from the vehicle, not from the ground station.
 - The positions from before the GPS fix, next to latitude 0, longitude 0, are left out. A log
   that began with them had its times in UTC and a track that started in the sea off Africa.
-- tlog: a trimmed log keeps the timestamp of each packet.
+- tlog: a trimmed log keeps the timestamp of each packet, and is the whole log when no view
+  has been open. It was not downloaded then.
 - tlog: big logs open much sooner, above all in Firefox. One of 267 MB, with a log
   downloaded over telemetry inside, took 104 seconds and takes 1. The progress moves
   from the start.
