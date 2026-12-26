@@ -1,42 +1,43 @@
-import { mavlink20 as mavlink } from "@/shared/lib/mavlink.js";
 import { ParamSeeker } from "@/shared/lib/paramseeker.js";
 
 // Vehicle types: their heartbeats carry the flight mode and the armed state. A GCS, gimbal,
 // camera or companion computer sends heartbeats of its own, which must not count.
-const VEHICLE_TYPES = new Set([
-    mavlink.MAV_TYPE_FIXED_WING,
-    mavlink.MAV_TYPE_QUADROTOR,
-    mavlink.MAV_TYPE_COAXIAL,
-    mavlink.MAV_TYPE_HELICOPTER,
-    mavlink.MAV_TYPE_ANTENNA_TRACKER,
-    mavlink.MAV_TYPE_AIRSHIP,
-    mavlink.MAV_TYPE_FREE_BALLOON,
-    mavlink.MAV_TYPE_ROCKET,
-    mavlink.MAV_TYPE_GROUND_ROVER,
-    mavlink.MAV_TYPE_SURFACE_BOAT,
-    mavlink.MAV_TYPE_SUBMARINE,
-    mavlink.MAV_TYPE_HEXAROTOR,
-    mavlink.MAV_TYPE_OCTOROTOR,
-    mavlink.MAV_TYPE_TRICOPTER,
-    mavlink.MAV_TYPE_FLAPPING_WING,
-    mavlink.MAV_TYPE_KITE,
-    mavlink.MAV_TYPE_VTOL_DUOROTOR,
-    mavlink.MAV_TYPE_VTOL_QUADROTOR,
-    mavlink.MAV_TYPE_VTOL_TILTROTOR,
-    mavlink.MAV_TYPE_VTOL_RESERVED2,
-    mavlink.MAV_TYPE_VTOL_RESERVED3,
-    mavlink.MAV_TYPE_VTOL_RESERVED4,
-    mavlink.MAV_TYPE_VTOL_RESERVED5,
-    mavlink.MAV_TYPE_PARAFOIL,
-    mavlink.MAV_TYPE_DODECAROTOR,
-    mavlink.MAV_TYPE_DECAROTOR,
-]);
+// Their numbers are here because the MAVLink binding is 1 MB that only the worker needs.
+export const VEHICLE_TYPES = {
+    FIXED_WING: 1,
+    QUADROTOR: 2,
+    COAXIAL: 3,
+    HELICOPTER: 4,
+    ANTENNA_TRACKER: 5,
+    AIRSHIP: 7,
+    FREE_BALLOON: 8,
+    ROCKET: 9,
+    GROUND_ROVER: 10,
+    SURFACE_BOAT: 11,
+    SUBMARINE: 12,
+    HEXAROTOR: 13,
+    OCTOROTOR: 14,
+    TRICOPTER: 15,
+    FLAPPING_WING: 16,
+    KITE: 17,
+    VTOL_DUOROTOR: 19,
+    VTOL_QUADROTOR: 20,
+    VTOL_TILTROTOR: 21,
+    VTOL_RESERVED2: 22,
+    VTOL_RESERVED3: 23,
+    VTOL_RESERVED4: 24,
+    VTOL_RESERVED5: 25,
+    PARAFOIL: 28,
+    DODECAROTOR: 29,
+    DECAROTOR: 35,
+};
+const vehicleTypes = new Set(Object.values(VEHICLE_TYPES));
 
 // Indexes of the vehicle's heartbeats; without any, the first heartbeat (as before)
 function vehicleHeartbeats(msgs) {
     const indexes = [];
     for (let i = 0; i < msgs.time_boot_ms.length; i++) {
-        if (VEHICLE_TYPES.has(msgs.type[i])) {
+        if (vehicleTypes.has(msgs.type[i])) {
             indexes.push(i);
         }
     }

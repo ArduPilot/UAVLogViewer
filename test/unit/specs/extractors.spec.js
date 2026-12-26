@@ -1,6 +1,10 @@
 import { DataflashDataExtractor } from "@/features/loader/extractors/dataflashDataExtractor";
 import { DjiDataExtractor } from "@/features/loader/extractors/djiDataExtractor";
-import { MavlinkDataExtractor } from "@/features/loader/extractors/mavlinkDataExtractor";
+import {
+    MavlinkDataExtractor,
+    VEHICLE_TYPES,
+} from "@/features/loader/extractors/mavlinkDataExtractor";
+import { mavlink20 as mavlink } from "@/shared/lib/mavlink.js";
 
 const api = (extractor) =>
     Object.getOwnPropertyNames(extractor)
@@ -20,4 +24,10 @@ test("the DataFlash vehicle comes from the firmware's name", () => {
 test("the three extractors have the same methods", () => {
     expect(api(MavlinkDataExtractor)).toEqual(api(DataflashDataExtractor));
     expect(api(DjiDataExtractor)).toEqual(api(DataflashDataExtractor));
+});
+
+test("the vehicle types have MAVLink's numbers", () => {
+    for (const [name, number] of Object.entries(VEHICLE_TYPES)) {
+        expect(mavlink[`MAV_TYPE_${name}`], name).toBe(number);
+    }
 });

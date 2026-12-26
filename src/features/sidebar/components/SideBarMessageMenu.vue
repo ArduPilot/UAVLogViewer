@@ -23,7 +23,7 @@
             >
                 <tree-row
                     :label="messageTypes[key].isArray ? `${key} [...]` : key"
-                    :description="typeDoc(key)"
+                    :description="typeDoc(state.vehicle, key)"
                     :toggles="`type:${key}`"
                 />
                 <Collapse :name="`type:${key}`" :forced="searching">
@@ -36,7 +36,9 @@
                             v-show="isFound(key, item.name)"
                             :label="item.name"
                             :unit="item.units === '?' ? '' : item.units"
-                            :description="fieldDoc(key, item.name)"
+                            :description="
+                                fieldDoc(state.vehicle, key, item.name)
+                            "
                             :level="1"
                             :pressed="isPlotted(key, item.name)"
                             :color="plotOf(key, item.name)?.color"
@@ -79,20 +81,12 @@ import Collapse from "@/shared/ui/Collapse.vue";
 import PanelSection from "@/shared/ui/PanelSection.vue";
 import Modal from "@/shared/ui/Modal.vue";
 import { isPresetFound, matches } from "@/features/sidebar/lib/search.js";
-import { XMLParser } from "fast-xml-parser";
 import {
     findMessages,
     hasField,
 } from "@/features/plot/lib/expressionEvaluator.js";
 import { loadPresetGraphs } from "@/features/plot/lib/presetGraphs.js";
-import planeDocs from "@/assets/logmetadata/plane.xml?raw";
-import copterDocs from "@/assets/logmetadata/copter.xml?raw";
-import trackerDocs from "@/assets/logmetadata/tracker.xml?raw";
-import roverDocs from "@/assets/logmetadata/rover.xml?raw";
-import subDocs from "@/assets/logmetadata/sub.xml?raw";
-
-// attributes (graph and field names) come back as "@_name"
-const xmlParser = new XMLParser({ ignoreAttributes: false });
+import { fieldDoc, typeDoc } from "@/features/sidebar/lib/messageDocs.js";
 
 // presets keyed "Folder/Sub/Name" as nested objects, for the tree menu
 function presetTree(presets) {
@@ -153,7 +147,6 @@ export default {
             // Preset fields are positional arrays (https://github.com/igoutta/UAVLogViewer/issues/4)
             messagePresets: {},
             userPresets: {},
-            messageDocs: {},
             // the dialog, and the preset it asks about, which stays while it fades
             deleting: false,
             presetToDelete: "",
@@ -209,7 +202,6 @@ export default {
         this.$eventHub.$on("messageTypes", this.handleMessageTypes);
         this.$eventHub.$on("presetsChanged", this.loadLocalPresets);
         this.messagePresets = loadPresetGraphs().presets;
-        this.messageDocs = this.loadXmlDocs();
         this.loadLocalPresets();
     },
     beforeUnmount() {
@@ -217,6 +209,8 @@ export default {
         this.$eventHub.$off("presetsChanged", this.loadLocalPresets);
     },
     methods: {
+        typeDoc,
+        fieldDoc,
         // adds the fields (each with a color index) to dict[key] up to the first one
         // the log doesn't have; false if there was such a field
         addPresetFields(dict, key, fields) {
@@ -258,31 +252,6 @@ export default {
                 }
             }
         },
-        loadXmlDocs() {
-            const logDocs = {};
-            const files = [
-                planeDocs,
-                copterDocs,
-                trackerDocs,
-                roverDocs,
-                subDocs,
-            ];
-            for (const contents of files) {
-                const result = xmlParser.parse(contents);
-                const igraphs = result.loggermessagefile;
-                for (const graph of igraphs.logformat) {
-                    logDocs[graph["@_name"]] = { doc: graph.description };
-                    if (!Array.isArray(graph.fields.field)) {
-                        continue;
-                    }
-                    for (const field of graph.fields.field) {
-                        logDocs[graph["@_name"]][field["@_name"]] =
-                            field.description;
-                    }
-                }
-            }
-            return logDocs;
-        },
         handleMessageTypes(messageTypes) {
             if (this.$route.query.plots) {
                 this.state.plotOn = true;
@@ -317,15 +286,6 @@ export default {
             }
             this.messageTypes = newMessages;
             this.state.messageTypes = newMessages;
-        },
-        typeDoc(type) {
-            return this.messageDocs[type.split("[")[0]]?.doc ?? "";
-        },
-        fieldDoc(msgtype, field) {
-            // Message types can carry an instance suffix (e.g. GPYW[1]) which the
-            // metadata is not keyed by, so strip it before looking the docs up.
-            const docs = this.messageDocs[msgtype.split("[")[0]];
-            return docs ? docs[field.split("[")[0]] || "" : "";
         },
         plotOf(message, field) {
             const fullname = message + "." + field;

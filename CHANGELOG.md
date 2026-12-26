@@ -82,6 +82,11 @@ The work is split in two:
 
 ### Logs
 
+- The page appears sooner: it no longer stops for almost half a second at the start
+  to read the descriptions of the log messages. They are merged when the app is
+  built (0.13 MB instead of 2.4).
+- The descriptions of messages and fields are those of the log's vehicle. Plane's
+  `CTUN` and `NTUN` and Copter's `GUIP` had another vehicle's, or none.
 - The first screen downloads less than half: 0.9 MB instead of 2.5, compressed.
   The plots' code (Plotly) downloads right after it, so a log can still be plotted
   if the connection is lost, and the 3D view's (Cesium) when a log starts to load.

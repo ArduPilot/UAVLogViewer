@@ -5,6 +5,7 @@ import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import eslint from "vite-plugin-eslint2";
 import { viteStaticCopy } from "vite-plugin-static-copy";
+import messageDocs from "./src/assets/logmetadata/messageDocsPlugin.js";
 
 // The commit the app is built from, shown in the sidebar. Read from .git instead of running git;
 // in a worktree .git is a file naming its git directory. "unknown" without a repository.
@@ -48,6 +49,7 @@ export default defineConfig(({ command, mode }) => ({
     base: "./",
     plugins: [
         vue(),
+        messageDocs(),
         viteStaticCopy({
             targets: CESIUM_FOLDERS.map((dir) => ({
                 src: `node_modules/cesium/Build/Cesium/${dir}`,
