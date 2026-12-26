@@ -69,7 +69,7 @@ export default {
 }
 
 .tree-row:hover {
-    background: #252b33;
+    background: rgb(255 255 255 / 6%);
 }
 
 .marked {

@@ -29,7 +29,7 @@ No pills. The only exceptions are the two instruments, below.
 
 ## Surfaces
 
-Sidebar (dark surface #1a1e24):
+Sidebar (surface #22272f; its header, section bars and footer #1a1e24):
 
 | Element                                        | Background | Text    |
 | ---------------------------------------------- | ---------- | ------- |
@@ -81,11 +81,12 @@ The amber `#d47f00` (plane icon in Sidebar.vue) is the single accent for focus, 
 
 ## Hover
 
-|                 | Background change                                 | Timing     |
-| --------------- | ------------------------------------------------- | ---------- |
-| Buttons         | #1a1e24 to color-mix(in srgb, #1a1e24 92%, white) | 0.15s ease |
-| Widget handles  | #263547 to #3a4f6b                                | 0.15s ease |
-| Selects, inputs | border-color to #a0a8b8                           | 0.15s ease |
+|                 | Background change                                     | Timing     |
+| --------------- | ----------------------------------------------------- | ---------- |
+| Buttons         | #1a1e24 to color-mix(in srgb, #1a1e24 92%, white)     | 0.15s ease |
+| Widget handles  | #263547 to #3a4f6b                                    | 0.15s ease |
+| Selects, inputs | border-color to #a0a8b8                               | 0.15s ease |
+| Rows, trashes   | none to rgb(255 255 255 / 6%), rgb(255 255 255 / 12%) | 0.15s ease |
 
 Use the existing `#3a4f6b` from widget.css. Do not invent a second lighter navy.
 
@@ -147,7 +148,7 @@ sections and the footer are `#1a1e24`, with a `1px solid rgb(91 100 117 / 40%)` 
 - Section (`PanelSection.vue`): 34px, 13px at weight 700, the caret at the left and, at
   the right, how many things it has. Only Plots, Tools (its open windows) and Files count.
 - Row (`TreeRow.vue`): 28px, 13px, the caret or an icon at the left, 14px of indentation
-  per level, `#252b33` when hovered. Units, descriptions and sizes are 11px, `#a0a8b8`,
+  per level, white at 6% over it when hovered. Units, descriptions and sizes are 11px, `#a0a8b8`,
   and what does not fit ends in an ellipsis. Its other buttons, as the trash, are beside it.
 
 Both are real buttons, so the keyboard reaches them.

@@ -305,7 +305,7 @@ export default {
     display: flex;
     flex-direction: column;
     padding: 0;
-    background: linear-gradient(0deg, rgb(20 25 36) 51%, rgb(37 47 71) 100%);
+    background: #22272f;
     position: fixed;
     top: 0;
     height: 100%;
@@ -499,7 +499,7 @@ export default {
 </style>
 
 <style>
-/* SCROLLBAR -- white thumb to stand out against the dark sidebar gradient.
+/* SCROLLBAR -- white thumb to stand out against the dark sidebar.
    The tool windows have their own dark one (widget.css), so these rules are
    scoped to .nav-side-menu. */
 
@@ -519,8 +519,6 @@ export default {
 .nav-side-menu ::-webkit-scrollbar-thumb {
     border-radius: 5px; /* matches prior radius */
     box-shadow: inset 0 0 6px rgb(0 0 0 / 10%); /* preserves prior subtle inset */
-    background: rgb(
-        255 255 255 / 60%
-    ); /* white thumb, replacing the blue gradient */
+    background: rgb(255 255 255 / 60%); /* white thumb */
 }
 </style>

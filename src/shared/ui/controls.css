@@ -38,11 +38,11 @@ label:has(input[type="color"]:focus-visible) {
 }
 
 .remove-button:hover {
-    background: color-mix(in srgb, #1a1e24 92%, white);
+    background: rgb(255 255 255 / 12%);
 }
 
 .remove-button:active {
-    background: #252b33;
+    background: rgb(255 255 255 / 18%);
 }
 
 .remove-button > i.fa-solid {

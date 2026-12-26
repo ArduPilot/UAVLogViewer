@@ -104,6 +104,7 @@ The work is split in two:
 - The RC inputs open without the 3D view.
 - The search is above the lists. While you type, the plots fold; clear it and everything
   is as it was.
+- The sidebar is graphite, with darker bars, instead of a blue gradient.
 - The app has a logo, a jet taking off, also in the browser's tab.
 - A file that is not a log says so; it opened as an empty one, or never finished.
 - The sidebar has five sections that open and close: Plots, Presets, Fields, Tools and

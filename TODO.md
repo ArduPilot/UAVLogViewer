@@ -18,8 +18,8 @@ The flow is agreed. Each step is shown before its commit.
       and files too.
 - [ ] 3. One animation, 0.2 s as in `docs/ui-standard.md`: the panels take
       0.35 s (Bootstrap's) and the color picker has none.
-- [ ] 4. Colors of the new buttons for the whole sidebar, as the header and the
-      footer have now, and for the dialogs, still white with a blue button.
+- [ ] 4. Colors of the new buttons for the dialogs, still white with a blue
+      button.
 
 ## Phase 5 — optimize
 
