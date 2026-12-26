@@ -1333,8 +1333,8 @@ export default {
             }
             this.comparisonModels = [];
         },
-        // One comparison source; dataExtractor and colors are read once per redraw
-        async plotComparisonTrajectory(source, idx, { dataExtractor, colors }) {
+        // the points of a source to compare with, or null without a track to draw
+        async comparisonPoints(source) {
             try {
                 await this.waitForMessages([source]);
             } catch (e) {
@@ -1343,23 +1343,18 @@ export default {
                     source,
                     e,
                 );
-                return;
+                return null;
             }
-            const trajectories = dataExtractor.extractTrajectory(
+            const points = this.getDataExtractor().extractTrajectory(
                 this.state.messages,
                 source,
-            );
-            if (!trajectories[source]) {
-                return;
-            }
-            const points = trajectories[source].trajectory;
+            )[source]?.trajectory;
+            return points?.length > 1 ? points : null;
+        },
+        addComparisonTrajectory(points, color) {
             const positions = points.map((point) =>
                 this.trackPointToCartesian(point),
             );
-            if (positions.length < 2) {
-                return;
-            }
-            const color = Color.fromCssColorString(colors[idx % colors.length]);
             const primitive = linesPrimitive([{ positions, color }]);
             this.viewer.scene.primitives.add(primitive);
             this.comparisonPrimitives.push(primitive);
@@ -1401,6 +1396,8 @@ export default {
             if (!this.viewer) {
                 return;
             }
+            const drawing = Symbol("the last redraw asked for");
+            this.comparisonDrawing = drawing;
             // Remove the previously drawn comparison overlays and their vehicles.
             this.removeComparisonTrajectories();
             const sources = this.state.comparisonTrajectories || [];
@@ -1408,20 +1405,23 @@ export default {
                 this.viewer.scene.requestRender();
                 return;
             }
-            const context = {
-                dataExtractor: this.getDataExtractor(),
-                colors: this.state.comparisonTrajectoryColors,
-            };
-            for (let idx = 0; idx < sources.length; idx++) {
-                if (sources[idx]) {
-                    await this.plotComparisonTrajectory(
-                        sources[idx],
-                        idx,
-                        context,
-                    );
+            const colors = this.state.comparisonTrajectoryColors;
+            // each one when it loads: one that does not come does not hold the others
+            const draw = async (source, i) => {
+                const points = source && (await this.comparisonPoints(source));
+                // closed, or asked for again, while it loaded
+                if (this.tornDown || this.comparisonDrawing !== drawing) {
+                    return;
                 }
-            }
-            this.viewer.scene.requestRender();
+                if (points) {
+                    this.addComparisonTrajectory(
+                        points,
+                        Color.fromCssColorString(colors[i % colors.length]),
+                    );
+                    this.viewer.scene.requestRender();
+                }
+            };
+            await Promise.all(sources.map(draw));
         },
         loadAttitude(source) {
             this.waitForMessages([source]).then(() => {

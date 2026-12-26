@@ -94,6 +94,8 @@ The work is split in two:
 - The dates of the clock and the timeline are the local ones at the flight, as in the
   plots. The clock had the UTC date next to the local time, and the timeline was in UTC.
 - Zooming the timeline draws the track once, when it stops, instead of at every step.
+- Compared tracks load at the same time and are drawn once. One that did not load held the
+  others for 9 seconds, and choosing two in a row could draw them twice.
 - Logs longer than a day keep their times in the 3D view.
 - Without detailed terrain (offline, for example), the view opens on the flight, and Home
   goes back to it: both showed empty ground.
