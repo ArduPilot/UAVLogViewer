@@ -68,6 +68,8 @@ The work is split in two:
 - The legend says what its selector is for: "Color by". The track can be colored
   by the rangefinder in the logs with `RFND[0]` too, and goes back to the flight
   modes when the expression that colors it is replaced in the plot.
+- A waypoint without a position no longer shifts the numbers and heights of the
+  ones after it.
 
 ### Logs
 
@@ -151,8 +153,9 @@ The work is split in two:
   and Stylelint 17 to 18.
 - `src/` is organized by feature: `app`, `features`, `shared` and `assets`.
   Imports from another folder use `@/`.
-- The 3D view's toolbar, map list, bathymetry and track lines are in their own
-  files, out of `CesiumViewer.vue` (2967 to 2061 lines).
+- The 3D view's toolbar, map list, bathymetry, track lines, mission, fences and
+  vehicle motion are in their own files, out of `CesiumViewer.vue` (2967 to 1690
+  lines).
 - Over 30 unused packages removed. Only `serve` is needed at runtime.
 - bootstrap-vue, vue-flight-indicators, file-saver, d3 and int64-buffer replaced
   by small modules of our own or by code the app already had.

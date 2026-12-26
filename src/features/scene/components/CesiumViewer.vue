@@ -67,16 +67,10 @@ import {
     ClockRange,
     Cartesian3,
     Cartesian2,
-    SampledProperty,
     BoundingSphere,
-    SampledPositionProperty,
-    Transforms,
     TimeInterval,
     TimeIntervalCollection,
-    HeadingPitchRoll,
-    Ellipsoid,
     EllipsoidGeodesic,
-    Quaternion,
     defined,
     ColorBlendMode,
     NearFarScalar,
@@ -104,6 +98,10 @@ import planeModel from "@/assets/models/plane.glb";
 import ColorCoderMode from "@/features/scene/lib/colorCoderMode.js";
 import ColorCoderRange from "@/features/scene/lib/colorCoderRange.js";
 import ColorCoderPlot from "@/features/scene/lib/colorCoderPlot.js";
+import {
+    sampledOrientation,
+    sampledPosition,
+} from "@/features/scene/lib/vehicleMotion.js";
 import { VehicleVisibility } from "@/features/scene/lib/vehicleVisibility.js";
 import { logStartTime, zoneOfFlight } from "@/shared/lib/flightTime.js";
 
@@ -1183,45 +1181,13 @@ export default {
             viewer.clock.multiplier = 1;
             // Set timeline to simulation bounds
             viewer.timeline.zoomTo(this.start, this.stop);
-            let position;
-            this.positions = [];
-            this.sampledPos = new SampledPositionProperty();
-
             // clean entities
             if (this.clickableTrajectory !== null) {
                 this.clickableTrajectory.removeAll();
             }
-            // Create sampled position
-            const isBoat = this.state.vehicle === "boat";
-            for (const posIndex in this.points) {
-                const pos = this.points[posIndex];
-                if (isBoat) {
-                    position = Cartesian3.fromDegrees(pos[0], pos[1], 0);
-                } else {
-                    position = Cartesian3.fromDegrees(
-                        pos[0],
-                        pos[1],
-                        pos[2] + this.heightOffset,
-                    );
-                }
-                this.positions.push(position);
-                const time = JulianDate.addSeconds(
-                    this.start,
-                    (pos[3] - this.startTimeMs) / 1000,
-                    new JulianDate(),
-                );
-
-                this.sampledPos.addSample(time, position);
-                // this.clickableTrajectory.add({
-                //     position: position,
-                //     pixelSize: 10,
-                //     show: false,
-                //     color: this.getModeColor(pos[3]),
-                //     id: {time: pos[3]}
-                // })
-                if (this.model !== null) {
-                    this.model.position = this.sampledPos;
-                }
+            this.sampledPos = this.vehiclePosition();
+            if (this.model !== null) {
+                this.model.position = this.sampledPos;
             }
         },
         waitForBathymetryMessages(timeoutMs = 9000) {
@@ -1259,136 +1225,28 @@ export default {
             this.viewer.entities.add(entity);
             this.viewer.scene.requestRender();
         },
-        // =========================================================================
-        // 1. SAMPLED POSITION PROPERTY
-        // =========================================================================
-        buildSampledPositionProperty() {
-            const sampled = new SampledPositionProperty();
-            const isBoat = this.state.vehicle === "boat";
-            for (const pos of this.points) {
-                const position = isBoat
-                    ? Cartesian3.fromDegrees(pos[0], pos[1], 0)
-                    : Cartesian3.fromDegrees(
-                          pos[0],
-                          pos[1],
-                          pos[2] + this.heightOffset,
-                      );
-                const time = JulianDate.addSeconds(
-                    this.start,
-                    (pos[3] - this.startTimeMs) / 1000,
-                    new JulianDate(),
-                );
-                sampled.addSample(time, position);
-            }
-            return sampled;
-        },
-        // =========================================================================
-        // 2. ORIENTATION FROM QUATERNIONS (timeAttitudeQ)
-        // =========================================================================
-        quaternionToHeadingPitchRoll(q1, q2, q3, q4) {
-            const roll = Math.atan2(
-                2 * (q1 * q2 + q3 * q4),
-                1 - 2 * (q2 * q2 + q3 * q3),
+        pointToCartesian(point) {
+            return Cartesian3.fromDegrees(
+                point[0],
+                point[1],
+                this.state.vehicle === "boat"
+                    ? 0
+                    : point[2] + this.heightOffset,
             );
-            let pitch = Math.asin(2 * (q1 * q3 - q4 * q2));
-            if (Number.isNaN(pitch)) pitch = 0;
-            const yaw = Math.atan2(
-                2 * (q1 * q4 + q2 * q3),
-                1 - 2 * (q3 * q3 + q4 * q4),
-            );
-            // Signs and roll offset are ad hoc for the models' axes (https://github.com/igoutta/UAVLogViewer/issues/3)
-            return new HeadingPitchRoll(-yaw, -pitch, roll - Math.PI);
         },
-        addQuaternionSample(sampled, timeMs, positionAtTime) {
-            const att = this.state.timeAttitudeQ[timeMs];
-            if (!att) return;
-            const [q1, q2, q3, q4] = att;
-            const hpRoll = this.quaternionToHeadingPitchRoll(q1, q2, q3, q4);
-            const quat = Transforms.headingPitchRollQuaternion(
-                positionAtTime,
-                hpRoll,
-                Ellipsoid.WGS84,
-                Transforms.localFrameToFixedFrameGenerator("north", "east"),
-            );
-            const time = JulianDate.addSeconds(
-                this.start,
-                (timeMs - this.startTimeMs) / 1000,
-                new JulianDate(),
-            );
-            sampled.addSample(time, quat);
+        // the same for the drawn track: a boat's is a little above the sea, to be seen
+        trackPointToCartesian(point) {
+            return this.state.vehicle === "boat"
+                ? Cartesian3.fromDegrees(point[0], point[1], 0.1)
+                : this.pointToCartesian(point);
         },
-        // =========================================================================
-        // 3. ORIENTATION FROM EULER ANGLES (timeAttitude)
-        // =========================================================================
-        eulerToHeadingPitchRoll(roll, pitch, yaw) {
-            // The angles are in radians (roll, pitch, yaw)
-            return new HeadingPitchRoll(yaw, pitch, roll);
-        },
-        addEulerSample(sampled, timeMs, positionAtTime) {
-            const att = this.state.timeAttitude[timeMs];
-            if (!att) return;
-            const [roll, pitch, yaw] = att;
-            const hpRoll = this.eulerToHeadingPitchRoll(roll, pitch, yaw);
-            const quat = Transforms.headingPitchRollQuaternion(
-                positionAtTime,
-                hpRoll,
-                Ellipsoid.WGS84,
-                Transforms.localFrameToFixedFrameGenerator("north", "west"),
+        vehiclePosition() {
+            return sampledPosition(
+                this.points,
+                this.pointToCartesian,
+                this.msToCesiumTime,
             );
-            const time = JulianDate.addSeconds(
-                this.start,
-                (timeMs - this.startTimeMs) / 1000,
-                new JulianDate(),
-            );
-            sampled.addSample(time, quat);
         },
-        // =========================================================================
-        // 4. SAMPLED ORIENTATION PROPERTY (picks the attitude source)
-        // =========================================================================
-        buildSampledOrientationProperty() {
-            const sampled = new SampledProperty(Quaternion);
-            const hasQuat = Object.keys(this.state.timeAttitudeQ).length > 0;
-            const dataSource = hasQuat
-                ? this.state.timeAttitudeQ
-                : this.state.timeAttitude;
-            if (Object.keys(dataSource).length === 0) return sampled;
-
-            // Each sample needs a reference position; outside the GPS time range the
-            // nearest end of the trajectory is used
-            const firstPoint = this.points[0];
-            const lastPoint = this.points.at(-1);
-            const toCartesian = (p) =>
-                Cartesian3.fromDegrees(
-                    p[0],
-                    p[1],
-                    this.state.vehicle === "boat"
-                        ? 0
-                        : p[2] + this.heightOffset,
-                );
-            const firstPosition = toCartesian(firstPoint);
-            const lastPosition = toCartesian(lastPoint);
-            for (const timeMs in dataSource) {
-                const time = JulianDate.addSeconds(
-                    this.start,
-                    (timeMs - this.startTimeMs) / 1000,
-                    new JulianDate(),
-                );
-                const positionAtTime =
-                    this.sampledPos.getValue(time) ||
-                    (Number(timeMs) < firstPoint[3]
-                        ? firstPosition
-                        : lastPosition);
-                if (hasQuat) {
-                    this.addQuaternionSample(sampled, timeMs, positionAtTime);
-                } else {
-                    this.addEulerSample(sampled, timeMs, positionAtTime);
-                }
-            }
-            return sampled;
-        },
-        // =========================================================================
-        // 5. MODEL ENTITY
-        // =========================================================================
         createModelEntity(positionProp, orientationProp) {
             return this.viewer.entities.add({
                 availability: new TimeIntervalCollection([
@@ -1410,20 +1268,23 @@ export default {
                 viewFrom: new Cartesian3(5, 0, 3),
             });
         },
-        // =========================================================================
-        // 6. addModel
-        // =========================================================================
         async addModel() {
             if (this.model) {
                 this.viewer.entities.remove(this.model);
             }
-            this.sampledPos = this.buildSampledPositionProperty();
-            const sampledOrientation = this.buildSampledOrientationProperty();
+            this.sampledPos = this.vehiclePosition();
             // Reused by the comparison-trajectory vehicles (position differs, orientation shared).
-            this.sampledOrientation = sampledOrientation;
+            this.sampledOrientation = sampledOrientation({
+                quaternions: this.state.timeAttitudeQ,
+                eulers: this.state.timeAttitude,
+                points: this.points,
+                position: this.sampledPos,
+                toPosition: this.pointToCartesian,
+                toTime: this.msToCesiumTime,
+            });
             this.model = this.createModelEntity(
                 this.sampledPos,
-                sampledOrientation,
+                this.sampledOrientation,
             );
             this.changeCamera();
 
@@ -1438,16 +1299,11 @@ export default {
             }
         },
         getPointsInTimeRange(startTimeMs, endTimeMs) {
-            const isBoat = this.state.vehicle === "boat";
             const pointsInRange = [];
             for (const pos of this.points) {
                 if (pos[3] >= startTimeMs && pos[3] <= endTimeMs) {
                     pointsInRange.push({
-                        position: Cartesian3.fromDegrees(
-                            pos[0],
-                            pos[1],
-                            isBoat ? 0.1 : pos[2] + this.heightOffset,
-                        ),
+                        position: this.trackPointToCartesian(pos),
                         time: pos[3],
                         color: this.getModeColor(pos[3]),
                     });
@@ -1622,37 +1478,8 @@ export default {
             }
             this.comparisonModels = [];
         },
-        // Track positions, and the same positions over time for the comparison vehicle
-        comparisonPositions(points, isBoat) {
-            const positions = [];
-            const sampledPos = new SampledPositionProperty();
-            for (const pos of points) {
-                const cartesian = Cartesian3.fromDegrees(
-                    pos[0],
-                    pos[1],
-                    isBoat ? 0.1 : pos[2] + this.heightOffset,
-                );
-                positions.push(cartesian);
-                if (
-                    this.start !== undefined &&
-                    this.startTimeMs !== undefined
-                ) {
-                    const time = JulianDate.addSeconds(
-                        this.start,
-                        (pos[3] - this.startTimeMs) / 1000,
-                        new JulianDate(),
-                    );
-                    sampledPos.addSample(time, cartesian);
-                }
-            }
-            return { positions, sampledPos };
-        },
-        // One comparison source; dataExtractor, isBoat and colors are read once per redraw
-        async plotComparisonTrajectory(
-            source,
-            idx,
-            { dataExtractor, isBoat, colors },
-        ) {
+        // One comparison source; dataExtractor and colors are read once per redraw
+        async plotComparisonTrajectory(source, idx, { dataExtractor, colors }) {
             try {
                 await this.waitForMessages([source]);
             } catch (e) {
@@ -1670,9 +1497,9 @@ export default {
             if (!trajectories[source]) {
                 return;
             }
-            const { positions, sampledPos } = this.comparisonPositions(
-                trajectories[source].trajectory,
-                isBoat,
+            const points = trajectories[source].trajectory;
+            const positions = points.map((point) =>
+                this.trackPointToCartesian(point),
             );
             if (positions.length < 2) {
                 return;
@@ -1693,7 +1520,11 @@ export default {
                             stop: this.stop,
                         }),
                     ]),
-                    position: sampledPos,
+                    position: sampledPosition(
+                        points,
+                        this.trackPointToCartesian,
+                        this.msToCesiumTime,
+                    ),
                     orientation: this.sampledOrientation,
                     model: {
                         uri: this.getVehicleModel(),
@@ -1723,7 +1554,6 @@ export default {
             }
             const context = {
                 dataExtractor: this.getDataExtractor(),
-                isBoat: this.state.vehicle === "boat",
                 colors: this.state.comparisonTrajectoryColors,
             };
             for (let idx = 0; idx < sources.length; idx++) {
