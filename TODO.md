@@ -12,11 +12,6 @@ done; next come the optimization and the 2.0.0 release.
       table that all its models need (`BrdfLutGenerator`), without an option
       to leave it out. The browser keeps it for the next times. Look again
       when Cesium is updated.
-- [ ] Performance tests: a repeatable benchmark (parse time, 3D ready,
-      heap after GC, frame time, plot redraw) from `perf-pre.js` /
-      `perf-eval.js`, run offline with the local terrain, before and
-      after each change. Known cost: the date axis adds about 1 µs per
-      plotted point per redraw.
 
 ## Housekeeping
 

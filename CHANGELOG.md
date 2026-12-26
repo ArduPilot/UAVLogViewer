@@ -280,6 +280,8 @@ The work is split in two:
 - Jest to Vitest 5. New tests cover the presets, the expression functions
   (against pymavlink's results), the extractors, the time axis, the CSV, the
   terrain and the leap seconds.
+- `npm run bench` measures how fast a build loads a log, draws the 3D view and plots,
+  and compares it with another one.
 - Plotly 2 to 4.4, Cesium 1.115 to 1.148, Bootstrap 4 to 5.3, Font Awesome 5 to 7
   and Stylelint 17 to 18.
 - `src/` is organized by feature: `app`, `features`, `shared` and `assets`.

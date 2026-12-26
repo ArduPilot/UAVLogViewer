@@ -666,6 +666,7 @@ export default {
                     );
                 } finally {
                     this.state.mapLoading = false;
+                    performance.mark("3d-ready"); // for test/bench
                 }
                 if (this.tornDown) {
                     return;

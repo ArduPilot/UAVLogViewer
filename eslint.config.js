@@ -79,7 +79,13 @@ export default [
         languageOptions: { globals: globals.worker },
     },
     {
-        files: ["scripts/**/*.js", "*.js", "*.cjs", "test/e2e/*.js"],
+        files: [
+            "scripts/**/*.js",
+            "*.js",
+            "*.cjs",
+            "test/e2e/*.js",
+            "test/bench/*.js",
+        ],
         languageOptions: { globals: globals.node },
     },
     {

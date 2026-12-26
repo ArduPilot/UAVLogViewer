@@ -304,6 +304,7 @@ export default {
 
             this.state.processPercentage = 100;
             this.state.processDone = true;
+            performance.mark("log-loaded"); // for test/bench
 
             // Starting Cesium blocks the page: let it paint the plot tab first
             setTimeout(this.showMapIfAvailable, 50);

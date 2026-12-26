@@ -46,6 +46,7 @@ Daily commands:
 | `npm start`     | Serve the built `dist/` on port 8080                                          |
 | `npm run unit`  | Vitest unit tests                                                             |
 | `npm run e2e`   | Nightwatch end-to-end (headless Chrome; add `-- --env edgeHeadless` for Edge) |
+| `npm run bench` | Performance of the build: loading, 3D view, plots (see `test/bench/bench.js`) |
 | `npm test`      | Unit + e2e                                                                    |
 
 ## Container development

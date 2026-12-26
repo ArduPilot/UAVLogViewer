@@ -11,6 +11,7 @@
         "start:dev": "npm run dev",
         "unit": "vitest run --coverage",
         "e2e": "npm run build && node test/e2e/runner.js",
+        "bench": "node test/bench/bench.js",
         "test": "npm run unit && npm run e2e",
         "lint": "eslint .",
         "lint:fix": "eslint --fix .",
