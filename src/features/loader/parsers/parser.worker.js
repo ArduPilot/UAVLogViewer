@@ -2,7 +2,7 @@
 // Must stay the first import: registers this worker's message handler before the parsers' own
 import { onMessage } from "./workerMessages";
 import { MavlinkParser } from "./mavlinkParser";
-import DataflashParser from "./JsDataflashParser/parser";
+import { DataflashLogParser } from "./dataflashLogParser";
 import DjiParser from "./djiParser";
 import { DATAFLASH_TYPES } from "./dataflashTypes";
 
@@ -16,7 +16,7 @@ async function parse({ file, isTlog, isDji }) {
         parser = new DjiParser();
         await parser.processData(file);
     } else {
-        parser = new DataflashParser(true);
+        parser = new DataflashLogParser(true);
         parser.processData(file, DATAFLASH_TYPES);
     }
 }

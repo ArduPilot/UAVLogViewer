@@ -91,6 +91,8 @@ The work is split in two:
 - tlog: `SYSTEM_TIME` had every time twice.
 - The leap seconds come from IANA's list, included in the app, with a built-in
   table as a fallback.
+- DataFlash: the messages of EKF's replay (`RRNI`, `RISI`, `RBRI`...) can be plotted. They
+  have no time of their own: they take that of their frame, in `RFRH`.
 - Time zones: current data, from a maintained package.
 
 ### Tool windows and sidebar

@@ -720,6 +720,13 @@ export default {
                 console.log("ERROR: message " + missing + " not found");
                 return { error: missing + " is not loaded" };
             }
+            // e.g. FILE
+            const timeless = messages.find(
+                (message) => !this.state.messages[message].time_boot_ms,
+            );
+            if (timeless !== undefined) {
+                return { error: `${timeless} has no time to plot it` };
+            }
             let f;
             try {
                 f = compileExpression(expression1, messages);
