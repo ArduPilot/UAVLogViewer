@@ -221,6 +221,7 @@ export default {
                         channels.map((values) => values[i]),
                     ),
                 );
+                this.setTime(this.state.cursorTime ?? 0);
                 this.$eventHub.$on("cesium-time-changed", this.setTime);
                 this.$eventHub.$on("hoveredTime", this.setTime);
             } catch (e) {

@@ -164,7 +164,7 @@ export default {
             filter: "",
             state: store,
             icons: ICONS,
-            cursorTime: 0,
+            cursorTime: store.cursorTime ?? 0,
         };
     },
     computed: {

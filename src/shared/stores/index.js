@@ -37,7 +37,8 @@ export const store = reactive({
     showFences: true,
     showMap: false,
     showMagfit: false,
-    currentTime: false,
+    // where the flight is (3D view or plot cursor), in log ms; null until one of them says so
+    cursorTime: null,
     processDone: false,
     plotOn: false,
     // what went wrong with the file, if anything
@@ -150,6 +151,7 @@ export function resetLogState() {
         attitudeSources: {},
         attitudeSource: null,
         timeRange: null,
+        cursorTime: null,
         expressions: [],
         expressionErrors: [],
         plotCache: {},

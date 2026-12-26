@@ -126,6 +126,8 @@ The work is split in two:
 - The RC inputs appear sooner, also follow the plot's cursor with telemetry logs,
   and no longer ask forever for data the log does not have. The throttle is at the
   bottom at zero: it was in the center when `RC3_TRIM` is its minimum.
+- The attitude, RC inputs, EKF and message windows open at the current moment of the
+  flight. The first two stayed level and centered until the time moved.
 - At the start of the flight the 3D view announced a time one day later: the
   parameters showed their values at the end of the log until it moved.
 - The EKF window stops waiting when the log has no EKF status. It is now

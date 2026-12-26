@@ -178,6 +178,8 @@ export default {
     created() {
         this.$eventHub.$on("messagesDoneLoading", this.extractFlightData);
         this.$eventHub.$on("cesium-time-changed", this.seekParams);
+        this.$eventHub.$on("cesium-time-changed", this.rememberTime);
+        this.$eventHub.$on("hoveredTime", this.rememberTime);
         this.state.messages = keepRaw({});
         this.state.timeAttitude = [];
         this.state.timeAttitudeQ = [];
@@ -189,6 +191,8 @@ export default {
     beforeUnmount() {
         this.$eventHub.$off("messagesDoneLoading", this.extractFlightData);
         this.$eventHub.$off("cesium-time-changed", this.seekParams);
+        this.$eventHub.$off("cesium-time-changed", this.rememberTime);
+        this.$eventHub.$off("hoveredTime", this.rememberTime);
     },
     methods: {
         extractFlightData() {
@@ -267,6 +271,11 @@ export default {
         },
 
         // parameter values at the playback time
+        // for the windows that open later: the events only tell the changes
+        rememberTime(time) {
+            this.state.cursorTime = time;
+        },
+
         seekParams(time) {
             this.state.params?.seek(time);
         },

@@ -49,6 +49,10 @@ const LEVELS = [
     { name: "Debug", color: "debug" },
 ];
 
+// at the start of the flight there is no time to filter by (null): all the messages show
+const untilNow = (time) =>
+    time === store.currentTrajectory?.[0]?.[3] ? null : time;
+
 export default {
     name: "MessageViewer",
     props: widgetProps,
@@ -66,8 +70,7 @@ export default {
         return {
             filter: "",
             state: store,
-            // null until the time moves: then all the messages show
-            cursorTime: null,
+            cursorTime: untilNow(store.cursorTime),
         };
     },
     computed: {
@@ -110,7 +113,7 @@ export default {
             ].join(":");
         },
         setTime(time) {
-            this.cursorTime = time;
+            this.cursorTime = untilNow(time);
         },
     },
 };

@@ -83,7 +83,12 @@ export default {
                 y.push([-msg.Roll[i], msg.Pitch[i], msg.Yaw[i]]);
             }
         }
+        if (!y?.length) {
+            // a log without attitude
+            return;
+        }
         this.interpolated = new Interpolator(x, y);
+        this.setTime(this.state.cursorTime ?? 0);
         this.$eventHub.$on("cesium-time-changed", this.setTime);
         this.$eventHub.$on("hoveredTime", this.setTime);
     },
