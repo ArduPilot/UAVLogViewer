@@ -94,7 +94,6 @@ import {
     ShaderSource,
     ImageMaterialProperty,
     CallbackProperty,
-    knockout,
 } from "cesium";
 
 import { DateTime } from "luxon";
@@ -104,6 +103,7 @@ import { DataflashDataExtractor } from "@/features/loader/extractors/dataflashDa
 import { MavlinkDataExtractor } from "@/features/loader/extractors/mavlinkDataExtractor";
 import { DjiDataExtractor } from "@/features/loader/extractors/djiDataExtractor";
 import "cesium/Build/Cesium/Widgets/widgets.css";
+import "@/features/scene/lib/sceneControls.css";
 import CesiumSettingsPanel from "./CesiumSettingsPanel.vue";
 import homeIcon from "@/assets/images/home2.png";
 import maptilerIcon from "@/assets/images/maptiler.png";
@@ -128,11 +128,7 @@ import {
     expandPolygon,
     isPointInPolygon,
 } from "@/features/scene/lib/boundingPolygon.js";
-import {
-    CONTOUR_LINES_ICON,
-    FOLLOW_CAMERA_ICON,
-    FREE_CAMERA_ICON,
-} from "@/features/scene/lib/toolbarIcons.js";
+import { addToolbar, showFollowing } from "@/features/scene/lib/toolbar.js";
 import { loadTerrainProvider } from "@/features/scene/lib/terrainProvider.js";
 
 // Quantized-mesh terrain (terrainProvider.js) + non-ion imagery: no Cesium ion token required.
@@ -411,7 +407,7 @@ export default {
         },
         cameraType() {
             this.changeCamera();
-            this.updateFollowButton();
+            showFollowing(this.cameraType === "follow");
         },
         showTrajectory() {
             this.updateAndPlotTrajectory();
@@ -971,53 +967,9 @@ export default {
                 promise.then(update).catch(() => {});
             }
         },
-        // A button on Cesium's toolbar (top right), styled like Cesium's own; icon is its HTML
-        addToolbarButton({ id, title, icon, onClick, className = "" }) {
-            const toolbar = this.viewer.container.querySelector(
-                ".cesium-viewer-toolbar",
-            );
-            const wrapper = document.createElement("span");
-            wrapper.classList.add("cesium-navigationHelpButton-wrapper");
-            const button = document.createElement("button");
-            button.type = "button";
-            button.id = id;
-            button.className =
-                `cesium-button cesium-toolbar-button ${className}`.trim();
-            button.title = title;
-            button.innerHTML = icon;
-            button.addEventListener("click", onClick);
-            wrapper.append(button);
-            toolbar.append(wrapper);
-        },
         addToolbarButtons() {
-            const { navigationHelpButton, sceneModePicker } = this.viewer;
-            const help = navigationHelpButton.viewModel;
-            help.tooltip = "How to move the camera";
-            Object.assign(sceneModePicker.viewModel, {
-                tooltip3D: "3D globe",
-                tooltip2D: "2D map",
-                tooltipColumbusView: "Flat map in perspective",
-            });
-            const imagery = this.viewer.baseLayerPicker; // only online
-            // the help, the imagery and the settings open in the same place, one at a time
-            const closeSettings = (open) => {
-                this.settingsOpen = this.settingsOpen && !open;
-            };
-            knockout
-                .getObservable(help, "showInstructions")
-                .subscribe(closeSettings);
-            if (imagery) {
-                knockout
-                    .getObservable(imagery.viewModel, "dropDownVisible")
-                    .subscribe(closeSettings);
-            }
-            const fontAwesome = (name) =>
-                `<i class="fa-solid fa-${name}" style="font-style: unset;"></i>`;
-            this.addToolbarButton({
-                id: "cesium-bathymetry-button",
-                title: "Draw the bottom measured by the rangefinder",
-                icon: CONTOUR_LINES_ICON,
-                onClick: () => {
+            addToolbar(this.viewer, {
+                drawBathymetry: () => {
                     this.plotBathymetry()
                         .catch((e) =>
                             console.warn(
@@ -1027,52 +979,26 @@ export default {
                         )
                         .finally(() => this.viewer.scene.requestRender());
                 },
-            });
-            this.addToolbarButton({
-                id: "cesium-follow-button",
-                // updateFollowButton() sets both
-                title: "",
-                icon: "",
-                onClick: () => {
+                toggleFollow: () => {
                     this.state.cameraType =
                         this.cameraType === "follow" ? "free" : "follow";
                 },
-            });
-            this.updateFollowButton();
-            this.addToolbarButton({
-                id: "cesium-fit-button",
-                title: "Fit the whole flight in the view",
-                icon: fontAwesome("expand"),
-                onClick: () => {
+                fitFlight: () => {
                     this.state.cameraType = "free";
                     this.changeCamera();
                     this.fitTrajectoryBounds();
                 },
-            });
-            this.addToolbarButton({
-                id: "cesium-settings-button",
-                title: "3D view settings",
-                icon: fontAwesome("gear"),
-                onClick: () => {
+                toggleSettings: () => {
                     this.settingsOpen = !this.settingsOpen;
-                    help.showInstructions = false;
-                    if (imagery) {
-                        imagery.viewModel.dropDownVisible = false;
-                    }
                 },
-            });
-            this.addToolbarButton({
-                id: "cesium-close-button",
-                title: "Close 3D view",
-                className: "cesium-close-button",
-                icon:
-                    '<svg viewbox="0 0 40 40">' +
-                    '<path class="close-x" d="M 10,10 L 30,30 M 30,10 L 10,30" />' +
-                    "</svg>",
-                onClick: () => {
+                closeSettings: () => {
+                    this.settingsOpen = false;
+                },
+                close: () => {
                     this.state.showMap = false;
                 },
             });
+            showFollowing(this.cameraType === "follow");
         },
         onCameraUpdate() {
             const query = { ...this.$route.query };
@@ -1129,22 +1055,6 @@ export default {
         changeCamera() {
             this.viewer.trackedEntity =
                 this.cameraType === "follow" ? this.model : undefined;
-        },
-        // the icon shows the current mode, the tooltip what a click does
-        updateFollowButton() {
-            const button = document.getElementById("cesium-follow-button");
-            if (!button) {
-                return;
-            }
-            const following = this.cameraType === "follow";
-            button.innerHTML = following
-                ? FOLLOW_CAMERA_ICON
-                : FREE_CAMERA_ICON;
-            button.title = following
-                ? "The camera follows the vehicle: click to free it"
-                : "The camera is free: click to follow the vehicle";
-            button.setAttribute("aria-label", "Follow the vehicle");
-            button.setAttribute("aria-pressed", String(following));
         },
         fitTrajectoryBounds() {
             if (!this.viewer) {
@@ -2679,289 +2589,5 @@ export default {
     top: 42px;
     right: 5px;
     z-index: 2;
-}
-</style>
-
-<style>
-/* BUTTONS: Cesium's toolbar and the panels, see docs/ui-standard.md */
-
-button.cesium-toolbar-button,
-.settings-panel button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: none;
-    margin: 0;
-    padding: 0;
-    border: 1px solid rgb(91 100 117 / 76%);
-    border-radius: 4px;
-    background: #1a1e24;
-    color: #fff;
-    fill: #fff;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-}
-
-button.cesium-toolbar-button:focus {
-    border-color: rgb(91 100 117 / 76%);
-}
-
-button.cesium-toolbar-button:hover,
-.settings-panel button:hover {
-    border-color: rgb(91 100 117 / 76%);
-    background: color-mix(in srgb, #1a1e24 92%, white);
-    box-shadow: none;
-}
-
-button.cesium-toolbar-button:active,
-.settings-panel button:active {
-    border-color: rgb(91 100 117 / 76%);
-    background: #252b33;
-    color: #fff;
-    fill: #fff;
-    box-shadow: none;
-}
-
-/* TOOLBAR: 5px between buttons; the panels open under it, at its right edge */
-
-.cesium-viewer-toolbar {
-    display: flex;
-    gap: 5px;
-}
-
-.cesium-viewer-toolbar > .cesium-navigationHelpButton-wrapper {
-    position: static;
-}
-
-/* the scene modes open to the left */
-span.cesium-sceneModePicker-wrapper {
-    display: flex;
-    flex-direction: row-reverse;
-    gap: 5px;
-    margin: 0;
-}
-
-.cesium-sceneModePicker-wrapper button.cesium-toolbar-button {
-    margin: 0;
-}
-
-/* its menu is open, or the camera follows the vehicle */
-.cesium-sceneModePicker-wrapper button.cesium-sceneModePicker-selected,
-button.cesium-toolbar-button[aria-pressed="true"] {
-    border-color: #a0a8b8;
-    background: #252b33;
-    box-shadow: none;
-}
-
-/* PANELS: help, imagery and settings look, open and close the same way */
-
-.cesium-navigation-help,
-.cesium-baseLayerPicker-dropDown,
-.settings-panel {
-    position: absolute;
-    top: 37px;
-    right: 0;
-    box-sizing: border-box;
-    margin: 0;
-    border: 1px solid rgb(91 100 117 / 76%);
-    border-radius: 5px;
-    background: rgb(26 30 36 / 80%);
-    color: #fff;
-}
-
-.cesium-navigation-help,
-.cesium-baseLayerPicker-dropDown,
-.settings-panel,
-.cesium-toolbar-button.cesium-sceneModePicker-hidden {
-    visibility: hidden;
-    opacity: 0;
-    transform: none;
-    transition:
-        visibility 0s 0.2s,
-        opacity 0.2s ease;
-}
-
-.cesium-navigation-help-visible,
-.cesium-baseLayerPicker-dropDown-visible,
-.settings-panel.is-open,
-.cesium-toolbar-button.cesium-sceneModePicker-visible {
-    visibility: visible;
-    opacity: 1;
-    transition: opacity 0.2s ease;
-}
-
-.cesium-sceneModePicker-slide-svg {
-    transition: left 0.2s ease;
-}
-
-.cesium-navigation-help {
-    overflow: hidden;
-}
-
-.cesium-navigation-help-instructions,
-.cesium-navigation-button,
-.cesium-navigation-button-selected {
-    border: none;
-    border-radius: 0;
-    background: none;
-}
-
-.cesium-navigation-button-unselected {
-    background: rgb(0 0 0 / 35%);
-}
-
-.cesium-navigation-button-unselected:hover {
-    background: rgb(0 0 0 / 15%);
-}
-
-.cesium-baseLayerPicker-dropDown {
-    width: 366px;
-    padding: 10px 12px;
-    font-size: 0.75rem;
-    font-weight: 600;
-}
-
-.cesium-baseLayerPicker-sectionTitle {
-    margin: 0 0 8px;
-    color: #fff;
-    font-family: inherit;
-    font-size: 0.75rem;
-}
-
-.cesium-baseLayerPicker-categoryTitle:empty {
-    display: none;
-}
-
-.cesium-baseLayerPicker-choices {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 6px;
-    margin: 0;
-    padding: 0;
-    border: none;
-}
-
-.cesium-baseLayerPicker-item {
-    width: auto;
-    margin: 0;
-    padding: 5px;
-    border: 1px solid transparent;
-    border-radius: 4px;
-    transition: background-color 0.15s ease;
-}
-
-.cesium-baseLayerPicker-item:hover {
-    background: color-mix(in srgb, #1a1e24 92%, white);
-}
-
-.cesium-baseLayerPicker-selectedItem {
-    border-color: #a0a8b8;
-    background: #252b33;
-}
-
-.cesium-baseLayerPicker-item .cesium-baseLayerPicker-itemIcon,
-.cesium-baseLayerPicker-item:hover .cesium-baseLayerPicker-itemIcon {
-    display: block;
-    width: 100%;
-    aspect-ratio: 1;
-    object-fit: contain;
-    border: none;
-    border-radius: 2px;
-    box-shadow: none;
-}
-
-.cesium-baseLayerPicker-item .cesium-baseLayerPicker-itemLabel,
-.cesium-baseLayerPicker-item:hover .cesium-baseLayerPicker-itemLabel {
-    margin-top: 4px;
-    color: #fff;
-    font-family: inherit;
-    font-size: 0.6875rem;
-    font-weight: 400;
-    text-decoration: none;
-}
-
-.cesium-baseLayerPicker-selected {
-    object-fit: cover;
-}
-
-/* CONTROLS OF THE PANELS: the legend's select and the settings */
-
-.infoPanel select,
-.settings-panel select,
-.settings-panel input[type="text"],
-.settings-panel input[type="number"] {
-    box-sizing: border-box;
-    height: 1.75rem;
-    padding: 0 0.5rem;
-    border: 1px solid rgb(91 100 117 / 76%);
-    border-radius: 4px;
-    background: #1a1e24;
-    color: #fff;
-    font-family: inherit;
-    font-size: 0.6875rem;
-    transition: border-color 0.15s ease;
-}
-
-.infoPanel select,
-.settings-panel select {
-    cursor: pointer;
-}
-
-.settings-panel input[type="text"],
-.settings-panel input[type="number"] {
-    border-color: rgb(133 133 133);
-    background: #fff;
-    color: #141924;
-}
-
-.settings-panel input[type="range"],
-.settings-panel input[type="checkbox"] {
-    border-radius: 4px;
-    accent-color: #a0a8b8;
-    cursor: pointer;
-}
-
-.settings-panel input[type="checkbox"] {
-    border-radius: 2px;
-}
-
-.infoPanel select:hover,
-.settings-panel select:hover,
-.settings-panel input:hover {
-    border-color: #a0a8b8;
-}
-
-.cesium-toolbar-button:focus-visible,
-.infoPanel select:focus-visible,
-.settings-panel button:focus-visible,
-.settings-panel select:focus-visible,
-.settings-panel input:focus-visible {
-    border-color: #d47f00;
-    box-shadow: 0 0 4px 0 rgb(212 127 0 / 40%);
-    outline: none;
-}
-
-/* the clock's button goes to the present time, which is never in a log (Cesium then
-   gives it the disabled class instead of its own) */
-
-.cesium-animation-rectButton:first-child,
-.cesium-animation-buttonDisabled:first-child {
-    display: none;
-}
-
-/* HELP BUTTON */
-
-.cesium-navigation-help-button svg {
-    width: 27px;
-    padding-left: 3px;
-    color: #fff;
-}
-
-/* CLOSE BUTTON */
-
-.cesium-close-button svg {
-    stroke: white;
-    stroke-width: 2px;
-    width: 25px;
 }
 </style>
