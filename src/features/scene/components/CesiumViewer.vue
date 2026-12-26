@@ -69,10 +69,8 @@ import {
     Cartesian2,
     SampledProperty,
     BoundingSphere,
-    LabelStyle,
     SampledPositionProperty,
     Transforms,
-    PolylineDashMaterialProperty,
     TimeInterval,
     TimeIntervalCollection,
     HeadingPitchRoll,
@@ -110,7 +108,13 @@ import { VehicleVisibility } from "@/features/scene/lib/vehicleVisibility.js";
 import { logStartTime, zoneOfFlight } from "@/shared/lib/flightTime.js";
 
 import { bathymetryEntity } from "@/features/scene/lib/bathymetry.js";
+import { fenceCeiling, fenceEntities } from "@/features/scene/lib/fences.js";
 import { createImageryProviders } from "@/features/scene/lib/imageryProviders.js";
+import {
+    addMission,
+    placedWaypoints,
+    waypointPositions,
+} from "@/features/scene/lib/mission.js";
 import { addToolbar, showFollowing } from "@/features/scene/lib/toolbar.js";
 import {
     groupPointsByColor,
@@ -132,78 +136,6 @@ function getMinTime(data) {
 function getMaxTime(data) {
     // returns the maximum time in   the array. Used to define the time range
     return data.reduce((max, p) => Math.max(p[3], max), data[0][3]);
-}
-
-// Fence descriptor: circular fences (single point + radius) become closed cylinders,
-// polygon fences walls (a closed vertical tube). Exclusion fences are tagged by the
-// extractor; everything else is treated as an inclusion fence.
-function fenceItem(fence) {
-    const exclusion = fence.exclusion === true;
-    if (fence.length === 1) {
-        const pos = fence[0];
-        if (pos[2] === 0) {
-            return null;
-        }
-        return {
-            type: "circle",
-            center: Cartographic.fromDegrees(pos[0], pos[1]),
-            radius: pos[2],
-            exclusion,
-        };
-    }
-    if (fence.length === 0) {
-        return null;
-    }
-    const ring = fence.map((pos) => Cartographic.fromDegrees(pos[0], pos[1]));
-    // close the polygon
-    ring.push(Cartographic.fromDegrees(fence[0][0], fence[0][1]));
-    return { type: "polygon", ring, exclusion };
-}
-
-const fencePoints = (f) => (f.type === "circle" ? [f.center] : f.ring);
-
-function fenceCylinder(f, groundPoint, fenceAltMax, color) {
-    const ground = groundPoint.height || 0;
-    return {
-        position: Cartesian3.fromRadians(
-            groundPoint.longitude,
-            groundPoint.latitude,
-            ground + fenceAltMax / 2,
-        ),
-        cylinder: {
-            length: fenceAltMax,
-            topRadius: f.radius,
-            bottomRadius: f.radius,
-            material: color.withAlpha(0.3),
-        },
-    };
-}
-
-function fenceWall(groundPoints, fenceAltMax, color) {
-    const positions = [];
-    const minimumHeights = [];
-    const maximumHeights = [];
-    for (const sp of groundPoints) {
-        const ground = sp.height || 0;
-        minimumHeights.push(ground);
-        maximumHeights.push(ground + fenceAltMax);
-        positions.push(
-            Cartesian3.fromRadians(
-                sp.longitude,
-                sp.latitude,
-                ground + fenceAltMax,
-            ),
-        );
-    }
-    return {
-        wall: {
-            positions,
-            minimumHeights,
-            maximumHeights,
-            material: color.withAlpha(0.3),
-            outline: false,
-        },
-    };
 }
 
 export default {
@@ -753,7 +685,7 @@ export default {
                 this.addModel();
                 this.updateAndPlotTrajectory();
                 this.plotComparisonTrajectories();
-                await this.plotMission(this.state.mission);
+                this.plotMission(this.state.mission);
                 if (this.tornDown) {
                     return;
                 }
@@ -1555,138 +1487,22 @@ export default {
             );
         },
 
-        async plotMission(points) {
-            console.log(points);
-            const cesiumPoints = [];
-            const cesiumPointsOrig = [];
-
-            for (const pos of points) {
-                const position = Cartographic.fromDegrees(
-                    pos[0],
-                    pos[1],
-                    pos[2],
-                );
-                if (
-                    Number.isNaN(pos[0]) ||
-                    Number.isNaN(pos[1]) ||
-                    Number.isNaN(pos[2])
-                ) {
-                    continue;
+        plotMission(mission) {
+            const waypoints = placedWaypoints(mission);
+            // not awaited: the 3D view does not wait for the terrain under the mission
+            this.groundPoints(waypointPositions(waypoints)).then((ground) => {
+                if (this.tornDown) {
+                    return;
                 }
-                cesiumPoints.push(position);
-                cesiumPointsOrig.push(position);
-            }
-            if (this.state.vehicle === "boat") {
-                this.plotMissionPoints(
-                    cesiumPointsOrig,
-                    cesiumPointsOrig,
-                    points,
+                this.waypoints = addMission(
+                    this.viewer.entities,
+                    waypoints,
+                    ground,
+                    this.heightOffset,
                 );
-            } else {
-                sampleTerrainMostDetailed(
-                    this.viewer.terrainProvider,
-                    cesiumPoints,
-                    true,
-                )
-                    .then((finalPoints) => {
-                        this.plotMissionPoints(
-                            finalPoints,
-                            cesiumPointsOrig,
-                            points,
-                        );
-                    })
-                    .catch(() =>
-                        this.plotMissionPoints(
-                            cesiumPointsOrig,
-                            cesiumPointsOrig,
-                            points,
-                        ),
-                    );
-            }
-        },
-
-        plotMissionPoints(finalPoints, cesiumPointsOrig, points) {
-            // Resolve each waypoint's height per its MAV_FRAME (a mission can mix frames):
-            //   GLOBAL (0) / GLOBAL_INT (5)                -> alt is absolute AMSL
-            //   GLOBAL_RELATIVE_ALT (3) / _INT (6)         -> alt is above home
-            //   GLOBAL_TERRAIN_ALT (10) / _INT (11)        -> alt is above terrain
-            // finalPoints[i].height is the sampled terrain; cesiumPointsOrig[i].height is the
-            // raw alt. Our terrain is orthometric (same datum as AMSL), so absolute alt renders
-            // at the right height above the visible ground (geoid cancels) just like the track.
-            // Home altitude (AMSL) for relative frames is the home waypoint (seq 0).
-            const homeAlt = points.find((point) => point[5] === 0)?.[2] ?? 0;
-            for (let i = 0; i < cesiumPointsOrig.length; i++) {
-                const frame = points[i][6];
-                const alt = points[i][2];
-                if (frame === 10 || frame === 11) {
-                    finalPoints[i].height += alt;
-                } else if (frame === 3 || frame === 6) {
-                    finalPoints[i].height = homeAlt + alt + this.heightOffset;
-                } else {
-                    // GLOBAL/absolute. Use the raw alt directly: cesiumPointsOrig shares its
-                    // Cartographic objects with the terrain-sampled array, so its height has
-                    // been overwritten with terrain.
-                    finalPoints[i].height = alt + this.heightOffset;
-                }
-            }
-
-            this.waypoints = this.viewer.entities.add({
-                polyline: {
-                    positions: finalPoints.map((pos) =>
-                        Cartesian3.fromRadians(
-                            pos.longitude,
-                            pos.latitude,
-                            pos.height,
-                        ),
-                    ),
-                    width: 1,
-                    material: new PolylineDashMaterialProperty({
-                        color: Color.WHITE,
-                        dashLength: 8,
-                    }),
-                },
             });
-            const labelPoints = finalPoints.map((pos) =>
-                Cartesian3.fromRadians(
-                    pos.longitude,
-                    pos.latitude,
-                    pos.height + 0.3,
-                ),
-            );
-            for (const i in labelPoints) {
-                this.viewer.entities.add({
-                    parent: this.waypoints,
-                    position: labelPoints[i],
-                    label: {
-                        text: `${points[i][5]}`,
-                        font: "12px sans-serif",
-                        style: LabelStyle.FILL_AND_OUTLINE,
-                        fillColor: Color.WHITE,
-                        outlineColor: Color.BLACK,
-                        showBackground: false,
-                        outlineWidth: 3,
-                    },
-                });
-            }
         },
-        // Fence ceiling height (metres above terrain): ArduPilot's FENCE_ALT_MAX,
-        // falling back to a sensible default when the param isn't logged
-        fenceCeiling() {
-            try {
-                const v = this.state.params?.values
-                    ? this.state.params.values.FENCE_ALT_MAX
-                    : undefined;
-                // a positive number (null, undefined, NaN and text that is no number are not)
-                if (Number(v) > 0) {
-                    return v;
-                }
-            } catch {
-                /* use default */
-            }
-            return 120;
-        },
-        // The points with their terrain height, so fences stand on the ground rather
-        // than at ellipsoid height 0 (boats stay at sea level)
+        // The points with their terrain height (boats stay at sea level)
         async groundPoints(points) {
             if (this.state.vehicle === "boat") {
                 return points;
@@ -1710,33 +1526,16 @@ export default {
             }
             this.fences = [];
 
-            const fenceAltMax = this.fenceCeiling();
-            const fenceItems = fencesList.map(fenceItem).filter(Boolean);
-            if (fenceItems.length === 0) {
+            const entities = await fenceEntities(
+                fencesList,
+                fenceCeiling(this.state.params),
+                this.groundPoints,
+            );
+            if (this.tornDown || entities.length === 0) {
                 return;
             }
-            const sampledPoints = await this.groundPoints(
-                fenceItems.flatMap(fencePoints),
-            );
-
-            let idx = 0;
-            for (const f of fenceItems) {
-                // Inclusion fences green, exclusion fences red.
-                const color = f.exclusion ? Color.RED : Color.LIME;
-                const entity =
-                    f.type === "circle"
-                        ? fenceCylinder(
-                              f,
-                              sampledPoints[idx],
-                              fenceAltMax,
-                              color,
-                          )
-                        : fenceWall(
-                              sampledPoints.slice(idx, idx + f.ring.length),
-                              fenceAltMax,
-                              color,
-                          );
-                idx += fencePoints(f).length;
+            // added to the list: another call may have filled it meanwhile
+            for (const entity of entities) {
                 this.fences.push(this.viewer.entities.add(entity));
             }
             this.viewer.scene.requestRender();
