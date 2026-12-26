@@ -45,3 +45,12 @@ test("plots that are already there do not leave the page loading", () => {
     expect(names(plot)).toEqual(["ATT.Roll"]);
     expect(plot.state.plotLoading).toBe(false);
 });
+
+test("plots added together have different colors and axes", () => {
+    const plot = component();
+    plot.addPlots([["ATT.Roll"], ["ATT.Pitch"]]);
+    expect(plot.state.expressions).toEqual([
+        { name: "ATT.Roll", color: "red", axis: 0 },
+        { name: "ATT.Pitch", color: "blue", axis: 1 },
+    ]);
+});

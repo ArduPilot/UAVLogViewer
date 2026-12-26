@@ -4,7 +4,7 @@ import { timeAxis } from "@/features/plot/lib/plotTimeAxis.js";
 // traces as the plot has them: x on the time axis
 const traces = (axis) => [
     {
-        name: "ATT.Roll | Min: 0.00 Max: 30.00 Mean: 15.00",
+        name: "ATT.Roll\u2002[min: 0.00, max: 30.00, mean: 15.00]",
         x: axis.toAxisArray([1000, 1100, 1200, 1300]),
         y: [0, 10, 20, 30],
     },

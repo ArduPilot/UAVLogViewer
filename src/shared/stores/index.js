@@ -76,7 +76,7 @@ export const store = reactive({
     // what Undo brings back, see clearExpressions()
     replacedPlots: [],
     plotCache: {},
-    allAxis: [0, 1, 2, 3, 4, 5],
+    allAxis: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
     allColors: [
         "#1f77b4",
         "#ff7f0e",

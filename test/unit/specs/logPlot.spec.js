@@ -1,41 +1,24 @@
 import Plotly from "plotly.js/lib/core";
-import { LogPlot, nameWithStats } from "@/features/plot/lib/logPlot.js";
+import { LogPlot } from "@/features/plot/lib/logPlot.js";
 
 vi.mock("plotly.js/lib/core", () => ({
     default: {
         Icons: {},
         newPlot: vi.fn(),
         relayout: vi.fn(),
-        restyle: vi.fn(),
+        react: vi.fn(),
         purge: vi.fn(),
     },
 }));
 
-const INFINITE = [-Infinity, Infinity];
-
-describe("the statistics in the legend", () => {
-    const trace = { name: "ALT", x: [1, 2, 3, 4], y: [600, null, 620, 640] };
-
-    test("leave out the gaps", () => {
-        expect(nameWithStats(trace, INFINITE)).toBe(
-            "ALT | Min: 600.00     Max: 640.00     Mean: 620.00",
-        );
-    });
-
-    test("are those of the samples on screen, and replace the previous ones", () => {
-        const name = nameWithStats(trace, INFINITE);
-        expect(nameWithStats({ ...trace, name }, [3, 4])).toBe(
-            "ALT | Min: 620.00     Max: 640.00     Mean: 630.00",
-        );
-        expect(nameWithStats({ ...trace, name }, [10, 20])).toBe("ALT");
-    });
-
-    test("work with more samples than a function takes arguments", () => {
-        const y = new Array(300000).fill(1);
-        const long = { name: "LONG", x: y.map((_, i) => i), y };
-        expect(nameWithStats(long, INFINITE)).toContain("Max: 1.00");
-    });
-});
+// it has its own tests
+vi.mock("@/features/plot/lib/overview.js", () => ({
+    Overview: class {
+        draw() {}
+        show() {}
+        destroy() {}
+    },
+}));
 
 describe("the zoom", () => {
     // a drawn plot of 100 s, on an element that keeps Plotly's listeners
@@ -51,6 +34,9 @@ describe("the zoom", () => {
             element.layout.xaxis.range = change["xaxis.range"];
             heard.plotly_relayout(change);
         });
+        Plotly.react.mockImplementation((_, data, layout) =>
+            Object.assign(element, { data, layout }),
+        );
         const onZoom = vi.fn();
         const plot = new LogPlot(element, { onZoom, onHover: vi.fn() });
         const range = [0, 100000].map(plot.axis.toAxis);
@@ -73,11 +59,11 @@ describe("the zoom", () => {
         const { plot, element, onZoom, zoomByHand } = drawnPlot();
         zoomByHand([0, 50000]);
         expect(onZoom).toHaveBeenCalledExactlyOnceWith([0, 50000]);
-        expect(element.data[0].name).toContain("Max: 1.00");
         // the app gives it back to every plot
         plot.zoomTo([0, 50000]);
         vi.runAllTimers();
         expect(Plotly.relayout).toHaveBeenCalledTimes(1);
+        expect(element.data[0].name).toMatch(/max:.* 1\.00/);
     });
 
     test("made elsewhere is drawn when it settles, and not told back", () => {

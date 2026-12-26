@@ -81,4 +81,3 @@ done; next come the optimization and the 2.0.0 release.
 - #7 MAVLink 2 signatures
 - #8 compass widget
 - #9 PX4 ULog
-- #10 more axes and colors: the colors are done (10) and the axes stay at 6

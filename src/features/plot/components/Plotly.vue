@@ -1,5 +1,9 @@
 <template>
-    <div ref="plot" style="width: 100%; height: 100%"></div>
+    <div class="log-plot">
+        <PlotMarks v-model:shown="shownMarks" :flight="flight" />
+        <div ref="plot" class="log-plot__area"></div>
+        <div ref="overview" class="overview"></div>
+    </div>
 </template>
 
 <script>
@@ -10,113 +14,87 @@ import {
     keepRaw,
 } from "@/shared/stores/index.js";
 import { faWindowRestore } from "@fortawesome/free-solid-svg-icons";
-import { markRaw } from "vue";
+import { markRaw, toRaw } from "vue";
 
+import { muted } from "@/shared/lib/cssColor.js";
 import { logStartTime } from "@/shared/lib/flightTime.js";
 import {
     compileExpression,
     findMessages,
     hasField,
 } from "@/features/plot/lib/expressionEvaluator.js";
-import { flightMarks } from "@/features/plot/lib/flightMarks.js";
+import { eventMarks, paramMarks } from "@/features/plot/lib/flightMarks.js";
 import { LogPlot } from "@/features/plot/lib/logPlot.js";
+import { shortName } from "@/features/plot/lib/traceNames.js";
+import PlotMarks from "./PlotMarks.vue";
 import {
     dataEnd,
     sameRange,
     timeAxis,
 } from "@/features/plot/lib/plotTimeAxis.js";
 
+// The y axes, five at each side; the first six keep the one that saved plots know. LogPlot moves them
+// apart by the width of their numbers. The first one in use has the grid (see fitAxes()).
+const yAxis = (side) => ({
+    side,
+    anchor: "free",
+    overlaying: "y",
+    // Plotly 4 would sync the ticks of an overlaying axis to the first one's
+    tickmode: "auto",
+    showtickprefix: "last",
+    showline: true,
+    ticklen: 3,
+});
+
 const plotOptions = {
+    // above the data, under a row for the title and the buttons (PlotMarks): its own empty title keeps
+    // that room free, whatever number of lines the legend has
     legend: {
-        x: 0.1,
+        orientation: "h",
+        // from edge to edge: with both references Plotly makes room for it only at the top
+        xref: "container",
+        x: 0.01,
+        yref: "container",
         y: 1,
+        yanchor: "top",
         traceorder: "normal",
-        borderwidth: 1,
+        font: { size: 12 },
+        title: { text: "&nbsp;", side: "top", font: { size: 24 } },
     },
     showlegend: true,
     plot_bgcolor: "#f8f8f8",
     paper_bgcolor: "white",
-    // autosize: true,
-    margin: { t: 20, l: 0, b: 30, r: 10 },
-    xaxis: {
-        domain: [0.15, 0.85],
-        rangeslider: {},
-    },
-    yaxis: {
-        title: { font: { color: "#1f77b4" } },
-        tickfont: {
-            color: "#1f77b4",
-            size: 12,
-        },
-        anchor: "free",
-        position: 0.03,
-        tickmode: "auto",
-        showline: true,
-        ticklen: 3,
-        tickangle: 45,
-    },
-    // tickmode auto: Plotly 4 would sync an overlaying axis' ticks to the first axis
-    yaxis2: {
-        title: { font: { color: "#ff7f0e" } },
-        tickfont: { color: "#ff7f0e", size: 12 },
-        anchor: "free",
-        overlaying: "y",
-        side: "left",
-        position: 0.07,
-        tickmode: "auto",
-        showline: true,
-        ticklen: 3,
-        tickangle: 45,
-    },
-    yaxis3: {
-        title: { font: { color: "#2ca02c" } },
-        tickfont: { color: "#2ca02c" },
-        anchor: "free",
-        overlaying: "y",
-        side: "left",
-        position: 0.11,
-        tickmode: "auto",
-        showline: true,
-        ticklen: 3,
-        tickangle: 45,
-    },
-    yaxis4: {
-        title: { font: { color: "#d62728" } },
-        tickfont: { color: "#d62728" },
-        anchor: "free",
-        overlaying: "y",
-        side: "left",
-        position: 0.92,
-        tickmode: "auto",
-        showline: true,
-        ticklen: 3,
-        tickangle: 45,
-    },
-    yaxis5: {
-        title: { font: { color: "#9467BD" } },
-        tickfont: { color: "#9467BD" },
-        anchor: "free",
-        overlaying: "y",
-        side: "left",
-        position: 0.96,
-        tickmode: "auto",
-        showline: true,
-        ticklen: 3,
-        tickangle: 45,
-    },
-    yaxis6: {
-        title: { font: { color: "#8C564B" } },
-        tickfont: { color: "#8C564B" },
-        anchor: "free",
-        overlaying: "y",
-        side: "left",
-        position: 1,
-        tickmode: "auto",
-        showline: true,
-        ticklen: 3,
-        tickangle: 45,
-    },
+    margin: { t: 8, l: 12, b: 8, r: 12 },
+    yaxis: { ...yAxis("left"), anchor: "x", overlaying: undefined },
+    yaxis2: yAxis("left"),
+    yaxis3: yAxis("left"),
+    yaxis4: yAxis("right"),
+    yaxis5: yAxis("right"),
+    yaxis6: yAxis("right"),
+    yaxis7: yAxis("left"),
+    yaxis8: yAxis("left"),
+    yaxis9: yAxis("right"),
+    yaxis10: yAxis("right"),
 };
+// An axis needs no title: its numbers have the color of its line, which the legend names. When several
+// lines share it they are gray, and the top one has a dot of each line's color.
+function axisColors(lines) {
+    if (lines.length === 1) {
+        return {
+            tickfont: { size: 12, color: muted(lines[0].color) },
+            tickprefix: "",
+        };
+    }
+    const dots = lines.map(
+        ({ color }) => `<span style="color:${color}">●</span>`,
+    );
+    return {
+        tickfont: { size: 12, color: "#444444" },
+        tickprefix: `${dots.join("")} `,
+    };
+}
+
+const Y_AXES = Object.keys(plotOptions).filter((name) => name.startsWith("y"));
 
 // Plotly's name of a y axis: yaxis, yaxis2, yaxis3...
 function axisName(index) {
@@ -141,9 +119,11 @@ function applyUrlRanges(param) {
 const INSTANCE_RE = /(?<!\.)\b[A-Z][A-Z0-9_]+\[\d+\]/g;
 
 export default {
+    components: { PlotMarks },
     data() {
         return {
             state: store,
+            shownMarks: [],
         };
     },
     computed: {
@@ -153,13 +133,13 @@ export default {
         messagesInLog() {
             return Object.keys(this.state.messageTypes);
         },
-        // what the plot shows of the flight, see flightMarks()
+        // what the plot shows of the flight, see LogPlot
         flight() {
             return {
                 modes: this.state.flightModeChanges,
                 colors: this.state.cssColors,
-                events: this.state.events,
-                params: this.state.params?.changeArray,
+                events: eventMarks(this.state.events),
+                params: paramMarks(this.state.params?.changeArray ?? []),
             };
         },
         // where the time axis starts, see timeAxis()
@@ -185,7 +165,10 @@ export default {
         },
         // they can arrive (or change) after the plot was drawn
         flight() {
-            this.plot.update(this.marks());
+            this.plot.showMarks(this.flight, this.shownMarks);
+        },
+        shownMarks(shown) {
+            this.plot.showMarks(this.flight, shown);
         },
         // the log's start time and place come with its metadata, possibly after the plot was drawn
         timeOrigin(origin) {
@@ -227,6 +210,7 @@ export default {
     mounted() {
         this.plot = markRaw(
             new LogPlot(this.$refs.plot, {
+                overview: this.$refs.overview,
                 onZoom: this.setTimeRange,
                 onHover: (time) => this.$eventHub.$emit("hoveredTime", time),
             }),
@@ -237,14 +221,14 @@ export default {
                 traces: this.plot.element.data,
                 layout: this.plot.element.layout,
                 timeOrigin: this.timeOrigin,
+                flight: this.flight,
+                shownMarks: toRaw(this.shownMarks),
                 eventHub: this.$eventHub,
             });
         // the layout outlives this component: forget the zoom of the plots it had
-        for (const [name, axis] of Object.entries(plotOptions)) {
-            if (name.startsWith("yaxis")) {
-                delete axis.range;
-                delete axis.autorange;
-            }
+        for (const name of Y_AXES) {
+            delete plotOptions[name].range;
+            delete plotOptions[name].autorange;
         }
         this.$nextTick(() => {
             if (this.$route.query.ranges) {
@@ -290,7 +274,7 @@ export default {
             const opened = window.open(
                 `${location.pathname}#/plot`,
                 "_blank",
-                "toolbar=no,scrollbars=yes,resizable=yes,top=500,left=500,width=800,height=400",
+                "toolbar=no,scrollbars=yes,resizable=yes,top=200,left=300,width=1000,height=560",
             );
             // null when the browser blocks it
             if (opened) {
@@ -391,21 +375,19 @@ export default {
                 .then(() => this.createPlots(plots));
         },
         createPlots(plots) {
-            const newplots = [];
-            for (const plot of plots) {
-                const expression = plot[0];
+            const before = this.state.expressions.length;
+            for (const [expression, axis, color] of plots) {
                 if (!this.isPlotted(expression)) {
-                    newplots.push(
-                        this.createNewField(expression, plot[1], plot[2]),
+                    // one by one: each takes the next free color and axis
+                    this.state.expressions.push(
+                        this.createNewField(expression, axis, color),
                     );
                 }
             }
-            if (newplots.length === 0) {
+            if (this.state.expressions.length === before) {
                 // all of them were plotted already: nothing will be redrawn
                 this.state.plotLoading = false;
-                return;
             }
-            this.state.expressions.push(...newplots);
         },
         // the y axis fits its next plots
         resetAxis(index) {
@@ -429,34 +411,23 @@ export default {
             }
             console.log(this.state.expressions);
         },
-        calculateXAxisDomain() {
-            let start = 0.02;
-            let end = 0.98;
-            for (const field of this.state.expressions) {
-                if (field.axis === 0) {
-                    start = Math.max(start, 0.03);
-                } else if (field.axis === 1) {
-                    start = Math.max(start, 0.07);
-                } else if (field.axis === 2) {
-                    start = Math.max(start, 0.11);
-                } else if (field.axis === 5) {
-                    end = Math.min(end, 0.96);
-                } else if (field.axis === 4) {
-                    end = Math.min(end, 0.92);
-                } else if (field.axis === 3) {
-                    end = Math.min(end, 0.88);
+        // only the axes in use, and one grid for all
+        fitAxes() {
+            let first = true;
+            for (const [index, name] of Y_AXES.entries()) {
+                // saved presets may hold the axis as a string
+                const fields = this.state.expressions.filter(
+                    (field) => Number(field.axis) === index,
+                );
+                const axis = plotOptions[name];
+                axis.visible = fields.length > 0;
+                axis.showgrid = axis.visible && first;
+                axis.zeroline = axis.showgrid;
+                if (axis.visible) {
+                    first = false;
+                    Object.assign(axis, axisColors(fields));
                 }
             }
-            return [start, end];
-        },
-        getAxisTitle(fieldAxis) {
-            const names = [];
-            for (const field of this.state.expressions) {
-                if (field.axis === fieldAxis) {
-                    names.push(field.name);
-                }
-            }
-            return names.join(", ");
         },
         expressionCanBePlotted(expression, reask = false) {
             const messages = findMessages(expression.name);
@@ -639,7 +610,7 @@ export default {
             }
             return newData;
         },
-        // Plotly trace of an expression; also records its error and titles its y axis
+        // Plotly trace of an expression; also records its error
         traceFor(expression) {
             const [canPlot, error] = this.expressionCanBePlotted(expression);
             let data = canPlot
@@ -663,8 +634,11 @@ export default {
                       },
                   }
                 : { size: 4, color: expression.color };
-            const trace = {
-                name: expression.name,
+            return {
+                name: shortName(expression.name),
+                meta: expression.name, // see traceNames.js
+                // without the statistics
+                hovertemplate: `(%{x}, %{y})<extra>${shortName(expression.name)}</extra>`,
                 // type: 'scattergl',
                 mode: data.isSwissCheese ? "lines+markers" : "lines",
                 x: this.plot.axis.toAxisArray(data.x),
@@ -676,24 +650,6 @@ export default {
                 },
                 marker,
             };
-            this.setAxisTitle(expression);
-            return trace;
-        },
-        setAxisTitle(expression) {
-            const axisname = axisName(expression.axis);
-            if (expression.axis <= 6) {
-                plotOptions[axisname].title = {
-                    text: this.getAxisTitle(expression.axis),
-                    font: {
-                        color: expression.color,
-                    },
-                };
-                plotOptions[axisname].tickfont.color = expression.color;
-                /* if (this.state.messageTypes[msgtype].complexFields[msgfield].units !== '?') {
-                     plotOptions[axisname].title.text +=
-                        ' (' + this.state.messageTypes[msgtype].complexFields[msgfield].units + ')'
-                } */
-            }
         },
         draw() {
             console.log("draw()");
@@ -704,7 +660,14 @@ export default {
                 return;
             }
             this.drawnHidden = !this.state.plotOn;
-            plotOptions.title = { text: this.state.file };
+            // in the row of the buttons
+            plotOptions.title = {
+                text: this.state.file,
+                font: { size: 14 },
+                y: 1,
+                yanchor: "top",
+                pad: { t: 12 },
+            };
             this.state.expressionErrors = [];
 
             // an expression that can't be plotted shows its error, see traceFor()
@@ -739,25 +702,19 @@ export default {
             const start = Date.now();
             plotOptions.xaxis = {
                 ...axis.layout(axis.fromAxis(dataEnd(traces))),
-                rangeslider: {},
-                domain: this.calculateXAxisDomain(),
+                // at the sides Plotly would draw it all again, for a label that ends after the plot
+                automargin: "height",
+                // Plotly turns the times when the date under the first one is wide
+                tickangle: 0,
             };
             if (this.keptRange) {
                 plotOptions.xaxis.range = this.keptRange.map(axis.toAxis);
             }
-            Object.assign(plotOptions, this.marks(traces));
+            this.fitAxes();
+            this.plot.flight = this.flight;
             this.plot.draw(traces, plotOptions, [this.windowButton()]);
             this.state.plotLoading = false;
             console.log("plotting done in " + (Date.now() - start) + "ms");
-        },
-        // the part of the layout with the flight's modes, events and parameters
-        marks(traces = this.plot.element.data ?? []) {
-            const { axis } = this.plot;
-            return flightMarks(
-                this.flight,
-                axis,
-                axis.fromAxis(dataEnd(traces)),
-            );
         },
         moveCursor(time) {
             this.plot.moveCursor(time);

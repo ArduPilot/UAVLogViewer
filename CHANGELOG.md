@@ -54,10 +54,28 @@ The work is split in two:
 - Min, Max and Mean in a plot's legend leave out the gaps in the data, which counted as
   zeros, and no longer fail with very long logs.
 - A plot in its own window has the events and the parameter changes (its buttons showed
-  nothing), keeps the space of its axes when zoomed, exports to CSV what is on screen,
-  shows the plot again when reloaded, and also opens when the app is in a subfolder.
+  nothing) and the whole time line, keeps the space of its axes when zoomed, exports to
+  CSV what is on screen, shows the plot again when reloaded, and also opens when the app is
+  in a subfolder.
 - The time cursor of the plots stays on its time after a zoom, a resize or a new line.
-- "Events + Params" shows no parameters when none was changed, instead of all of them.
+- Events and parameter changes have a switch each, with how many there are, and stay on when
+  the plots change. Their labels no longer cover each other: those close in time share one,
+  which lists them on hover, and a zoom separates them.
+- Only the parameters that really changed are shown, with the previous value on hover. The
+  values at the start of a log are left out, and what the autopilot writes by itself
+  (statistics, ground pressure, telemetry rates…).
+- The legend is above the data instead of over it, with the statistics in color and a new
+  one, the standard deviation. Long expressions are cut there, and whole on hover and in
+  the CSV.
+- 10 y axes instead of 6. They take the room of their numbers, without titles, and there is
+  one grid instead of one for each axis. An axis that several lines share has a dot of the
+  color of each one.
+- The time zone is next to the date; it was cut under the time line.
+- The legend and the time line below the plot go from edge to edge, and its handles are bigger.
+- The name of a flight mode stays on screen when its start is not.
+- Plots added together have different colors.
+- The image of a plot (PNG) has its name, legend, axes and data, without the time line below,
+  at twice the size and with the name of the log.
 - A zoom stays when the 3D view opens after it, and when the height offset or the colors
   of the track change. The `?ranges=` of a link had no effect on the time for this.
 - The plots keep all their data when the 3D view opens: they lost what was logged before the

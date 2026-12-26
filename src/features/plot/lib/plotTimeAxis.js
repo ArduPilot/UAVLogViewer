@@ -38,31 +38,43 @@ function parseDate(text) {
     return Date.UTC(year, month - 1, day, hour, minute) + seconds * SECOND;
 }
 
+// What comes after the line break of a tick's label shows once, under the first one, unless it changes:
+// there goes what the time is, without a title that would be under the range slider
 function elapsedLayout(label, days) {
     // past a day the labels count days: "day 1" is the first one
     const day = days ? "day %-j, " : "";
     return {
-        title: { text: label },
         tickformatstops: [
-            { dtickrange: [null, SECOND], value: `${day}%H:%M:%S.%3f` },
-            { dtickrange: [SECOND, DAY], value: `${day}%H:%M:%S` },
-            { dtickrange: [DAY, null], value: "day %-j" },
+            {
+                dtickrange: [null, SECOND - 1],
+                value: `${day}%H:%M:%S.%3f\n${label}`,
+            },
+            {
+                dtickrange: [SECOND, DAY - 1],
+                value: `${day}%H:%M:%S\n${label}`,
+            },
+            { dtickrange: [DAY, null], value: `day %-j\n${label}` },
         ],
         hoverformat: `${day}%H:%M:%S.%L`,
     };
 }
 
 function clockLayout(zoneName) {
+    const date = `%b %-d, %Y (${zoneName})`;
     return {
-        title: { text: `Time (${zoneName})` },
-        // the ticks keep Plotly's own labels: the time, and the date under the first one
+        tickformatstops: [
+            { dtickrange: [null, SECOND - 1], value: `%H:%M:%S.%3f\n${date}` },
+            { dtickrange: [SECOND, MINUTE - 1], value: `%H:%M:%S\n${date}` },
+            { dtickrange: [MINUTE, DAY - 1], value: `%H:%M\n${date}` },
+            { dtickrange: [DAY, null], value: `%b %-d\n%Y (${zoneName})` },
+        ],
         hoverformat: "%Y-%m-%d %H:%M:%S.%L",
     };
 }
 
 // origin: start, the absolute time at the log's time 0 (see logStartTime, NaN when unknown);
-// timeZone, where the flight was (null for the browser's zone); label, the axis title without an
-// absolute time
+// timeZone, where the flight was (null for the browser's zone); label, what the time is without an
+// absolute one
 export function timeAxis({
     start = Number.NaN,
     timeZone = null,
@@ -115,7 +127,7 @@ export function timeAxis({
             }
             return new Date(base + time).toISOString().replace("Z", offset);
         },
-        // type, title and labels; end is the last plotted time
+        // type and labels; end is the last plotted time
         layout(end) {
             return {
                 type: "date",

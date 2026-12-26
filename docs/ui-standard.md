@@ -179,6 +179,25 @@ The logo is `assets/images/logo.svg`: Font Awesome's `fa-jet-fighter` at 30 degr
 - Widget shell geometry (position, min-size, shadow) — see widget.css.
 - Cesium's clock, timeline and full screen button: they keep Cesium's look.
 
+## Plot
+
+White, with the title and the switches of the events and the parameter changes in one row, and the
+legend under it, never over the data. The legend and the overview go from edge to edge.
+
+- The switches are `.text-button` with their count. Off they are white with `#141924` text, as the
+  plot; on, `#252b33` as any selected button.
+- Legend: the expression, cut at 36 characters (whole on hover), and
+  [_min:_ 0.00, _max:_ 1.00, _mean:_ 0.50, _std:_ 0.10] in `#0b5394`, `#a3120a`, `#1a7f37` and `#6b2fa0`.
+- The y axes, up to 10, five at each side, have no title. Their numbers have the color of their line, halfway to `#444444`; when
+  several lines share an axis they are `#444444`, and the top one has a dot of each line's color.
+  Only the first axis has a grid.
+- The date and the time zone go once under the first time, without a title.
+- Labels of events (`#141924`) and parameter changes (`#0b5394`): 11px over white at 85%, with a
+  dotted line at their time. One never covers another: those without room are counted (+3) in the
+  previous label, which lists them on hover, and a zoom separates them.
+- Overview: the whole log on `#f8f8f8`, what is not on screen under black at 40%. Its handles are
+  12px wide with 4px radius, the color of the buttons, and two lines.
+
 ## Progress
 
 A 96px ring, 6px thick, that fills clockwise from the top with `#64e9ff`, the

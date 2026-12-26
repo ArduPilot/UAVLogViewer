@@ -206,6 +206,17 @@ label:has(input[type="color"]:focus-visible) {
     background: color-mix(in srgb, #1a1e24 92%, white);
 }
 
-.text-button:active {
+.text-button:active,
+.text-button[aria-pressed="true"] {
     background: #252b33;
+}
+
+.text-button[aria-pressed="true"] {
+    border-color: #a0a8b8;
+}
+
+.text-button:disabled {
+    background: #1a1e24;
+    opacity: 0.45;
+    cursor: not-allowed;
 }

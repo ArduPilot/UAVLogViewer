@@ -34,9 +34,12 @@ describe("plot time axis without an absolute time", () => {
         const layout = axis.layout(DAY - 1);
         expect(layout).toMatchObject({
             type: "date",
-            title: { text: "Time since boot" },
             hoverformat: "%H:%M:%S.%L",
         });
+        // what the time is goes under the first label
+        expect(layout.tickformatstops[1].value).toBe(
+            "%H:%M:%S\nTime since boot",
+        );
         expect(axis.layout(DAY).hoverformat).toBe("day %-j, %H:%M:%S.%L");
     });
 });
@@ -54,7 +57,9 @@ describe("plot time axis with the log's absolute time", () => {
         );
         const layout = axis.layout(0);
         expect(layout.type).toBe("date");
-        expect(layout.title.text).toMatch(/^Time \(.+\)$/);
+        expect(layout.tickformatstops[1].value).toMatch(
+            /^%H:%M:%S\n%b %-d, %Y \(.+\)$/,
+        );
         expect(layout.hoverformat).toBe("%Y-%m-%d %H:%M:%S.%L");
     });
 

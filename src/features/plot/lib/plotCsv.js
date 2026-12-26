@@ -1,3 +1,5 @@
+import { fullName } from "./traceNames";
+
 // The plotted series as csv: a row every 100 ms over the visible range with the log time, the time
 // the axis shows when the log has an absolute one (clockTime in plotTimeAxis.js), and each series' value
 
@@ -28,7 +30,7 @@ function valueAt(series, time) {
 // traces: the plot's (x on the time axis); range: the visible log times, or null for all of them
 export function plotCsv(traces, axis, range) {
     const series = traces.map((trace) => ({
-        name: trace.name.split(" |")[0],
+        name: fullName(trace),
         times: trace.x.map(axis.fromAxis),
         values: trace.y,
         next: 0,

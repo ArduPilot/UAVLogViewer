@@ -31,9 +31,9 @@ describe("free plot axis and color", () => {
         expect(firstFreeColor(colors)).toBe(store.allColors.at(-1));
     });
 
-    test("there are 10 different colors, and 6 axes", () => {
+    test("there are 10 different colors, and an axis for each", () => {
         expect(new Set(store.allColors).size).toBe(10);
-        expect(store.allAxis).toEqual([0, 1, 2, 3, 4, 5]);
+        expect(store.allAxis).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
     });
 });
 
