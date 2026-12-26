@@ -126,7 +126,11 @@ The work is split in two:
 - The RC inputs appear sooner, also follow the plot's cursor with telemetry logs,
   and no longer ask forever for data the log does not have. The throttle is at the
   bottom at zero: it was in the center when `RC3_TRIM` is its minimum.
-- The EKF window stops waiting when the log has no EKF status.
+- The EKF window stops waiting when the log has no EKF status. It is now
+  a panel of lights with plain names and a summary: green for what works, red for a
+  problem, gray for what only informs; the less common ones
+  open under "Advanced". Past the last sample they no longer all turn
+  false.
 - Buttons, text boxes, arrows and focus follow
   [one standard](docs/ui-standard.md).
 - Icons that say what each button does: the wiki no longer has Wikipedia's W, Record

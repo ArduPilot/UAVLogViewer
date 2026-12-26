@@ -94,8 +94,7 @@ come the visual consistency, the optimization and the 2.0.0 release.
 
 - [ ] Guide to plot expressions for users: functions, `getParam()`,
       constants and examples.
-- [ ] EKF helper: show true and false on a green or red background (today
-      it is plain text).
+- [x] EKF helper: show lights with plain names instead of true and false.
 - [ ] Search tool should allow searching through instance indices like
       `GPS[0]` or `CTUN`.
 - [ ] Add a rule in the 3D scene view to measure distances and angles.

@@ -44,7 +44,8 @@ function track(move) {
     document.addEventListener("touchend", stop);
 }
 
-// geometry: the widget's name and its initial width, height, left and top in pixels; left counts from
+// geometry: the widget's name and its initial width, height, left and top in pixels (height null: as
+// tall as its content, which the widget's own style has to allow until it is resized); left counts from
 // the right edge of the sidebar, whose width depends on the window's
 export function useWidget(props, emit, { name, width, height, left, top }) {
     const box = {

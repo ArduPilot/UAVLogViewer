@@ -181,6 +181,20 @@ level shows on hover, so color is not the only sign. The time has its own color.
 | Debug (7)                                  | `#4b5563`                               |
 | Time                                       | `#3f5878`                               |
 
+## Status lights
+
+Whether something works is a light with its name, not `true` or `false`, as in the
+EKF window. It says what the value means, in words: `GPS glitching`, `No GPS
+glitches`. Each has its own icon, so color is not the only sign; the log's name and
+value show on hover. A problem stands out, what works stays quiet.
+
+| Meaning                | Icon                         | Background                             |
+| ---------------------- | ---------------------------- | -------------------------------------- |
+| Good                   | `fa-circle-check`, `#1a7f37` | `#1a7f37` at 12%, its border at 35%    |
+| Problem                | `fa-triangle-exclamation`    | `#a3120a`, white text                  |
+| Only informs, active   | `fa-circle`, solid           | `#263547`, white text                  |
+| Only informs, inactive | `fa-circle`, regular         | none, `#4b5563` text, `#d2d6dc` border |
+
 ## Instruments
 
 The attitude indicator and the RC inputs are instruments, not windows with
