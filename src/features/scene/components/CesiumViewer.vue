@@ -63,8 +63,6 @@ import {
     Cartographic,
     sampleTerrainMostDetailed,
     HeadingPitchRange,
-    JulianDate,
-    ClockRange,
     Cartesian3,
     Cartesian2,
     BoundingSphere,
@@ -77,8 +75,6 @@ import {
     ShaderSource,
     CallbackProperty,
 } from "cesium";
-
-import { DateTime } from "luxon";
 
 import { keepRaw, store } from "@/shared/stores/index.js";
 import { DataflashDataExtractor } from "@/features/loader/extractors/dataflashDataExtractor";
@@ -105,16 +101,16 @@ import {
     sampledPosition,
 } from "@/features/scene/lib/vehicleMotion.js";
 import { VehicleVisibility } from "@/features/scene/lib/vehicleVisibility.js";
-import { logStartTime, zoneOfFlight } from "@/shared/lib/flightTime.js";
-
 import { bathymetryEntity } from "@/features/scene/lib/bathymetry.js";
 import { fenceCeiling, fenceEntities } from "@/features/scene/lib/fences.js";
+import { FlightClock } from "@/features/scene/lib/flightClock.js";
 import { createImageryProviders } from "@/features/scene/lib/imageryProviders.js";
 import {
     addMission,
     placedWaypoints,
     waypointPositions,
 } from "@/features/scene/lib/mission.js";
+import { modeGradient, zoomTimeline } from "@/features/scene/lib/timeline.js";
 import { addToolbar, showFollowing } from "@/features/scene/lib/toolbar.js";
 import {
     groupPointsByColor,
@@ -127,16 +123,6 @@ import { loadTerrainProvider } from "@/features/scene/lib/terrainProvider.js";
 // ~20 km wide). Regional tilesets only have coarse levels outside their area.
 const MIN_TERRAIN_LEVEL = 10;
 const colorCoderMode = new ColorCoderMode(store);
-
-function getMinTime(data) {
-    // returns the minimum time in the array. Used to define the time range
-    return data.reduce((min, p) => Math.min(p[3], min), data[0][3]);
-}
-
-function getMaxTime(data) {
-    // returns the maximum time in   the array. Used to define the time range
-    return data.reduce((max, p) => Math.max(p[3], max), data[0][3]);
-}
 
 // the rest are drawn as a plane
 const VEHICLE_MODELS = new Map([
@@ -160,14 +146,11 @@ export default {
     data() {
         return {
             state: store,
-            startTimeMs: 0,
             lastEmitted: 0,
             colorCoder: null,
             selectedColorCoder: "Mode",
             scaleBarLabel: "",
             scaleBarWidth: 0,
-            // the 3D clock shows local time at the flight, not where the camera happens to be
-            flightTimeZone: null,
             settingsOpen: false,
         };
     },
@@ -224,15 +207,6 @@ export default {
 
         colorCodeLegend() {
             return this.colorCoder?.getLegend() ?? [];
-        },
-        setOfModes() {
-            const set = [];
-            for (const mode of this.state.flightModeChanges) {
-                if (!set.includes(mode[1])) {
-                    set.push(mode[1]);
-                }
-            }
-            return set;
         },
         timeRange() {
             if (this.state.timeRange !== null) {
@@ -318,31 +292,14 @@ export default {
             this.viewer.scene.requestRender();
         },
         timeRange(range) {
-            try {
-                if (range[1] > range[0]) {
-                    const cesiumStart = this.msToCesiumTime(
-                        range[0],
-                    ).secondsOfDay;
-                    const plotlyStart =
-                        this.viewer.timeline._startJulian.secondsOfDay;
-                    const cesiumEnd = this.msToCesiumTime(
-                        range[1],
-                    ).secondsOfDay;
-                    const plotlyEnd =
-                        this.viewer.timeline._endJulian.secondsOfDay;
-                    // If range has changed more than 1 second
-                    if (
-                        Math.abs(cesiumStart - plotlyStart) > 1 ||
-                        Math.abs(cesiumEnd - plotlyEnd) > 1
-                    ) {
-                        this.viewer.timeline.zoomTo(
-                            this.msToCesiumTime(range[0]),
-                            this.msToCesiumTime(range[1]),
-                        );
-                    }
-                }
-            } catch (e) {
-                console.log(e);
+            // none with another log; and the plots can zoom before this view has its flight
+            const [start, end] = range ?? [];
+            if (end > start && this.flightClock.start !== undefined) {
+                zoomTimeline(
+                    this.viewer.timeline,
+                    this.flightClock.toTime(start),
+                    this.flightClock.toTime(end),
+                );
             }
         },
         cameraType() {
@@ -386,7 +343,7 @@ export default {
         this.viewer = null; // Cesium viewer instance
         this.model = null; // Vehicle model
         this.vehicleVisibility = null; // lighting and outline of the vehicle
-        this.hasLogTime = false;
+        this.flightClock = new FlightClock();
         this.playing = false; // whether the clock ran when the view was hidden
         this.waypoints = null; // Autopilot Waypoints
         this.trajectory = null; // GPS trajectory (in degrees)
@@ -466,24 +423,8 @@ export default {
                     this.viewer.shadowMap.maximumDistance = 10000;
                     this.viewer.shadowMap.softShadows = true;
                     this.viewer.shadowMap.size = 4096;
-                    this.viewer.animation.viewModel.timeFormatter = (date) => {
-                        const isoString = JulianDate.toIso8601(date);
-                        let dateTime = DateTime.fromISO(isoString);
-                        // local time where the flight is (see flightTimeZone); a zone newer
-                        // than the browser's time zone data would give an invalid date: keep
-                        // the browser's own zone then
-                        const zoned = this.flightTimeZone
-                            ? dateTime.setZone(this.flightTimeZone)
-                            : dateTime;
-                        if (zoned.isValid) {
-                            dateTime = zoned;
-                        }
-                        const offset =
-                            dateTime.offsetNameShort || dateTime.offsetNameLong;
-                        return `${dateTime.toLocaleString(
-                            DateTime.TIME_SIMPLE,
-                        )} (${offset})`;
-                    };
+                    this.viewer.animation.viewModel.timeFormatter = (time) =>
+                        this.flightClock.timeLabel(time);
                     // Attach hover handler
                     const handler = new ScreenSpaceEventHandler(
                         this.viewer.scene.canvas,
@@ -862,21 +803,8 @@ export default {
         // the real sun needs the log's absolute time and the flight's position
         applyLighting() {
             this.vehicleVisibility?.setRealLighting(
-                this.hasLogTime && this.flightTimeZone !== null,
+                this.flightClock.hasLogTime && this.flightClock.zone !== null,
             );
-        },
-
-        // the absolute time at the first trajectory point (startTimeMs)
-        getTimeStart() {
-            const start = new Date(
-                logStartTime(this.state.metadata) + this.startTimeMs,
-            );
-            this.hasLogTime = !Number.isNaN(start.getTime());
-            if (!this.hasLogTime) {
-                // no absolute time in the log: an arbitrary fixed date
-                return JulianDate.fromDate(new Date(2015, 2, 25, 16));
-            }
-            return JulianDate.fromDate(start);
         },
 
         mouseIsOnPoint(point) {
@@ -980,73 +908,40 @@ export default {
             this.scaleBarLabel =
                 distance >= 1000 ? distance / 1000 + " km" : distance + " m";
         },
-        // onRangeChanged (event) {
-        //     this.viewer.timeline.zoomTo(this.msToCesiumTime(event[0]), this.msToCesiumTime(event[1]))
-        // },
         updateTimelineColors() {
             if (!this.viewer) {
                 return;
             }
-            const start = this.cesiumTimeToMs(
-                this.viewer.timeline._startJulian,
+            const gradient = modeGradient(
+                this.state.flightModeChanges,
+                this.getModeColor,
+                ...this.shownRange(),
             );
-            const end = this.cesiumTimeToMs(this.viewer.timeline._endJulian);
-
-            const timeline = this.viewer.container.querySelector(
-                ".cesium-timeline-bar",
-            );
-            let colors = [];
-            let previousColor = null;
-            for (const change of this.state.flightModeChanges) {
-                if (change[0] < start || previousColor === null) {
-                    previousColor = this.getModeColor(change[0]);
-                    colors = [[0, previousColor]];
-                }
-                if (change[0] > start && change[0] < end) {
-                    const percentage =
-                        ((change[0] - start) * 100) / (end - start);
-                    colors.push(
-                        [percentage - 0.001, previousColor],
-                        [percentage, this.getModeColor(change[0])],
-                    );
-                    previousColor = this.getModeColor(change[0]);
-                }
-            }
-            colors.push([100, previousColor]);
-
-            let string = "linear-gradient(to right";
-            if (colors.length > 1) {
-                for (const change of colors) {
-                    string =
-                        string +
-                        ", rgba(" +
-                        change[1].red * 150 +
-                        "," +
-                        change[1].green * 150 +
-                        "," +
-                        change[1].blue * 150 +
-                        ", 100) " +
-                        change[0] +
-                        "%";
-                }
-
-                string = string + ")";
-                timeline.style.background = string;
+            if (gradient !== null) {
+                this.viewer.container.querySelector(
+                    ".cesium-timeline-bar",
+                ).style.background = gradient;
             }
         },
+        // the log times at the ends of the timeline
+        shownRange() {
+            const { shownStart, shownStop } = this.flightClock;
+            return [
+                this.flightClock.toMs(shownStart),
+                this.flightClock.toMs(shownStop),
+            ];
+        },
         onTimelineZoom(event) {
-            this.timelineStart = event.startJulian;
-            this.timelineStop = event.endJulian;
-
-            const start = this.cesiumTimeToMs(event.startJulian);
-            const end = this.cesiumTimeToMs(event.endJulian);
-            this.state.timeRange = [start, end];
+            this.flightClock.show(event.startJulian, event.endJulian);
+            this.state.timeRange = this.shownRange();
             this.updateTimelineColors();
 
-            if (this.trajectoryUpdateTimeout !== null) {
-                clearTimeout(this.trajectoryUpdateTimeout);
-            }
-            setTimeout(this.updateAndPlotTrajectory, 500);
+            // the track once, when the zoom stops
+            clearTimeout(this.trajectoryUpdateTimeout);
+            this.trajectoryUpdateTimeout = setTimeout(
+                this.updateAndPlotTrajectory,
+                500,
+            );
         },
 
         onLeftDown(movement) {
@@ -1062,17 +957,16 @@ export default {
             this.viewer.scene.screenSpaceCameraController.enableInputs = true;
         },
 
+        goToHoveredPoint() {
+            this.$eventHub.$emit("cesium-time-changed", this.lastHoveredTime);
+            this.viewer.clock.currentTime = this.flightClock.toTime(
+                this.lastHoveredTime,
+            );
+        },
+
         onClick(movement) {
             if (this.mouseIsOnPoint(movement.position)) {
-                this.$eventHub.$emit(
-                    "cesium-time-changed",
-                    this.lastHoveredTime,
-                );
-                this.viewer.clock.currentTime = JulianDate.addSeconds(
-                    this.getTimeStart(),
-                    (this.lastHoveredTime - this.startTimeMs) / 1000,
-                    new JulianDate(),
-                );
+                this.goToHoveredPoint();
             }
             this.onLeftUp();
         },
@@ -1081,15 +975,7 @@ export default {
             if (this.showClickableTrajectory) {
                 if (this.isDragging) {
                     if (this.mouseIsOnPoint(movement.endPosition)) {
-                        this.$eventHub.$emit(
-                            "cesium-time-changed",
-                            this.lastHoveredTime,
-                        );
-                        this.viewer.clock.currentTime = JulianDate.addSeconds(
-                            this.getTimeStart(),
-                            (this.lastHoveredTime - this.startTimeMs) / 1000,
-                            new JulianDate(),
-                        );
+                        this.goToHoveredPoint();
                     }
                 } else if (this.mouseIsOnPoint(movement.endPosition)) {
                     this.viewer.container.style.cursor = "pointer";
@@ -1099,45 +985,24 @@ export default {
             }
         },
 
+        // plots and windows follow the time of the 3D view, in log ms
         onFrameUpdate() {
-            // emits in "boot_time_ms" units.
-            const { currentTime, startTime } = this.viewer.clock;
-            const newFrameTime =
-                JulianDate.secondsDifference(currentTime, startTime) * 1000 +
-                this.startTimeMs;
-            if (newFrameTime === this.lastEmitted) {
-                // False alarm.
+            const { clock } = this.viewer;
+            if (this.flightClock.start === undefined) {
                 return;
             }
-            this.lastEmitted = newFrameTime;
-            this.$eventHub.$emit("cesium-time-changed", newFrameTime);
-            if (
-                this.viewer.clock.currentTime < this.timelineStart ||
-                this.viewer.clock.currentTime > this.timelineStop
-            ) {
-                this.viewer.clock.currentTime = this.timelineStart.clone();
+            const time = this.flightClock.toMs(clock.currentTime);
+            if (time === this.lastEmitted) {
+                return;
             }
-        },
-
-        cesiumTimeToMs(time) {
-            let result = time.secondsOfDay - this.start.secondsOfDay;
-            if (result < 0) {
-                result += 86400;
-            }
-            return this.startTimeMs + result * 1000;
-        },
-
-        msToCesiumTime(ms) {
-            return JulianDate.addSeconds(
-                this.start,
-                (ms - this.startTimeMs) / 1000,
-                new JulianDate(),
-            );
+            this.lastEmitted = time;
+            this.$eventHub.$emit("cesium-time-changed", time);
+            this.flightClock.keepInView(clock);
         },
 
         showAttitude(time) {
             this.viewer.scene.requestRender();
-            this.viewer.clock.currentTime = this.msToCesiumTime(time);
+            this.viewer.clock.currentTime = this.flightClock.toTime(time);
         },
 
         processTrajectory() {
@@ -1166,31 +1031,16 @@ export default {
                     Cartographic.fromDegrees(pos[0], pos[1], pos[2]),
                 );
             }
-            this.flightTimeZone = zoneOfFlight(this.points);
-            // process time_boot_ms into cesium time
-            this.startTimeMs = getMinTime(this.points);
-            const timespan = getMaxTime(this.points) - this.startTimeMs;
-            this.state.timeRange = [
-                this.startTimeMs,
-                this.startTimeMs + timespan,
-            ];
-            const viewer = this.viewer;
-            this.start = this.getTimeStart();
-            this.applyLighting();
-            this.stop = JulianDate.addSeconds(
-                this.start,
-                Math.round(timespan / 1000),
-                new JulianDate(),
+            this.state.timeRange = this.flightClock.setFlight(
+                this.points,
+                this.state.metadata,
             );
-            // Make sure viewer is at the desired time.
-            viewer.clock.startTime = this.start.clone();
-            this.timelineStart = this.start;
-            this.timelineStop = this.stop;
-            viewer.clock.stopTime = this.stop.clone();
-            viewer.clock.clockRange = ClockRange.LOOP_STOP;
-            viewer.clock.multiplier = 1;
-            // Set timeline to simulation bounds
-            viewer.timeline.zoomTo(this.start, this.stop);
+            this.applyLighting();
+            this.flightClock.play(this.viewer.clock);
+            this.viewer.timeline.zoomTo(
+                this.flightClock.start,
+                this.flightClock.stop,
+            );
             // clean entities
             if (this.clickableTrajectory !== null) {
                 this.clickableTrajectory.removeAll();
@@ -1254,15 +1104,15 @@ export default {
             return sampledPosition(
                 this.points,
                 this.pointToCartesian,
-                this.msToCesiumTime,
+                this.flightClock.toTime,
             );
         },
         createModelEntity(positionProp, orientationProp) {
             return this.viewer.entities.add({
                 availability: new TimeIntervalCollection([
                     new TimeInterval({
-                        start: this.start,
-                        stop: this.stop,
+                        start: this.flightClock.start,
+                        stop: this.flightClock.stop,
                     }),
                 ]),
                 position: positionProp,
@@ -1287,7 +1137,7 @@ export default {
                 points: this.points,
                 position: this.sampledPos,
                 toPosition: this.pointToCartesian,
-                toTime: this.msToCesiumTime,
+                toTime: this.flightClock.toTime,
             });
             this.model = this.createModelEntity(
                 this.sampledPos,
@@ -1342,9 +1192,7 @@ export default {
                     this.availableColorCoders[this.selectedColorCoder];
             }
             // Time range visible on the timeline
-            const startTime = this.cesiumTimeToMs(this.timelineStart);
-            const endTime = this.cesiumTimeToMs(this.timelineStop);
-            const points = this.getPointsInTimeRange(startTime, endTime);
+            const points = this.getPointsInTimeRange(...this.shownRange());
             this.updateTrajectoryPrimitive(
                 linesPrimitive(groupPointsByColor(points)),
             );
@@ -1409,19 +1257,6 @@ export default {
                 return new Color(1, 1, 1, 1);
             }
             return this.colorCoder.getColor(time);
-        },
-        getMode(time) {
-            for (const mode in this.state.flightModeChanges) {
-                if (this.state.flightModeChanges[mode][0] > time) {
-                    if (mode - 1 < 0) {
-                        return this.state.flightModeChanges[0][1];
-                    }
-                    return this.state.flightModeChanges[mode - 1][1];
-                }
-            }
-            return this.state.flightModeChanges[
-                this.state.flightModeChanges.length - 1
-            ][1];
         },
         updateVisibility() {
             this.waypoints.show = this.showWaypoints;
@@ -1506,18 +1341,18 @@ export default {
             // Vehicle that flies the comparison track on the shared clock, tinted with the
             // source's color so it can be told apart from the primary vehicle. Lets you read
             // each source's position at the same instant in time.
-            if (this.start !== undefined && this.stop !== undefined) {
+            if (this.flightClock.start !== undefined) {
                 const comparisonModel = this.viewer.entities.add({
                     availability: new TimeIntervalCollection([
                         new TimeInterval({
-                            start: this.start,
-                            stop: this.stop,
+                            start: this.flightClock.start,
+                            stop: this.flightClock.stop,
                         }),
                     ]),
                     position: sampledPosition(
                         points,
                         this.trackPointToCartesian,
-                        this.msToCesiumTime,
+                        this.flightClock.toTime,
                     ),
                     orientation: this.sampledOrientation,
                     model: {

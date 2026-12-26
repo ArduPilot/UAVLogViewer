@@ -8,9 +8,8 @@ done; next come the optimization and the 2.0.0 release.
 
 ## Phase 5 — optimize
 
-- [ ] Finish splitting `CesiumViewer.vue` (1686 lines): the clock and the
-      timeline are left. SonarQube's leftovers: an `await` inside a loop
-      there, and functions with 8–9 parameters in `bathymetry.js`.
+- [ ] SonarQube's leftovers: an `await` inside a loop in `CesiumViewer.vue`, and
+      functions with 8–9 parameters in `bathymetry.js`.
 - [ ] Starting Cesium stops the page several times, up to 1 s each: the plots
       and the menu can be used meanwhile, but not smoothly.
 - [ ] Merge the duplicated code of `Plotly.vue` and `PlotlyPopup.vue`

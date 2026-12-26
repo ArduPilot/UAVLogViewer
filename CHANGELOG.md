@@ -50,6 +50,8 @@ The work is split in two:
 - Every vehicle is drawn at its real size, one meter to a glTF unit. The submarine was a
   third too small, the "+" quad and the copter without a model of its own less than half
   as large as a real one, and the boat and the helicopter a tenth too large.
+- Zooming the timeline draws the track once, when it stops, instead of at every step.
+- Logs longer than a day keep their times in the 3D view.
 - Without detailed terrain (offline, for example), the view opens on the flight, and Home
   goes back to it: both showed empty ground.
 - The vehicle no longer jumps to level when it points straight up or down, in logs with
@@ -232,9 +234,9 @@ The work is split in two:
   and Stylelint 17 to 18.
 - `src/` is organized by feature: `app`, `features`, `shared` and `assets`.
   Imports from another folder use `@/`.
-- The 3D view's toolbar, map list, bathymetry, track lines, mission, fences and
-  vehicle motion are in their own files, out of `CesiumViewer.vue` (2967 to 1690
-  lines).
+- The 3D view's toolbar, map list, bathymetry, track lines, mission, fences,
+  vehicle motion, clock and timeline are in their own files, out of `CesiumViewer.vue`
+  (2967 to 1519 lines).
 - The sidebar's styles no longer reach the rest of the app: each component has its own.
 - Over 30 unused packages removed. Only `serve` is needed at runtime.
 - bootstrap-vue, vue-flight-indicators, file-saver, d3 and int64-buffer replaced
