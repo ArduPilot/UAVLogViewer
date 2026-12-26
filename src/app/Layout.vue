@@ -322,8 +322,9 @@ export default {
 
         extractTimeline() {
             if (this.state.flightModeChanges.length === 0) {
-                this.state.flightModeChanges =
-                    this.dataExtractor.extractFlightModes(this.state.messages);
+                this.state.flightModeChanges = keepRaw(
+                    this.dataExtractor.extractFlightModes(this.state.messages),
+                );
             }
             delete this.state.messages.MODE;
 

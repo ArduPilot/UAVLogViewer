@@ -266,6 +266,9 @@ export default {
                 clock.shouldAnimate = false;
             }
             this.viewer.useDefaultRenderLoop = shown;
+            if (shown && this.trajectoryStale) {
+                this.updateAndPlotTrajectory();
+            }
             this.viewer.scene.requestRender();
         },
         // The model scale is read through CallbackProperty; just redraw (requestRenderMode)
@@ -1208,6 +1211,11 @@ export default {
             if (!this.colorCoder) {
                 this.colorCoder =
                     this.availableColorCoders[this.selectedColorCoder];
+            }
+            // hidden, the zooms of the plots do not wait for it: once it is shown
+            this.trajectoryStale = !this.state.showMap;
+            if (this.trajectoryStale) {
+                return;
             }
             // Time range visible on the timeline
             const points = this.getPointsInTimeRange(...this.shownRange());

@@ -73,6 +73,8 @@ The work is split in two:
 - The time zone is next to the date; it was cut under the time line.
 - The legend and the time line below the plot go from edge to edge, and its handles are bigger.
 - The name of a flight mode stays on screen when its start is not.
+- A zoom is faster. It no longer works out the track of a hidden 3D view, which is drawn when
+  the view is shown.
 - Plots added together have different colors.
 - The image of a plot (PNG) has its name, legend, axes and data, without the time line below,
   at twice the size and with the name of the log.
