@@ -50,6 +50,8 @@ The work is split in two:
 - Every vehicle is drawn at its real size, one meter to a glTF unit. The submarine was a
   third too small, the "+" quad and the copter without a model of its own less than half
   as large as a real one, and the boat and the helicopter a tenth too large.
+- Without detailed terrain (offline, for example), the view opens on the flight, and Home
+  goes back to it: both showed empty ground.
 - The vehicle no longer jumps to level when it points straight up or down, in logs with
   quaternions.
 - The clock shows the time at the flight, not at the camera. DataFlash logs start

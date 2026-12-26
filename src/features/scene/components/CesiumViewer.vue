@@ -916,7 +916,8 @@ export default {
                     Number.isFinite(p[1]) &&
                     Number.isFinite(p[2])
                 ) {
-                    cartesians.push(Cartesian3.fromDegrees(p[0], p[1], p[2]));
+                    // where it is drawn, altitude offset included
+                    cartesians.push(this.pointToCartesian(p));
                 }
             }
             if (cartesians.length === 0) {
