@@ -310,6 +310,7 @@ export default {
         this.instruction = "";
         this.$eventHub.$on("togglePlot", this.togglePlot);
         this.$eventHub.$on("addPlots", this.addPlots);
+        this.$eventHub.$emit("plotReady");
     },
     beforeUnmount() {
         this.$eventHub.$off("cesium-time-changed", this.setCursorTime);

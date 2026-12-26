@@ -87,13 +87,19 @@ export default defineConfig(({ command, mode }) => ({
                 codeSplitting: {
                     // module ids use forward slashes, also on Windows
                     groups: [
-                        { name: "cesium", test: /node_modules\/@?cesium\// },
-                        { name: "plotly", test: /node_modules\/plotly\.js\// },
                         {
                             name: "vue",
                             test: /node_modules\/(@vue|vue|vue-router)\//,
                         },
-                        { name: "vendor", test: /node_modules\// },
+                        // before Cesium and Plotly, which take their dependencies with them: the
+                        // first screen would download both for the ones it shares with them
+                        {
+                            name: "vendor",
+                            test: /node_modules\//,
+                            tags: ["$initial"],
+                        },
+                        { name: "cesium", test: /node_modules\/@?cesium\// },
+                        { name: "plotly", test: /node_modules\/plotly\.js\// },
                     ],
                 },
             },

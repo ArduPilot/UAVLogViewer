@@ -8,9 +8,6 @@ done; next come the optimization and the 2.0.0 release.
 
 ## Phase 5 — optimize
 
-- [ ] Load Cesium and Plotly only when needed (`defineAsyncComponent`):
-      today the first screen downloads Cesium (4.2 MB), Plotly (1.1 MB)
-      and the app (3.1 MB).
 - [ ] Shrink the app chunk: the MAVLink binding and the XML docs load on
       the main thread.
 - [ ] Consistent vehicle models: scale `sub-bluerov.glb` in the file

@@ -1,3 +1,5 @@
+import { Color } from "cesium";
+
 export default class ColorCoderMode {
     requiredMessages = [];
 
@@ -10,6 +12,9 @@ export default class ColorCoderMode {
         if (this.modesSource !== this.state.flightModeChanges) {
             this.modesSource = this.state.flightModeChanges;
             this.setOfModes = this.calculateSetOfModes();
+            this.colors = this.setOfModes.map((_, i) =>
+                Color.fromCssColorString(this.state.cssColors[i]),
+            );
         }
         return this.setOfModes;
     }
@@ -26,7 +31,9 @@ export default class ColorCoderMode {
     }
 
     getColor(time) {
-        return this.state.colors[this.modes.indexOf(this.getMode(time))];
+        // reading the modes first: that computes the colors of a new log
+        const index = this.modes.indexOf(this.getMode(time));
+        return this.colors[index];
     }
 
     getMode(time) {

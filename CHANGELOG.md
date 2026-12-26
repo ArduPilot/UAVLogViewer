@@ -82,6 +82,10 @@ The work is split in two:
 
 ### Logs
 
+- The first screen downloads less than half: 0.9 MB instead of 2.5, compressed.
+  The plots' code (Plotly) downloads right after it, so a log can still be plotted
+  if the connection is lost, and the 3D view's (Cesium) when a log starts to load.
+  If a download fails, the view says so and tries again the next time it is shown.
 - DJI: newer aircraft and correct dates for recent ones (a Mini 4 Pro log started
   in 1970). Two fields changed name: `isGpdUsed` is `isGpsUsed`, and
   `isAcceletorOverRange` is `isAccelerometerOverRange`.

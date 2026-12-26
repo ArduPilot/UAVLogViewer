@@ -74,7 +74,6 @@
                             v-if="
                                 state.mapAvailable && mapOk && !state.mapError
                             "
-                            ref="cesiumViewer"
                         />
                         <div v-if="state.mapError" class="map-error-container">
                             <i class="fa-solid fa-triangle-exclamation"></i>
@@ -106,9 +105,9 @@
 </template>
 
 <script>
+import { defineAsyncComponent, h } from "vue";
 import isOnline from "is-online";
-import Plotly from "@/features/plot/components/Plotly.vue";
-import CesiumViewer from "@/features/scene/components/CesiumViewer.vue";
+import { holdPlots } from "@/features/plot/lib/heldPlots.js";
 import Sidebar from "@/features/sidebar/components/Sidebar.vue";
 import RcInputsViewer from "@/features/widgets/instances/RcInputsViewer.vue";
 import ParamViewer from "@/features/widgets/instances/ParamViewer.vue";
@@ -117,7 +116,6 @@ import DeviceIDViewer from "@/features/widgets/instances/DeviceIDViewer.vue";
 import AttitudeViewer from "@/features/widgets/instances/AttitudeWidget.vue";
 import { keepRaw, store } from "@/shared/stores/index.js";
 import LoadingVeil from "@/shared/ui/LoadingVeil.vue";
-import { Color } from "cesium";
 import colormap from "colormap";
 import { DataflashDataExtractor } from "@/features/loader/extractors/dataflashDataExtractor";
 import { MavlinkDataExtractor } from "@/features/loader/extractors/mavlinkDataExtractor";
@@ -129,6 +127,35 @@ import EkfHelperTool from "@/features/widgets/instances/EkfHelperTool.vue";
 
 // any other log type is DataFlash
 const EXTRACTORS = { tlog: MavlinkDataExtractor, dji: DjiDataExtractor };
+
+// Plotly and Cesium are most of the app's code, so the first screen does not wait for them. Plotly
+// downloads right after it: a log can then be plotted without a connection. Cesium, which needs one
+// anyway (its workers, the models, the map), downloads when a log starts to load.
+const importPlot = () => import("@/features/plot/components/Plotly.vue");
+const importScene = () =>
+    import("@/features/scene/components/CesiumViewer.vue");
+
+const Plotly = defineAsyncComponent({
+    loader: importPlot,
+    delay: 0,
+    loadingComponent: () => h(LoadingVeil, { label: "Loading the plot" }),
+    errorComponent: () =>
+        h(
+            "p",
+            { class: "nothing-shown", role: "alert" },
+            "The plot could not be downloaded. Check the connection and show it again, or reload the page.",
+        ),
+});
+const CesiumViewer = defineAsyncComponent({
+    loader: () =>
+        importScene().catch((error) => {
+            store.mapError =
+                "The 3D view could not be downloaded. Check the connection and show it again, or reload the page.";
+            throw error;
+        }),
+    delay: 0,
+    loadingComponent: () => h(LoadingVeil, { label: "Loading the 3D view" }),
+});
 
 export default {
     name: "Home",
@@ -185,6 +212,14 @@ export default {
         },
     },
     watch: {
+        // 0: a log starts to download or to be parsed
+        "state.processPercentage"(percentage) {
+            if (percentage === 0) {
+                this.heldPlots.clear();
+                this.download(importPlot);
+                this.download(importScene);
+            }
+        },
         "state.showMap"(shown) {
             if (shown) {
                 // after an error, showing it again tries again
@@ -194,6 +229,7 @@ export default {
         },
     },
     created() {
+        this.heldPlots = holdPlots(this.$eventHub);
         this.$eventHub.$on("messagesDoneLoading", this.extractFlightData);
         this.$eventHub.$on("cesium-time-changed", this.seekParams);
         this.$eventHub.$on("cesium-time-changed", this.rememberTime);
@@ -207,7 +243,13 @@ export default {
             this.state.isOnline = a;
         });
     },
+    mounted() {
+        // Safari has no requestIdleCallback
+        const whenIdle = globalThis.requestIdleCallback ?? setTimeout;
+        whenIdle(() => this.download(importPlot));
+    },
     beforeUnmount() {
+        this.heldPlots.stop();
         window.removeEventListener("beforeunload", this.warnOfPlots);
         this.$eventHub.$off("messagesDoneLoading", this.extractFlightData);
         this.$eventHub.$off("cesium-time-changed", this.seekParams);
@@ -215,6 +257,11 @@ export default {
         this.$eventHub.$off("hoveredTime", this.rememberTime);
     },
     methods: {
+        // Ahead of the view that needs it. If it fails, the view tries again when it opens, and
+        // says so.
+        download(importView) {
+            importView().catch((error) => console.warn(error));
+        },
         // Closing or reloading the page loses the plots: the browser asks first. Inside another
         // page it is that page's business.
         warnOfPlots(event) {
@@ -241,7 +288,7 @@ export default {
             }
             delete this.state.messages.MSG;
 
-            if (this.state.colors.length === 0) {
+            if (this.state.cssColors.length === 0) {
                 this.generateColorMMap();
             }
             this.extractAttitudeData();
@@ -410,22 +457,13 @@ export default {
         },
 
         generateColorMMap() {
-            const colorMapOptions = {
+            // the 3D view and the plots color the flight modes with it
+            this.state.cssColors = colormap({
                 colormap: "hsv",
                 nshades: Math.max(11, this.setOfModes.length),
                 format: "rgbaString",
                 alpha: 1,
-            };
-            // colormap used on legend.
-            this.state.cssColors = colormap(colorMapOptions);
-
-            // colormap used on Cesium
-            colorMapOptions.format = "float";
-            this.state.colors = keepRaw(
-                colormap(colorMapOptions).map(
-                    (rgba) => new Color(rgba[0], rgba[1], rgba[2]),
-                ),
-            );
+            });
         },
     },
 };

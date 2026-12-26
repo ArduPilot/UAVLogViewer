@@ -4,7 +4,7 @@ import { markRaw, nextTick, reactive, toRaw } from "vue";
 import { eventHub } from "@/shared/lib/eventHub.js";
 
 // Log data the app only replaces, never edits in place (messages, trajectories, attitudes,
-// parameters, plot data, Cesium colors): Vue keeps it as it is instead of proxying every object
+// parameters, plot data): Vue keeps it as it is instead of proxying every object
 // and array in it. Assigning it to the store still updates whatever shows it.
 export function keepRaw(value) {
     return value !== null && typeof value === "object" ? markRaw(value) : value;
@@ -30,7 +30,6 @@ export const store = reactive({
     file: null,
     events: [],
     cssColors: [],
-    colors: [],
     mapAvailable: false,
     mission: [],
     fences: [],
@@ -200,7 +199,6 @@ export function resetLogState() {
         replacedPlots: [],
         plotCache: {},
         // the mode color palette is sized for the log's flight modes
-        colors: [],
         cssColors: [],
     });
     // params is not reactive: widgets that list it recompute on this event, and would otherwise

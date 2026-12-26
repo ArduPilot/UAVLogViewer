@@ -1,6 +1,5 @@
 import { createRouter, createWebHashHistory } from "vue-router";
 import Layout from "@/app/Layout.vue";
-import PlotlyPopup from "@/features/plot/components/PlotlyPopup.vue";
 
 // hash URLs (/#/, /#/plot) as with Vue Router 3's default mode
 export default createRouter({
@@ -14,7 +13,9 @@ export default createRouter({
         {
             path: "/plot",
             name: "Plot",
-            component: PlotlyPopup,
+            // only the detached plot windows need it
+            component: () =>
+                import("@/features/plot/components/PlotlyPopup.vue"),
         },
         {
             path: "/v/:id",
