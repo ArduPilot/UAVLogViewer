@@ -84,11 +84,6 @@ import {
     NearFarScalar,
     SingleTileImageryProvider,
     Rectangle,
-    GeometryInstance,
-    PolylineGeometry,
-    ColorGeometryInstanceAttribute,
-    PolylineColorAppearance,
-    Primitive,
     ShaderSource,
     CallbackProperty,
 } from "cesium";
@@ -117,6 +112,10 @@ import { logStartTime, zoneOfFlight } from "@/shared/lib/flightTime.js";
 import { bathymetryEntity } from "@/features/scene/lib/bathymetry.js";
 import { createImageryProviders } from "@/features/scene/lib/imageryProviders.js";
 import { addToolbar, showFollowing } from "@/features/scene/lib/toolbar.js";
+import {
+    groupPointsByColor,
+    linesPrimitive,
+} from "@/features/scene/lib/trackLines.js";
 import { loadTerrainProvider } from "@/features/scene/lib/terrainProvider.js";
 
 // Quantized-mesh terrain (terrainProvider.js) + non-ion imagery: no Cesium ion token required.
@@ -1506,10 +1505,6 @@ export default {
                 }, 3000);
             }
         },
-        // =========================================================================
-        // 1. TRAJECTORY POINTS WITHIN THE TIME RANGE
-        // =========================================================================
-
         getPointsInTimeRange(startTimeMs, endTimeMs) {
             const isBoat = this.state.vehicle === "boat";
             const pointsInRange = [];
@@ -1529,101 +1524,19 @@ export default {
             return pointsInRange;
         },
 
-        // =========================================================================
-        // 2. GROUP POINTS INTO SEGMENTS BY COLOR (a new color starts a new segment)
-        // =========================================================================
-
-        groupPointsByColor(points) {
-            if (points.length === 0) return [];
-            const segments = [];
-            let currentSegment = {
-                positions: [points[0].position],
-                color: points[0].color,
-            };
-            for (let i = 1; i < points.length; i++) {
-                const point = points[i];
-                if (Color.equals(point.color, currentSegment.color)) {
-                    currentSegment.positions.push(point.position);
-                } else {
-                    segments.push(currentSegment);
-                    currentSegment = {
-                        positions: [
-                            currentSegment.positions[
-                                currentSegment.positions.length - 1
-                            ],
-                            point.position,
-                        ],
-                        color: point.color,
-                    };
-                }
-            }
-            segments.push(currentSegment);
-            return segments;
-        },
-
-        // =========================================================================
-        // 3. GEOMETRY INSTANCE FOR ONE SEGMENT
-        // =========================================================================
-
-        createPolylineGeometryInstance(positions, color, width = 3) {
-            return new GeometryInstance({
-                geometry: new PolylineGeometry({
-                    positions,
-                    width,
-                }),
-                attributes: {
-                    color: ColorGeometryInstanceAttribute.fromColor(color),
-                },
-            });
-        },
-
-        // =========================================================================
-        // 4. GEOMETRY INSTANCES FOR ALL SEGMENTS
-        // =========================================================================
-
-        buildGeometryInstancesFromSegments(segments) {
-            const instances = [];
-            for (const seg of segments) {
-                if (seg.positions.length > 1) {
-                    instances.push(
-                        this.createPolylineGeometryInstance(
-                            seg.positions,
-                            seg.color,
-                        ),
-                    );
-                }
-            }
-            return instances;
-        },
-
-        // =========================================================================
-        // 5. TRAJECTORY PRIMITIVE IN THE SCENE
-        // =========================================================================
-
-        updateTrajectoryPrimitive(instances) {
+        // null: nothing to draw
+        updateTrajectoryPrimitive(primitive) {
             // Remove the previous primitive, if any
             if (this.trajectoryPrimitive) {
                 this.viewer.scene.primitives.remove(this.trajectoryPrimitive);
             }
-            // Nothing to draw without instances or with the trajectory hidden
-            if (!this.showTrajectory || instances.length === 0) {
-                this.viewer.scene.requestRender();
-                return;
+            if (this.showTrajectory && primitive) {
+                this.trajectoryPrimitive = primitive;
+                this.viewer.scene.primitives.add(primitive);
+                this.viewer.scene.primitives.raiseToTop(primitive);
             }
-            // Create the new primitive
-            this.trajectoryPrimitive = new Primitive({
-                geometryInstances: instances,
-                appearance: new PolylineColorAppearance(),
-            });
-            this.viewer.scene.primitives.add(this.trajectoryPrimitive);
-            this.viewer.scene.primitives.raiseToTop(this.trajectoryPrimitive);
             this.viewer.scene.requestRender();
         },
-
-        // =========================================================================
-        // 6. updateAndPlotTrajectory
-        // =========================================================================
-
         async updateAndPlotTrajectory() {
             if (!this.viewer) {
                 return;
@@ -1636,14 +1549,10 @@ export default {
             // Time range visible on the timeline
             const startTime = this.cesiumTimeToMs(this.timelineStart);
             const endTime = this.cesiumTimeToMs(this.timelineStop);
-            // Filter the points
-            const pointsInRange = this.getPointsInTimeRange(startTime, endTime);
-            // Group them by color
-            const segments = this.groupPointsByColor(pointsInRange);
-            // Build the geometry instances
-            const instances = this.buildGeometryInstancesFromSegments(segments);
-            // Update the primitive in the scene
-            this.updateTrajectoryPrimitive(instances);
+            const points = this.getPointsInTimeRange(startTime, endTime);
+            this.updateTrajectoryPrimitive(
+                linesPrimitive(groupPointsByColor(points)),
+            );
         },
 
         async plotMission(points) {
@@ -1970,18 +1879,7 @@ export default {
                 return;
             }
             const color = Color.fromCssColorString(colors[idx % colors.length]);
-            const primitive = new Primitive({
-                geometryInstances: new GeometryInstance({
-                    geometry: new PolylineGeometry({
-                        positions,
-                        width: 3.0,
-                    }),
-                    attributes: {
-                        color: ColorGeometryInstanceAttribute.fromColor(color),
-                    },
-                }),
-                appearance: new PolylineColorAppearance(),
-            });
+            const primitive = linesPrimitive([{ positions, color }]);
             this.viewer.scene.primitives.add(primitive);
             this.comparisonPrimitives.push(primitive);
 

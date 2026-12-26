@@ -151,6 +151,8 @@ The work is split in two:
   and Stylelint 17 to 18.
 - `src/` is organized by feature: `app`, `features`, `shared` and `assets`.
   Imports from another folder use `@/`.
+- The 3D view's toolbar, map list, bathymetry and track lines are in their own
+  files, out of `CesiumViewer.vue` (2967 to 2061 lines).
 - Over 30 unused packages removed. Only `serve` is needed at runtime.
 - bootstrap-vue, vue-flight-indicators, file-saver, d3 and int64-buffer replaced
   by small modules of our own or by code the app already had.

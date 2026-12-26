@@ -37,9 +37,10 @@ come the visual consistency, the optimization and the 2.0.0 release.
 - [ ] Consistent vehicle models: scale `bluerovsimple.glb` in the file
       and drop the code special case (fork issue #1); check sizes and axes
       of all models (fork issue #3).
-- [ ] Split the 2700-line `CesiumViewer.vue` into modules. This also
-      clears SonarQube's leftovers there: the bathymetry functions with
-      8–9 parameters and an `await` inside a loop.
+- [ ] Finish splitting `CesiumViewer.vue` (2060 lines): the vehicle's position
+      and orientation, the mission and the fences, and the clock and timeline
+      are left. SonarQube's leftovers: an `await` inside a loop there, and
+      functions with 8–9 parameters in `bathymetry.js`.
 - [ ] Merge the duplicated code of `Plotly.vue` and `PlotlyPopup.vue`
       (mode bands, zoom, CSV, cursor).
 - [ ] Cognitive complexity: lower SonarJS's limit once the splits are
