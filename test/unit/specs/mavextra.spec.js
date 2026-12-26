@@ -8,11 +8,12 @@ const GPS_RAW_INT = { fix_type: 3, lat: -353632621, lon: 1491652374, cog: 0 };
 const ATT = { Roll: 5, Pitch: -3, Yaw: 80 };
 const MAG = { MagX: 120, MagY: -230, MagZ: -480 };
 
-const expectVector = (actual, expected) => {
-    expect(actual.x).toBeCloseTo(expected[0], 2);
-    expect(actual.y).toBeCloseTo(expected[1], 2);
-    expect(actual.z).toBeCloseTo(expected[2], 2);
-};
+const vector = (x, y, z) =>
+    expect.objectContaining({
+        x: expect.closeTo(x, 2),
+        y: expect.closeTo(y, 2),
+        z: expect.closeTo(z, 2),
+    });
 
 beforeEach(() => globalThis.resetFilterState());
 
@@ -28,17 +29,15 @@ test("gravity, from MAVLink and DataFlash", () => {
 
 test("magnetic field expected from the magnetometer's heading", () => {
     expect(globalThis.mag_yaw(GPS, ATT, MAG)).toBeCloseTo(64.73163, 3);
-    expectVector(
-        globalThis.expected_mag_yaw(GPS, ATT, MAG),
-        [118.75171, -234.13736, -516.9779],
+    expect(globalThis.expected_mag_yaw(GPS, ATT, MAG)).toEqual(
+        vector(118.75171, -234.13736, -516.9779),
     );
 });
 
 test("earth field error, also after a log from another place", () => {
     const NKF2 = { MN: 250, ME: 50, MD: -500 };
-    expectVector(
-        globalThis.earth_field_error(GPS, NKF2),
-        [17.23543, -2.25255, 28.4683],
+    expect(globalThis.earth_field_error(GPS, NKF2)).toEqual(
+        vector(17.23543, -2.25255, 28.4683),
     );
     globalThis.resetFilterState();
     const other = globalThis.expected_earth_field({ ...GPS, Lat: 0, Lng: -78 });
@@ -72,7 +71,9 @@ test("body rates from the simulator", () => {
         { Roll: 1.5, Pitch: 1, Yaw: 32, TimeUS: 1100000 },
         { Roll: 2.5, Pitch: 0.5, Yaw: 33, TimeUS: 1200000 },
     ].map((sample) => globalThis.sim_body_rates(sample));
-    expectVector(rates[0], [0, 0, 0]);
-    expectVector(rates[1], [0.08117, -0.16534, 0.35346]);
-    expectVector(rates[2], [0.17301, -0.07957, 0.17817]);
+    expect(rates).toEqual([
+        vector(0, 0, 0),
+        vector(0.08117, -0.16534, 0.35346),
+        vector(0.17301, -0.07957, 0.17817),
+    ]);
 });

@@ -40,7 +40,7 @@ export default [
             },
         },
         rules: {
-            // Property names come from MAVLink, DataFlash, Plotly and Nightwatch (snake_case);
+            // Property names come from MAVLink, DataFlash and Plotly (snake_case);
             // our own identifiers are still checked
             camelcase: ["error", { properties: "never", ignoreGlobals: true }],
             // stricter than its recommended 15
@@ -82,23 +82,14 @@ export default [
         files: [
             "scripts/**/*.js",
             "*.js",
-            "*.cjs",
-            "test/e2e/*.js",
+            "test/e2e/**/*.js",
             "test/bench/*.js",
         ],
         languageOptions: { globals: globals.node },
     },
     {
-        files: ["**/*.cjs"],
-        languageOptions: { sourceType: "commonjs" },
-    },
-    {
         files: ["test/unit/**/*.js"],
         languageOptions: { globals: { ...globals.vitest, ...globals.node } },
-    },
-    {
-        files: ["test/e2e/**/*.js"],
-        languageOptions: { globals: globals.nightwatch },
     },
     prettier,
 ];

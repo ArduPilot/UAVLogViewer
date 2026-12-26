@@ -161,8 +161,8 @@ test("cuts the log at the heartbeats, before their time", () => {
     reader.readType("HEARTBEAT");
     const size = beat.length + 8;
     expect(reader.slice(500, 2500).byteOffset).toBe(size);
-    expect(reader.slice(500, 2500).length).toBe(size * 2);
-    expect(reader.slice(-1, 9000).length).toBe(size * 4);
+    expect(reader.slice(500, 2500)).toHaveLength(size * 2);
+    expect(reader.slice(-1, 9000)).toHaveLength(size * 4);
     // before any view has a time range
-    expect(reader.slice(-Infinity, Infinity).length).toBe(size * 4);
+    expect(reader.slice(-Infinity, Infinity)).toHaveLength(size * 4);
 });

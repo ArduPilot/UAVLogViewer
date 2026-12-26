@@ -39,15 +39,15 @@ npm install
 
 Daily commands:
 
-| Command         | Purpose                                                                       |
-| --------------- | ----------------------------------------------------------------------------- |
-| `npm run dev`   | Vite dev server at <http://localhost:8080> with HMR                           |
-| `npm run build` | Production build to `dist/`                                                   |
-| `npm start`     | Serve the built `dist/` on port 8080                                          |
-| `npm run unit`  | Vitest unit tests                                                             |
-| `npm run e2e`   | Nightwatch end-to-end (headless Chrome; add `-- --env edgeHeadless` for Edge) |
-| `npm run bench` | Performance of the build: loading, 3D view, plots (see `test/bench/bench.js`) |
-| `npm test`      | Unit + e2e                                                                    |
+| Command         | Purpose                                                                                       |
+| --------------- | --------------------------------------------------------------------------------------------- |
+| `npm run dev`   | Vite dev server at <http://localhost:8080> with HMR                                           |
+| `npm run build` | Production build to `dist/`                                                                   |
+| `npm start`     | Serve the built `dist/` on port 8080                                                          |
+| `npm run unit`  | Vitest unit tests                                                                             |
+| `npm run e2e`   | Playwright end-to-end in Edge or Chrome, and Firefox (once: `npx playwright install firefox`) |
+| `npm run bench` | Performance of the build: loading, 3D view, plots (see `test/bench/bench.js`)                 |
+| `npm test`      | Unit + e2e                                                                                    |
 
 ## Container development
 

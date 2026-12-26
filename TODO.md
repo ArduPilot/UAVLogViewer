@@ -6,11 +6,6 @@ optimization are done; next comes the 2.0.0 release.
 
 ---
 
-## Housekeeping
-
-- [ ] Run the Nightwatch e2e on the Vite build (skipped: it loads the
-      page online and reports a visit to ArduPilot's analytics).
-
 ## Phase 6 — finish
 
 - [ ] Last look at the whole app once the sidebar is done: spacing and fonts.

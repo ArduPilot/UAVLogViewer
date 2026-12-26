@@ -10,7 +10,7 @@
         "start": "serve -s dist -l 8080 -c ../serve.json",
         "start:dev": "npm run dev",
         "unit": "vitest run --coverage",
-        "e2e": "npm run build && node test/e2e/runner.js",
+        "e2e": "npm run build && playwright test --config test/e2e/playwright.config.js",
         "bench": "node test/bench/bench.js",
         "test": "npm run unit && npm run e2e",
         "lint": "eslint .",
@@ -30,6 +30,7 @@
         "@fortawesome/fontawesome-free": "^7.3.1",
         "@fortawesome/free-solid-svg-icons": "^7.3.1",
         "@photostructure/tz-lookup": "^11.8.0",
+        "@playwright/test": "^1.66.1",
         "@vitejs/plugin-vue": "^6.1.2",
         "@vitest/coverage-v8": "^5.1.2",
         "autoprefixer": "^10.7.1",
@@ -55,7 +56,6 @@
         "luxon": "^3.7.2",
         "markdownlint-cli2": "^0.25.0",
         "neostandard": "^0.14.2",
-        "nightwatch": "^3.16.0",
         "plotly.js": "^4.4.0",
         "postcss-html": "^2.0.1",
         "prettier": "^3.10.3",
@@ -82,20 +82,12 @@
         "not ie 11"
     ],
     "overrides": {
-        "selenium-webdriver": "^4.51.0",
         "brace-expansion@1": ">=1.1.21",
         "compression": ">=1.8.2",
         "fast-uri": ">=3.1.8",
         "htmlparser2": ">=12.0.0",
         "katex": ">=0.18.2",
-        "lodash": ">=4.17.23",
-        "nightwatch": {
-            "jsdom": "$jsdom",
-            "semver": ">=7.8.6"
-        },
         "picomatch@2": ">=2.3.2",
-        "serialize-javascript": ">=7.0.5",
-        "smol-toml": ">=1.8.1",
-        "uuid": ">=11.1.1"
+        "smol-toml": ">=1.8.1"
     }
 }
