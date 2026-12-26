@@ -1,16 +1,5 @@
 <template>
     <div id="vuewrapper" style="height: 100%">
-        <template
-            v-if="(state.mapLoading && !state.mapError) || state.plotLoading"
-        >
-            <div id="waiting">
-                <atom-spinner
-                    :animation-duration="1000"
-                    :color="'#64e9ff'"
-                    :size="300"
-                />
-            </div>
-        </template>
         <RcInputsViewer
             v-if="state.mapAvailable && state.showMap && state.showRcInputs"
             @close="state.showRcInputs = false"
@@ -52,6 +41,10 @@
                     class="row"
                     :class="[state.showMap ? 'h-50' : 'h-100']"
                 >
+                    <LoadingVeil
+                        v-if="state.plotLoading"
+                        label="Loading the plot"
+                    />
                     <div class="col-12">
                         <Plotly />
                     </div>
@@ -61,6 +54,10 @@
                     class="row"
                     :class="[state.plotOn ? 'h-50' : 'h-100']"
                 >
+                    <LoadingVeil
+                        v-if="state.mapLoading && !state.mapError"
+                        label="Loading the 3D view"
+                    />
                     <div class="col-12 noPadding">
                         <CesiumViewer
                             v-if="
@@ -113,7 +110,7 @@ import MessageViewer from "@/features/widgets/instances/MessageViewer.vue";
 import DeviceIDViewer from "@/features/widgets/instances/DeviceIDViewer.vue";
 import AttitudeViewer from "@/features/widgets/instances/AttitudeWidget.vue";
 import { keepRaw, store } from "@/shared/stores/index.js";
-import { AtomSpinner } from "epic-spinners";
+import LoadingVeil from "@/shared/ui/LoadingVeil.vue";
 import { Color } from "cesium";
 import colormap from "colormap";
 import { DataflashDataExtractor } from "@/features/loader/extractors/dataflashDataExtractor";
@@ -132,7 +129,7 @@ export default {
         Sidebar,
         Plotly,
         CesiumViewer,
-        AtomSpinner,
+        LoadingVeil,
         RcInputsViewer,
         ParamViewer,
         MessageViewer,
@@ -424,6 +421,8 @@ body {
    rows inside it would start 12px early, under the sidebar */
 .row {
     --bs-gutter-x: 0;
+
+    position: relative; /* for its loading veil */
 }
 
 div .col-12 {
@@ -443,19 +442,6 @@ i .dropdown {
     padding-left: 4px;
     padding-right: 6px;
     max-height: 100%;
-}
-
-div #waiting {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 1000;
-    display: block;
-    background-color: black;
-    opacity: 0.75;
-    text-align: center;
 }
 
 .map-error-container {
@@ -507,13 +493,6 @@ div #waiting {
 
 .map-error-container button:active {
     background: #252b33;
-}
-
-/* ATOM SPINNER */
-
-div .atom-spinner {
-    margin: auto;
-    margin-top: 15%;
 }
 </style>
 <style>

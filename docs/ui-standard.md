@@ -151,6 +151,10 @@ color of the loading animation, over `rgb(91 100 117 / 40%)`. The percentage goe
 inside and the name of the task below. It goes away when the task ends, with no
 message; only errors leave a text.
 
+The plot and the 3D view, which cannot tell how much is left, show the atom of
+`LoadingVeil` (200px, `#64e9ff`, over black at 75%) on their own area only. The rest
+of the page stays usable.
+
 ## Errors
 
 Next to what failed: under the expression of a plot, under the drop zone for a file.
