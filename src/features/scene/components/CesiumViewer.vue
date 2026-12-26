@@ -940,7 +940,10 @@ export default {
         },
         onTimelineZoom(event) {
             this.flightClock.show(event.startJulian, event.endJulian);
-            this.state.timeRange = this.shownRange();
+            // Cesium also tells this when the timeline gets its flight: that is no zoom
+            if (this.state.timeRange || !this.flightClock.showsAll) {
+                this.state.timeRange = this.shownRange();
+            }
             this.updateTimelineColors();
 
             // the track once, when the zoom stops
@@ -1038,15 +1041,20 @@ export default {
                     Cartographic.fromDegrees(pos[0], pos[1], pos[2]),
                 );
             }
-            this.state.timeRange = this.flightClock.setFlight(
-                this.points,
-                this.state.metadata,
-            );
+            // A zoom made before (in the plots, for example) stays. Without one the plots are left with
+            // all their data: the flight here only begins with the first position.
+            const zoomed = this.flightClock.showsAll
+                ? null
+                : this.state.timeRange;
+            this.flightClock.setFlight(this.points, this.state.metadata);
+            if (zoomed) {
+                this.flightClock.show(...zoomed.map(this.flightClock.toTime));
+            }
             this.applyLighting();
             this.flightClock.play(this.viewer.clock);
             this.viewer.timeline.zoomTo(
-                this.flightClock.start,
-                this.flightClock.stop,
+                this.flightClock.shownStart,
+                this.flightClock.shownStop,
             );
             // clean entities
             if (this.clickableTrajectory !== null) {

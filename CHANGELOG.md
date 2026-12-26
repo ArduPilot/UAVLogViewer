@@ -58,6 +58,10 @@ The work is split in two:
   shows the plot again when reloaded, and also opens when the app is in a subfolder.
 - The time cursor of the plots stays on its time after a zoom, a resize or a new line.
 - "Events + Params" shows no parameters when none was changed, instead of all of them.
+- A zoom stays when the 3D view opens after it, and when the height offset or the colors
+  of the track change. The `?ranges=` of a link had no effect on the time for this.
+- The plots keep all their data when the 3D view opens: they lost what was logged before the
+  first position.
 - The 3D view opens with fewer stops, and shorter ones: the light of the sky on the
   vehicles is stored instead of worked out at every load, and their shaders are compiled
   once instead of twice. Vehicles no longer reflect the sky, so their colors have no

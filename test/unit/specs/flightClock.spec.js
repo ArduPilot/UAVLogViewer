@@ -45,6 +45,14 @@ test("a log without a date still plays", () => {
     expect(clock.toMs(clock.stop)).toBe(1000);
 });
 
+test("tells the whole flight from a part of it", () => {
+    expect(new FlightClock().showsAll).toBe(false);
+    const { clock } = clockOf([0, 100400]);
+    expect(clock.showsAll).toBe(true);
+    clock.show(clock.toTime(20000), clock.stop);
+    expect(clock.showsAll).toBe(false);
+});
+
 test("the part on the timeline plays over and over", () => {
     const { clock } = clockOf([0, 100000]);
     const cesium = new Clock();

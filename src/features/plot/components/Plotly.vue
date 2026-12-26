@@ -728,6 +728,7 @@ export default {
                 this.keptRange = this.plot.range;
             } else if (urlTimeRange) {
                 this.keptRange = urlTimeRange;
+                this.setTimeRange(urlTimeRange); // for the 3D view, too
                 urlTimeRange = null;
             }
             const axis = timeAxis(this.timeOrigin);

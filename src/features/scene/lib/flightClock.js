@@ -39,6 +39,17 @@ export class FlightClock {
         return [this.startMs, this.startMs + timespan];
     }
 
+    // whether the timeline shows the whole flight (to the second)
+    get showsAll() {
+        const same = (a, b) =>
+            Math.abs(JulianDate.secondsDifference(a, b)) <= 1;
+        return (
+            this.start !== undefined &&
+            same(this.start, this.shownStart) &&
+            same(this.stop, this.shownStop)
+        );
+    }
+
     // the timeline shows this part of the flight
     show(start, stop) {
         this.shownStart = start;
