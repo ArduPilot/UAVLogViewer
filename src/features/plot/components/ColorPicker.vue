@@ -188,6 +188,10 @@ export default {
     cursor: pointer;
 }
 
+.color-picker-custom i {
+    margin: 8px;
+}
+
 .color-picker-custom label:hover {
     background: color-mix(in srgb, #1a1e24 92%, white);
 }

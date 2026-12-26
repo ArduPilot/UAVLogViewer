@@ -221,7 +221,6 @@ Every other tool window uses the common shell.
 
 Sidebar tier — declared per file:
 
-- `Sidebar.vue` — `.menu-item` and `.menu-grid`: every button of the sidebar, its tabs included
 - `PlotSetup.vue` — axis toggle (`.axis-toggle`)
 - `ColorPicker.vue` — trigger, item cells
 - `SideBarMessageMenu.vue` — `#filterbox`
@@ -229,7 +228,7 @@ Sidebar tier — declared per file:
 
 Both tiers:
 
-- `shared/ui/controls.css` — focus, and the trash of a row (`.remove-button`, a 24px icon without a frame)
+- `shared/ui/controls.css` — focus, the trash of a row (`.remove-button`, a 24px icon without a frame), and every button of the sidebar (`.menu-item`, in a `.menu-grid`)
 
 Widget tier — declared once, shared:
 

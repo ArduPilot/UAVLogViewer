@@ -406,6 +406,11 @@ i {
     margin: 5px;
 }
 
+.section i {
+    width: 20px;
+    padding-right: 20px;
+}
+
 /* Type row: label, [...], description, caret */
 li.type {
     line-height: 30px;

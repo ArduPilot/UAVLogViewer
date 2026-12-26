@@ -438,6 +438,36 @@ i .dropdown {
     float: right;
 }
 
+/* beside the sidebar, whose width depends on the window too */
+@media only screen and (max-width: 992px) {
+    main {
+        max-width: 100%;
+        height: 93%;
+        margin-top: 45px;
+    }
+}
+
+@media only screen and (min-width: 991px) and (max-width: 1439px) {
+    main {
+        max-width: 73%;
+        height: 100%;
+    }
+}
+
+@media only screen and (min-width: 1440px) and (max-width: 2000px) {
+    main {
+        max-width: 80%;
+        height: 100%;
+    }
+}
+
+@media only screen and (min-width: 2000px) {
+    main {
+        max-width: 85%;
+        height: 100%;
+    }
+}
+
 .noPadding {
     padding-left: 4px;
     padding-right: 6px;

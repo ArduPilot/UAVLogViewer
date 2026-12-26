@@ -48,3 +48,76 @@ label:has(input[type="color"]:focus-visible) {
 .remove-button > i.fa-solid {
     margin: 0;
 }
+
+/* SIDEBAR BUTTONS */
+
+/* as many columns as fit, two in the usual widths, aligned with the tabs */
+.menu-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7.25rem, 1fr));
+    gap: 0.5rem;
+    margin: 0 1rem 1rem;
+}
+
+/* one column in the middle, with its icons in line */
+.menu-grid.centered {
+    grid-template-columns: max-content;
+    justify-content: center;
+}
+
+.menu-title {
+    grid-column: 1 / -1;
+    margin-top: 0.5rem;
+    font-size: 0.8125rem;
+    opacity: 0.8;
+}
+
+/* every button of the sidebar: the icon in a square, the name beside it; see docs/ui-standard.md */
+.menu-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.8125rem;
+    line-height: 1.2;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.menu-item i {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: 0;
+    border: 1px solid rgb(91 100 117 / 76%);
+    border-radius: 4px;
+    background: #1a1e24;
+    font-size: 1.125rem;
+    transition: background-color 0.15s ease;
+}
+
+.menu-item:hover {
+    color: #fff;
+}
+
+.menu-item:hover i {
+    background: color-mix(in srgb, #1a1e24 92%, white);
+}
+
+.menu-item:active i,
+.menu-item[aria-pressed="true"] i {
+    background: #252b33;
+}
+
+.menu-item[aria-pressed="true"] i {
+    border-color: #a0a8b8;
+}

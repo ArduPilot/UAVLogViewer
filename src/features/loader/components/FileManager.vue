@@ -61,7 +61,7 @@
     </div>
 </template>
 <script>
-import VProgress from "./SideBarFileManagerProgressBar.vue";
+import VProgress from "./ProgressRing.vue";
 import sampleLog from "@/assets/samples/vtol.tlog";
 import { toRaw } from "vue";
 import { keepRaw, store, resetLogState } from "@/shared/stores/index.js";
@@ -368,9 +368,5 @@ export default {
 
 #drop_zone:hover {
     background-color: #171e2450;
-}
-
-.uploadCheckbox {
-    margin-left: 20px;
 }
 </style>

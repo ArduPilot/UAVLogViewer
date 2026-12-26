@@ -234,6 +234,8 @@ export default {
 }
 
 .param-check__label {
+    display: block;
+    padding: 6px;
     line-height: 1;
     text-box-trim: trim-both;
     text-box-edge: cap alphabetic;

@@ -2,27 +2,38 @@
 
 What is left to do. What is done is in [`CHANGELOG.md`](CHANGELOG.md). The upgrade
 itself, the reorganization of `src/` and the shared tool windows are done; next
-come the visual consistency, the optimization and the 2.0.0 release.
+come the sidebar, the optimization and the 2.0.0 release.
 
 ---
 
-## UI consistency backlog
+## Sidebar rework
 
-- [x] Sidebar wiki icon: it is Wikipedia's W, but it links to the ArduPilot wiki.
-- [x] Review the icons of all the buttons and change those that do not represent
-      what the button does. In the 3D view, "Fit the whole flight" looks like
-      the full screen button.
-- [ ] Make animations consistent between sidebar menus — right now they
-      all differ.
-- [ ] Scope the large `<style>` block in `Sidebar.vue`. It is currently
-      unscoped, so every rule leaks app-wide. The `.nav-side-menu li a i`
-      rule (meant for the tabholder) gives 40 px of footprint to every
-      `<li><a><i>` inside the sidebar, which broke the TreeMenu and
-      MessageMenu carets and required local `.section i` overrides. Fix:
-      give the icons that need the space their own rule and delete this one
-      (narrowing it to `.tabholder a i` would change the tabs). Then move
-      each remaining rule to its component before making the block
-      `<style scoped>`: some may style PlotSetup, MessageMenu or TreeMenu.
+The flow is agreed. Each step is shown before its commit.
+
+- [ ] 1. Structure: the header, the views, the search and the footer (GitHub,
+      guide, version) stay in place and only the middle scrolls. Home goes
+      away. Open, beside the file's name, loads another log and warns first
+      if there are plots; check that nothing of the previous log is left.
+- [ ] 2. Plot and 3D show and hide their view, and are lit while it shows.
+      Hiding the plot keeps its expressions, and the plot gets a close
+      button like the 3D view's. Without a trajectory, 3D is disabled and
+      says why. RC Inputs opens without the 3D view, which it doesn't need.
+- [ ] 3. The menu goes away: its windows go to a Tools section and its files
+      to a Files section. One kind of section and row for all of them, with
+      the same caret, sizes and indentation. Rows and the drop zone are real
+      buttons, so the keyboard reaches them.
+- [ ] 4. Plots: the actions in one line, a list as tall as its content, and
+      the plotted fields marked with the color of their line. Opening a
+      preset replaces the plots: offer to undo it.
+- [ ] 5. Search: it only looks at field names today. Typing `CTUN` or
+      `GPS[0]` finds nothing. Search messages, instances, presets, tools
+      and files too.
+- [ ] 6. One animation, 0.2 s as in `docs/ui-standard.md`: the panels take
+      0.35 s (Bootstrap's) and the color picker has none.
+- [ ] 7. Colors of the new buttons for the whole sidebar, and the logo: the
+      jet taking off, white with a sky-blue tail, on dark, also as the page's
+      icon.
+- [ ] Closing the browser's tab loses the plots: warn when there are any.
 
 ## Phase 5 — optimize
 
@@ -37,9 +48,11 @@ come the visual consistency, the optimization and the 2.0.0 release.
 - [ ] Consistent vehicle models: scale `bluerovsimple.glb` in the file
       and drop the code special case (fork issue #1); check sizes and axes
       of all models (fork issue #3).
-- [ ] Finish splitting `CesiumViewer.vue` (1690 lines): the clock and the
+- [ ] Finish splitting `CesiumViewer.vue` (1686 lines): the clock and the
       timeline are left. SonarQube's leftovers: an `await` inside a loop
       there, and functions with 8–9 parameters in `bathymetry.js`.
+- [ ] Starting Cesium stops the page several times, up to 1 s each: the plots
+      and the menu can be used meanwhile, but not smoothly.
 - [ ] Merge the duplicated code of `Plotly.vue` and `PlotlyPopup.vue`
       (mode bands, zoom, CSV, cursor).
 - [ ] Cognitive complexity: lower SonarJS's limit once the splits are
@@ -60,20 +73,23 @@ come the visual consistency, the optimization and the 2.0.0 release.
       HTML/Vue configs wait for a postcss-html with a fixed htmlparser2,
       and Nightwatch has no fixed release. Never use `--force`: it
       downgrades them (Nightwatch to 2.0.10). Recheck after Phase 5.
-- [ ] Rename `SideBarFileManager.vue` to `FileManager.vue`: it is in
-      `features/loader/` since the reorganization.
+- [ ] The 3D clock may show the UTC date with the local time (sample log: Aug 8,
+      12:06 a.m., where the plot says Aug 9). Check it.
+- [ ] DJI: `gimbal` is lower case in `djiParser.js`, and plots only accept
+      message names in upper case. Unconfirmed: no DJI log was tried.
+- [ ] `AttitudeWidget.vue`: delete the unused `filteredData`.
 - [ ] Test data: `HeliCopter-test.tlog` fails the tlog spec (fewer than
       50 attitude samples).
 
 ## Phase 6 — finish
 
-- [ ] Minor visual rework (the consistency items above belong here):
-      spacing, colours, buttons, fonts.
+- [ ] Last look at the whole app once the sidebar is done: spacing and fonts.
 - [ ] Version 2.0.0 in `package.json` and tag `v2.0.0` at the merge.
 - [ ] Docs: screenshots of the changes, from public logs only.
-- [ ] Rebase `upgrade` onto the fork's `master` once it has `modernize`
-      (`a68586b` widgets fix; the other two commits are in `upgrade` too);
-      conflicts expected in `SideBarFileManager.vue` and `ParamViewer.vue`.
+- [ ] Rebase `upgrade` onto the fork's `master` once it has `modernize`. Only
+      `a68586b` (widgets fix) is missing here, and `upgrade` has its own
+      version of it: conflicts expected in the file manager and
+      `ParamViewer.vue`.
 - [ ] Merge into the fork's `master` (publishes the GHCR image); rebuild
       the local container.
 - [ ] Remove this `TODO.md` before the upstream PR.
@@ -94,9 +110,6 @@ come the visual consistency, the optimization and the 2.0.0 release.
 
 - [ ] Guide to plot expressions for users: functions, `getParam()`,
       constants and examples.
-- [x] EKF helper: show lights with plain names instead of true and false.
-- [ ] Search tool should allow searching through instance indices like
-      `GPS[0]` or `CTUN`.
 - [ ] Add a rule in the 3D scene view to measure distances and angles.
 - [ ] Add a linear compass visualizer in the 3D scene view for the drone.
 
@@ -111,3 +124,4 @@ come the visual consistency, the optimization and the 2.0.0 release.
 - #7 MAVLink 2 signatures
 - #8 compass widget
 - #9 PX4 ULog
+- #10 more axes and colors: the colors are done (10) and the axes stay at 6

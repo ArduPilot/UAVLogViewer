@@ -294,10 +294,21 @@ li.plotsetup .axis-toggle {
     background: #252b33;
 }
 
+.form-label {
+    display: block;
+    padding: 6px;
+}
+
 /* BUTTONS */
 
 .buttons {
     margin-top: 0.75rem;
+}
+
+.expand {
+    width: 20px;
+    margin: 8px;
+    padding-right: 20px;
 }
 
 .expand--open {

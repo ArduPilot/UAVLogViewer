@@ -1439,6 +1439,15 @@ div.section {
     background: rgb(255 255 255 / 45%);
 }
 
+label {
+    display: block;
+    padding: 6px;
+}
+
+.fa-spinner {
+    margin: 8px;
+}
+
 table {
     border-collapse: collapse;
 }

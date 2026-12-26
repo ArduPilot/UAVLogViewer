@@ -165,7 +165,7 @@
     </div>
 </template>
 <script>
-import Dropzone from "@/features/loader/components/SideBarFileManager.vue";
+import Dropzone from "@/features/loader/components/FileManager.vue";
 import MessageMenu from "./SideBarMessageMenu.vue";
 import { store } from "@/shared/stores/index.js";
 import { downloadData } from "@/shared/lib/download.js";
@@ -294,18 +294,12 @@ export default {
         padding: 2px 60px 2px 55px;
     }
 }
-</style>
 
-<style>
 span.buildinfo {
     font-size: 70%;
     margin-left: 1rem;
     display: block;
     opacity: 0.5;
-}
-
-a.section {
-    margin-left: 6px;
 }
 
 .nav-side-menu.col-lg-2 {
@@ -328,140 +322,6 @@ a.section {
     display: none;
 }
 
-/* UL/LI */
-
-.nav-side-menu ul,
-.nav-side-menu li {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    line-height: 35px;
-    cursor: pointer;
-}
-
-.nav-side-menu ul .sub-menu li.active a,
-.nav-side-menu li .sub-menu li.active a {
-    color: #cc8812;
-}
-
-.nav-side-menu ul .sub-menu li,
-.nav-side-menu li .sub-menu li {
-    background-color: #181c20;
-    border: none;
-    line-height: 28px;
-    border-bottom: 1px solid #23282e;
-    margin-left: 0;
-}
-
-.nav-side-menu ul .sub-menu li:hover,
-.nav-side-menu li .sub-menu li:hover {
-    background-color: #020203;
-}
-
-.nav-side-menu ul .sub-menu li::before,
-.nav-side-menu li .sub-menu li::before {
-    content: "\f105";
-    display: inline-block;
-    padding-left: 10px;
-    padding-right: 10px;
-    vertical-align: middle;
-}
-
-.nav-side-menu li {
-    padding-left: 0;
-    transition: background-color 0.15s ease;
-    border-left: 3px solid #2e353d;
-    border-bottom: 1px solid #23282e;
-}
-
-.nav-side-menu li a i {
-    padding-left: 0;
-    width: 20px;
-    padding-right: 20px;
-}
-
-.nav-side-menu li:hover {
-    border-left: 3px solid #01204191;
-    background-color: rgb(52 70 100 / 33.6%);
-}
-
-i {
-    margin: 8px;
-}
-
-/* SHOW / HIDE */
-
-/* as many columns as fit, two in the usual widths, aligned with the tabs */
-.menu-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(7.25rem, 1fr));
-    gap: 0.5rem;
-    margin: 0 1rem 1rem;
-}
-
-/* one column in the middle, with its icons in line */
-.menu-grid.centered {
-    grid-template-columns: max-content;
-    justify-content: center;
-}
-
-.menu-title {
-    grid-column: 1 / -1;
-    margin-top: 0.5rem;
-    font-size: 0.8125rem;
-    opacity: 0.8;
-}
-
-/* every button of the sidebar: the icon in a square, the name beside it; see docs/ui-standard.md */
-.menu-item {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-width: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: #fff;
-    font-family: inherit;
-    font-size: 0.8125rem;
-    line-height: 1.2;
-    text-align: start;
-    text-decoration: none;
-    cursor: pointer;
-}
-
-.menu-item i {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    margin: 0;
-    border: 1px solid rgb(91 100 117 / 76%);
-    border-radius: 4px;
-    background: #1a1e24;
-    font-size: 1.125rem;
-    transition: background-color 0.15s ease;
-}
-
-.menu-item:hover {
-    color: #fff;
-}
-
-.menu-item:hover i {
-    background: color-mix(in srgb, #1a1e24 92%, white);
-}
-
-.menu-item:active i,
-.menu-item[aria-pressed="true"] i {
-    background: #252b33;
-}
-
-.menu-item[aria-pressed="true"] i {
-    border-color: #a0a8b8;
-}
-
 /* a list: name and folder, and the size at the end of the row */
 .menu-item.file {
     grid-column: 1 / -1;
@@ -481,31 +341,6 @@ i {
 
 .file-name small {
     display: block;
-}
-
-/* SCROLLBAR -- white thumb to stand out against the dark sidebar gradient.
-   The tool windows have their own dark one (widget.css), so these rules are
-   scoped to .nav-side-menu. */
-
-.nav-side-menu,
-.nav-side-menu * {
-    scrollbar-width: thin; /* Firefox: thin bar */
-    scrollbar-color: rgb(255 255 255 / 60%) transparent; /* Firefox: white thumb on empty track */
-}
-
-.nav-side-menu::-webkit-scrollbar,
-.nav-side-menu ::-webkit-scrollbar {
-    width: 12px; /* matches prior size, no layout shift */
-    background-color: rgb(0 0 0 / 0%);
-}
-
-.nav-side-menu::-webkit-scrollbar-thumb,
-.nav-side-menu ::-webkit-scrollbar-thumb {
-    border-radius: 5px; /* matches prior radius */
-    box-shadow: inset 0 0 6px rgb(0 0 0 / 10%); /* preserves prior subtle inset */
-    background: rgb(
-        255 255 255 / 60%
-    ); /* white thumb, replacing the blue gradient */
 }
 
 /* BRAND */
@@ -546,10 +381,6 @@ i {
     font-size: 26px;
 }
 
-a:hover {
-    text-decoration: none;
-}
-
 /* TABHOLDER */
 
 .tabholder {
@@ -561,13 +392,6 @@ a:hover {
 /* without a log there is no file name above the tabs to keep them off the header */
 .tabholder:first-child {
     padding-top: 12px;
-}
-
-/* LABELS */
-
-label {
-    display: block;
-    padding: 6px;
 }
 
 /* MEDIA QUERIES */
@@ -597,19 +421,6 @@ label {
         text-align: center;
         border-radius: 2px;
     }
-
-    main {
-        margin-top: 45px;
-    }
-
-    .col-lg-10 {
-        max-width: 100%;
-        height: 93%;
-    }
-
-    .col-md-9 {
-        max-width: 100%;
-    }
 }
 
 /* MIN */
@@ -619,14 +430,6 @@ label {
         width: 27%;
         max-width: 27%;
     }
-
-    .col-lg-10 {
-        max-width: 73%;
-    }
-
-    main {
-        height: 100%;
-    }
 }
 
 @media only screen and (min-width: 1440px) and (max-width: 2000px) {
@@ -634,28 +437,12 @@ label {
         width: 20%;
         max-width: 20%;
     }
-
-    main {
-        height: 100%;
-    }
-
-    .col-lg-10 {
-        max-width: 80%;
-    }
 }
 
 @media only screen and (min-width: 2000px) {
     .nav-side-menu.col-lg-2 {
         width: 15%;
         max-width: 15%;
-    }
-
-    main {
-        height: 100%;
-    }
-
-    .col-lg-10 {
-        max-width: 85%;
     }
 }
 
@@ -668,5 +455,60 @@ label {
     text-overflow: ellipsis;
     white-space: nowrap;
     opacity: 0.8;
+}
+</style>
+
+<style>
+/* What reaches the lists of the child components (plots, presets, fields). Every rule starts with
+   .nav-side-menu, so nothing leaks out of the sidebar. */
+
+.nav-side-menu ul,
+.nav-side-menu li {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    line-height: 35px;
+    cursor: pointer;
+}
+
+.nav-side-menu li {
+    padding-left: 0;
+    transition: background-color 0.15s ease;
+    border-left: 3px solid #2e353d;
+    border-bottom: 1px solid #23282e;
+}
+
+.nav-side-menu li:hover {
+    border-left: 3px solid #01204191;
+    background-color: rgb(52 70 100 / 33.6%);
+}
+
+.nav-side-menu a.section {
+    margin-left: 6px;
+}
+
+/* SCROLLBAR -- white thumb to stand out against the dark sidebar gradient.
+   The tool windows have their own dark one (widget.css), so these rules are
+   scoped to .nav-side-menu. */
+
+.nav-side-menu,
+.nav-side-menu * {
+    scrollbar-width: thin; /* Firefox: thin bar */
+    scrollbar-color: rgb(255 255 255 / 60%) transparent; /* Firefox: white thumb on empty track */
+}
+
+.nav-side-menu::-webkit-scrollbar,
+.nav-side-menu ::-webkit-scrollbar {
+    width: 12px; /* matches prior size, no layout shift */
+    background-color: rgb(0 0 0 / 0%);
+}
+
+.nav-side-menu::-webkit-scrollbar-thumb,
+.nav-side-menu ::-webkit-scrollbar-thumb {
+    border-radius: 5px; /* matches prior radius */
+    box-shadow: inset 0 0 6px rgb(0 0 0 / 10%); /* preserves prior subtle inset */
+    background: rgb(
+        255 255 255 / 60%
+    ); /* white thumb, replacing the blue gradient */
 }
 </style>

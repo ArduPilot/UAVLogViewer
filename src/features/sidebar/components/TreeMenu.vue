@@ -121,13 +121,10 @@ export default {
 </script>
 
 <style scoped>
-/* Neutralise Sidebar.vue's global 'li a i { width: 20px; padding-right: 20px }',
-   which gives the caret a 40px footprint that pushes it away from the label. */
 .section i {
     display: inline-block;
     width: auto;
-    padding: 0;
-    margin-left: 0.25rem;
+    margin: 8px 8px 8px 0.25rem;
 }
 
 .section .expand--open {

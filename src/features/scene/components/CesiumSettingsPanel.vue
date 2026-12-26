@@ -192,6 +192,11 @@ export default {
     text-align: center;
 }
 
+label {
+    display: block;
+    padding: 6px;
+}
+
 .checks label {
     display: flex;
     align-items: center;
