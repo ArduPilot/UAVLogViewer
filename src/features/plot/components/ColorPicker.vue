@@ -13,35 +13,37 @@
                 :style="{ backgroundColor: modelValue }"
             ></span>
         </button>
-        <div v-if="open" class="color-picker-panel">
-            <div class="color-picker-grid">
-                <button
-                    v-for="color in colors"
-                    :key="color"
-                    type="button"
-                    class="color-picker-item"
-                    :class="{ selected: color === modelValue }"
-                    :aria-label="color"
-                    @click="selectColor(color)"
-                >
-                    <span
-                        class="color-picker-swatch color-picker-swatch-lg"
-                        :style="{ backgroundColor: color }"
-                    ></span>
-                </button>
+        <Transition name="fade">
+            <div v-if="open" class="color-picker-panel">
+                <div class="color-picker-grid">
+                    <button
+                        v-for="color in colors"
+                        :key="color"
+                        type="button"
+                        class="color-picker-item"
+                        :class="{ selected: color === modelValue }"
+                        :aria-label="color"
+                        @click="selectColor(color)"
+                    >
+                        <span
+                            class="color-picker-swatch color-picker-swatch-lg"
+                            :style="{ backgroundColor: color }"
+                        ></span>
+                    </button>
+                </div>
+                <div class="color-picker-custom">
+                    <label>
+                        <i class="fa-solid fa-palette" aria-hidden="true"></i>
+                        <span>Custom...</span>
+                        <input
+                            type="color"
+                            :value="modelValue"
+                            @input="handleCustom"
+                        />
+                    </label>
+                </div>
             </div>
-            <div class="color-picker-custom">
-                <label>
-                    <i class="fa-solid fa-palette" aria-hidden="true"></i>
-                    <span>Custom...</span>
-                    <input
-                        type="color"
-                        :value="modelValue"
-                        @input="handleCustom"
-                    />
-                </label>
-            </div>
-        </div>
+        </Transition>
     </div>
 </template>
 

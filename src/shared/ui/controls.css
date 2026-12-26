@@ -60,6 +60,60 @@ label:has(input[type="color"]:focus-visible) {
     display: inline-block;
 }
 
+/* OPEN AND CLOSE: one duration for whatever opens. Bootstrap's own are 0.35s for the panels and
+   0.15s and 0.3s for the dialogs; its script waits for the ones set here. */
+
+.collapsing {
+    transition: height 0.2s ease;
+}
+
+.fade {
+    transition: opacity 0.2s ease;
+}
+
+.modal.fade .modal-dialog {
+    transition: none;
+    transform: none;
+}
+
+/* Bootstrap fades its backdrop first and the dialog after it: the dialog brings the shade itself */
+.modal {
+    background: rgb(0 0 0 / 50%);
+}
+
+.modal-backdrop {
+    display: none;
+}
+
+.modal-backdrop.fade {
+    transition: none;
+}
+
+/* a <Transition name="fade"> */
+.fade-enter-active,
+.fade-leave-active {
+    transition: opacity 0.2s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+    opacity: 0;
+}
+
+/* closing, it no longer takes clicks */
+.fade-leave-active {
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .collapsing,
+    .fade,
+    .fade-enter-active,
+    .fade-leave-active {
+        transition: none;
+    }
+}
+
 /* SIDEBAR BUTTONS */
 
 /* as many columns as fit, two in the usual widths, aligned with the tabs */

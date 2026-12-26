@@ -121,6 +121,8 @@ The work is split in two:
 - The plots' buttons take one line, the list of plots is as tall as its content, and each
   plotted field has the color of its line.
 - The sidebar is graphite, with darker bars, instead of a blue gradient.
+- Everything that opens and closes takes 0.2 seconds: the sidebar's sections and folders,
+  the color picker and the dialogs. What a search opens shows at once.
 - The app has a logo, a jet taking off, also in the browser's tab.
 - A file that is not a log says so; it opened as an empty one, or never finished.
 - The sidebar has five sections that open and close: Plots, Presets, Fields, Tools and

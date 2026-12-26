@@ -115,10 +115,15 @@ No transition when disabled.
 | Purpose                                  | Timing     |
 | ---------------------------------------- | ---------- |
 | Interactive state (hover, focus, active) | 0.15s ease |
-| Collapse / expand (caret, panel, menu)   | 0.2s ease  |
+| Open / close (panel, menu, dialog)       | 0.2s ease  |
 | Everything else                          | none       |
 
 No 0.5s, no 1s. Two durations, everywhere.
+
+What is part of a list (sections, folders, messages) opens by its height; what goes over the
+rest (menus, the color picker, dialogs) fades without moving. Their styles are in
+`shared/ui/controls.css`: `Collapse.vue`, `Modal.vue`, and `<Transition name="fade">` for
+the others. What the search opens and closes shows at once, without an animation.
 
 ## Typography
 

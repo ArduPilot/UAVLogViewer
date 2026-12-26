@@ -15,7 +15,8 @@ export default {
         name: { type: String, required: true },
         visible: { type: Boolean, default: false },
         // true or false opens or closes it for a while (the search does); back at null, it is as
-        // it was before
+        // it was before. Without the animation: it is an answer to what the user types, and
+        // Bootstrap measures a panel before the ones inside it open, so it would end in a jump
         forced: { type: Boolean, default: null },
     },
     data() {
@@ -30,6 +31,10 @@ export default {
                 this.unforced = this.show;
             }
             this.show = value ?? this.unforced;
+            // a running animation ends first, see apply()
+            if (!this.$el.classList.contains("collapsing")) {
+                this.$el.classList.toggle("show", this.show);
+            }
         },
         show() {
             this.apply();
