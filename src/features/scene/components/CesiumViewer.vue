@@ -52,8 +52,6 @@
 <script>
 import {
     Color,
-    ProviderViewModel,
-    UrlTemplateImageryProvider,
     Viewer,
     ImageryLayer,
     TileMapServiceImageryProvider,
@@ -106,10 +104,6 @@ import "cesium/Build/Cesium/Widgets/widgets.css";
 import "@/features/scene/lib/sceneControls.css";
 import CesiumSettingsPanel from "./CesiumSettingsPanel.vue";
 import homeIcon from "@/assets/images/home2.png";
-import maptilerIcon from "@/assets/images/maptiler.png";
-import statkartIcon from "@/assets/images/statkart.jpg";
-import eniroIcon from "@/assets/images/eniro.png";
-import openseamapIcon from "@/assets/images/openseamap.png";
 import submarineModel from "@/assets/models/bluerovsimple.glb";
 import quadPlusModel from "@/assets/models/quadp.glb";
 import quadXModel from "@/assets/models/quadx.glb";
@@ -128,20 +122,14 @@ import {
     expandPolygon,
     isPointInPolygon,
 } from "@/features/scene/lib/boundingPolygon.js";
+import { createImageryProviders } from "@/features/scene/lib/imageryProviders.js";
 import { addToolbar, showFollowing } from "@/features/scene/lib/toolbar.js";
 import { loadTerrainProvider } from "@/features/scene/lib/terrainProvider.js";
 
 // Quantized-mesh terrain (terrainProvider.js) + non-ion imagery: no Cesium ion token required.
-// Default imagery is keyless Esri World Imagery (reliable, no key / domain / rate limits).
-const ESRI_WORLD_IMAGERY_URL =
-    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
-const ESRI_CREDIT = "Imagery © Esri, Maxar, Earthstar Geographics";
 // Terrain detail level that counts as real terrain data at a location (level 10 tiles are
 // ~20 km wide). Regional tilesets only have coarse levels outside their area.
 const MIN_TERRAIN_LEVEL = 10;
-const MAPTILER_SATELLITE_URL =
-    "https://api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}.jpg?key=o3JREHNnXex8WSPPm2BU";
-
 const colorCoderMode = new ColorCoderMode(store);
 
 function getMinTime(data) {
@@ -477,7 +465,6 @@ export default {
         this.viewer = null;
     },
     mounted() {
-        // create eniro, statkart, and openseamap providers
         this.asyncSetup();
     },
     methods: {
@@ -646,7 +633,7 @@ export default {
         createViewer(online) {
             if (online) {
                 console.log("creating online viewer");
-                const imageryProviders = this.createAdditionalProviders();
+                const imageryProviders = createImageryProviders();
                 return new Viewer("cesiumContainer", {
                     homeButton: false,
                     geocoder: false,
@@ -660,7 +647,7 @@ export default {
                     // No ion: custom keyless imagery list, and an empty terrain list so
                     // the base layer picker can't fall back to ion's Cesium World Terrain.
                     imageryProviderViewModels: imageryProviders,
-                    selectedImageryProviderViewModel: this.esriProvider,
+                    selectedImageryProviderViewModel: imageryProviders[0],
                     terrainProviderViewModels: [],
                     orderIndependentTranslucency: false,
                     useBrowserRecommendedResolution: false,
@@ -689,87 +676,6 @@ export default {
             });
         },
 
-        createAdditionalProviders() {
-            // Base layer picker options. All keyless / non-ion. Esri satellite is the
-            // default (this.esriProvider); StatKart, MapTiler, Eniro and OpenSeaMap follow.
-            this.esriProvider = new ProviderViewModel({
-                name: "Satellite (Esri)",
-                iconUrl: maptilerIcon,
-                tooltip: "Esri World Imagery (satellite)",
-                creationFunction: function () {
-                    return new UrlTemplateImageryProvider({
-                        url: ESRI_WORLD_IMAGERY_URL,
-                        // Esri World Imagery has near-global coverage to z18; z19+ is spotty
-                        // (returns "Map data not yet available" tiles in rural areas). Cap at 18
-                        // so Cesium upsamples instead of showing those placeholders.
-                        maximumLevel: 18,
-                        credit: ESRI_CREDIT,
-                    });
-                },
-            });
-            return [
-                this.esriProvider,
-                new ProviderViewModel({
-                    name: "StatKart",
-                    iconUrl: statkartIcon,
-                    tooltip:
-                        "Kartverket topographic map \nhttps://www.kartverket.no/",
-                    creationFunction: function () {
-                        return new UrlTemplateImageryProvider({
-                            // opencache.statkart.no was shut down; this is Kartverket's replacement
-                            url: "https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png",
-                            credit: "Map tiles by Kartverket.",
-                        });
-                    },
-                }),
-                new ProviderViewModel({
-                    name: "MapTiler",
-                    iconUrl: maptilerIcon,
-                    tooltip: "Maptiler satellite imagery http://maptiler.com/",
-                    creationFunction: function () {
-                        return new UrlTemplateImageryProvider({
-                            url: MAPTILER_SATELLITE_URL,
-                            minimumLevel: 0,
-                            maximumLevel: 20,
-                            credit: "https://www.maptiler.com/copyright",
-                        });
-                    },
-                }),
-                new ProviderViewModel({
-                    name: "Eniro",
-                    iconUrl: eniroIcon,
-                    tooltip: "Eniro aerial imagery \nhttp://map.eniro.com/",
-                    creationFunction: function () {
-                        return new UrlTemplateImageryProvider({
-                            url: "/eniro/{z}/{x}/{reverseY}.png",
-                            credit: "Map tiles by Eniro.",
-                        });
-                    },
-                }),
-                new ProviderViewModel({
-                    name: "OpenSeaMap",
-                    iconUrl: openseamapIcon,
-                    tooltip:
-                        "OpenSeaMap Nautical Maps \nhttp://openseamap.org/",
-                    parameters: {
-                        transparent: "true",
-                        format: "image/png",
-                    },
-                    creationFunction: function () {
-                        return [
-                            new UrlTemplateImageryProvider({
-                                url: "https://c.tile.openstreetmap.org/{z}/{x}/{y}.png",
-                                credit: "Map tiles by OpenStreetMap.",
-                            }),
-                            new UrlTemplateImageryProvider({
-                                url: "https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png",
-                                credit: "Map tiles by OpenSeaMap.",
-                            }),
-                        ];
-                    },
-                }),
-            ];
-        },
         // Resolve once the globe has no tiles left to load (or after timeoutMs, so a slow
         // or failing tile server never blocks the UI). Never rejects.
         waitForCesiumReady(timeoutMs = 10000) {
