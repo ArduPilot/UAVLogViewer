@@ -1,3 +1,5 @@
+import { isPosition } from "@/shared/lib/flightTime.js";
+
 globalThis.radians = function (a) {
     return 0.0174533 * a;
 };
@@ -14,7 +16,7 @@ function osdTrajectory(gpsData) {
             continue;
         }
         start = time;
-        if (gpsData.latitude[i] === 0) {
+        if (!isPosition(gpsData.longitude[i], gpsData.latitude[i])) {
             continue;
         }
         if (startAltitude === null) {

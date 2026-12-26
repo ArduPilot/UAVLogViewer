@@ -1,3 +1,4 @@
+import { isPosition } from "@/shared/lib/flightTime.js";
 import { ParamSeeker } from "@/shared/lib/paramseeker.js";
 import extractStartTime from "@/shared/lib/datetools.js";
 
@@ -86,7 +87,7 @@ const TRAJECTORY_SCALES = new Map([
     ["GPS[1]", divideBy1e7],
 ]);
 
-// Points at least 200 ms apart, skipping samples without a position (Lat 0)
+// Points at least 200 ms apart, skipping samples without a position (at 0, 0)
 function trajectoryFrom(gpsData, toDegrees) {
     const trajectory = [];
     const timeTrajectory = {};
@@ -98,18 +99,15 @@ function trajectoryFrom(gpsData, toDegrees) {
             continue;
         }
         start = time;
-        if (gpsData.Lat[i] === 0) {
+        const longitude = toDegrees(gpsData.Lng[i]);
+        const latitude = toDegrees(gpsData.Lat[i]);
+        if (!isPosition(longitude, latitude)) {
             continue;
         }
         if (startAltitude === null) {
             startAltitude = gpsData.Alt[i];
         }
-        const point = () => [
-            toDegrees(gpsData.Lng[i]),
-            toDegrees(gpsData.Lat[i]),
-            gpsData.Alt[i],
-            time,
-        ];
+        const point = () => [longitude, latitude, gpsData.Alt[i], time];
         trajectory.push(point());
         timeTrajectory[time] = point();
     }

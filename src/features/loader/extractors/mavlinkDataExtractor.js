@@ -1,3 +1,4 @@
+import { isPosition } from "@/shared/lib/flightTime.js";
 import { ParamSeeker } from "@/shared/lib/paramseeker.js";
 
 // Vehicle types: their heartbeats carry the flight mode and the armed state. A GCS, gimbal,
@@ -47,13 +48,12 @@ function vehicleHeartbeats(msgs) {
 const armedText = (baseMode) =>
     (baseMode & 0b10000000) === 128 ? "Armed" : "Disarmed";
 
-// How each source gives [lon, lat, alt] points: which samples have a position, and the
-// start altitude, read at the first of them (or at the first sample, for some sources)
+// How each source gives [lon, lat, alt] points, and the start altitude, read at the
+// first of them (or at the first sample, for some sources)
 const TRAJECTORY_SOURCES = new Map([
     [
         "GLOBAL_POSITION_INT",
         {
-            hasPosition: (d, i) => d.lat[i] !== 0,
             startAltitude: (d, i) => d.relative_alt[i],
             point: (d, i) => [d.lon[i], d.lat[i], d.alt[i] / 1000],
         },
@@ -61,7 +61,6 @@ const TRAJECTORY_SOURCES = new Map([
     [
         "GPS_RAW_INT",
         {
-            hasPosition: (d, i) => d.lat[i] !== 0,
             startAltitude: (d) => d.alt[0] / 1000,
             point: (d, i) => [
                 d.lon[i] * 1e-7,
@@ -73,7 +72,6 @@ const TRAJECTORY_SOURCES = new Map([
     [
         "AHRS2",
         {
-            hasPosition: (d, i) => d.lat[i] !== 0 || d.lng[i] !== 0,
             startAltitude: (d) => d.altitude[0],
             point: (d, i) => [d.lng[i] * 1e-7, d.lat[i] * 1e-7, d.altitude[i]],
         },
@@ -81,7 +79,6 @@ const TRAJECTORY_SOURCES = new Map([
     [
         "AHRS3",
         {
-            hasPosition: (d, i) => d.lat[i] !== 0,
             startAltitude: (d) => d.altitude[0],
             point: (d, i) => [d.lng[i] * 1e-7, d.lat[i] * 1e-7, d.altitude[i]],
         },
@@ -204,15 +201,16 @@ export class MavlinkDataExtractor {
         const timeTrajectory = {};
         let startAltitude = null;
         for (const i in gpsData.time_boot_ms) {
-            if (!reader.hasPosition(gpsData, i)) {
+            const point = reader.point(gpsData, i);
+            if (!isPosition(point[0], point[1])) {
                 continue;
             }
             if (startAltitude === null) {
                 startAltitude = reader.startAltitude(gpsData, i);
             }
             const time = gpsData.time_boot_ms[i];
-            trajectory.push([...reader.point(gpsData, i), time]);
-            timeTrajectory[time] = [...reader.point(gpsData, i), time];
+            trajectory.push([...point, time]);
+            timeTrajectory[time] = [...point, time];
         }
         if (trajectory.length) {
             ret[source] = { startAltitude, trajectory, timeTrajectory };
