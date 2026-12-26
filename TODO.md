@@ -14,8 +14,6 @@ done; next come the optimization and the 2.0.0 release.
       table that all its models need (`BrdfLutGenerator`), without an option
       to leave it out. The browser keeps it for the next times. Look again
       when Cesium is updated.
-- [ ] Merge the duplicated code of `Plotly.vue` and `PlotlyPopup.vue`
-      (mode bands, zoom, CSV, cursor).
 - [ ] Cognitive complexity: lower SonarJS's limit once the splits are
       done. (The leap-second if-chain was one contributor — already
       cleared.)

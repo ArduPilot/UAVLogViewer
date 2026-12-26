@@ -50,6 +50,14 @@ The work is split in two:
 - Every vehicle is drawn at its real size, one meter to a glTF unit. The submarine was a
   third too small, the "+" quad and the copter without a model of its own less than half
   as large as a real one, and the boat and the helicopter a tenth too large.
+- Adding a line to a plot and zooming take half the time: each change draws the plot once.
+- Min, Max and Mean in a plot's legend leave out the gaps in the data, which counted as
+  zeros, and no longer fail with very long logs.
+- A plot in its own window has the events and the parameter changes (its buttons showed
+  nothing), keeps the space of its axes when zoomed, exports to CSV what is on screen,
+  shows the plot again when reloaded, and also opens when the app is in a subfolder.
+- The time cursor of the plots stays on its time after a zoom, a resize or a new line.
+- "Events + Params" shows no parameters when none was changed, instead of all of them.
 - The 3D view opens with fewer stops, and shorter ones: the light of the sky on the
   vehicles is stored instead of worked out at every load, and their shaders are compiled
   once instead of twice. Vehicles no longer reflect the sky, so their colors have no

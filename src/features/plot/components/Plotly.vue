@@ -1,10 +1,8 @@
 <template>
-    <div id="line" ref="line" style="width: 100%; height: 100%"></div>
+    <div ref="plot" style="width: 100%; height: 100%"></div>
 </template>
 
 <script>
-// only the scatter trace is used: the core build includes it
-import Plotly from "plotly.js/lib/core";
 import {
     store,
     firstFreeAxis,
@@ -12,68 +10,21 @@ import {
     keepRaw,
 } from "@/shared/stores/index.js";
 import { faWindowRestore } from "@fortawesome/free-solid-svg-icons";
-import { toRaw } from "vue";
+import { markRaw } from "vue";
 
-import { darken } from "@/shared/lib/cssColor.js";
-import { downloadData } from "@/shared/lib/download.js";
-import { plotCsv } from "@/features/plot/lib/plotCsv.js";
 import { logStartTime } from "@/shared/lib/flightTime.js";
 import {
     compileExpression,
     findMessages,
     hasField,
 } from "@/features/plot/lib/expressionEvaluator.js";
+import { flightMarks } from "@/features/plot/lib/flightMarks.js";
+import { LogPlot } from "@/features/plot/lib/logPlot.js";
 import {
     dataEnd,
-    relayoutRange,
     sameRange,
     timeAxis,
 } from "@/features/plot/lib/plotTimeAxis.js";
-
-let annotationsEvents = [];
-const annotationsModes = [];
-let annotationsParams = [];
-
-const updatemenus = [
-    {
-        active: 0,
-        buttons: [
-            {
-                args: ["annotations", annotationsModes],
-                label: "Nothing",
-                method: "relayout",
-            },
-            {
-                args: [
-                    "annotations",
-                    [...annotationsEvents, ...annotationsModes],
-                ],
-                label: "Events",
-                method: "relayout",
-            },
-            {
-                args: [
-                    "annotations",
-                    [
-                        ...annotationsEvents,
-                        ...annotationsModes,
-                        ...annotationsParams,
-                    ],
-                ],
-                label: "Events + Params",
-                method: "relayout",
-            },
-        ],
-        direction: "left",
-        pad: { r: 10, t: 10 },
-        showactive: true,
-        type: "buttons",
-        x: 0.1,
-        xanchor: "left",
-        y: 1.2,
-        yanchor: "top",
-    },
-];
 
 const plotOptions = {
     legend: {
@@ -167,7 +118,12 @@ const plotOptions = {
     },
 };
 
-// ?ranges=x0,x1,y0,y1,... sets the x axis range (log times, see plot()), then each y axis's
+// Plotly's name of a y axis: yaxis, yaxis2, yaxis3...
+function axisName(index) {
+    return index > 0 ? `yaxis${Number(index) + 1}` : "yaxis";
+}
+
+// ?ranges=x0,x1,y0,y1,... sets the x axis range (log times, see draw()), then each y axis's
 const RANGE_AXES = ["yaxis", "yaxis2", "yaxis3", "yaxis4"];
 let urlTimeRange = null;
 function applyUrlRanges(param) {
@@ -187,32 +143,24 @@ const INSTANCE_RE = /(?<!\.)\b[A-Z][A-Z0-9_]+\[\d+\]/g;
 export default {
     data() {
         return {
-            gd: null,
-            plotInstance: null,
             state: store,
         };
     },
     computed: {
-        setOfModes() {
-            const set = [];
-            for (const mode of this.state.flightModeChanges) {
-                if (!set.includes(mode[1])) {
-                    set.push(mode[1]);
-                }
-            }
-            return set;
-        },
-        timeRange() {
-            if (this.state.timeRange != null) {
-                return this.state.timeRange;
-            }
-            return undefined;
-        },
         expressions() {
             return this.state.expressions;
         },
         messagesInLog() {
             return Object.keys(this.state.messageTypes);
+        },
+        // what the plot shows of the flight, see flightMarks()
+        flight() {
+            return {
+                modes: this.state.flightModeChanges,
+                colors: this.state.cssColors,
+                events: this.state.events,
+                params: this.state.params?.changeArray,
+            };
         },
         // where the time axis starts, see timeAxis()
         timeOrigin() {
@@ -230,37 +178,27 @@ export default {
         // what was drawn while hidden has no measures: draw it again
         "state.plotOn"(shown) {
             if (shown && this.drawnHidden) {
-                this.$nextTick(this.plot);
+                this.$nextTick(this.draw);
             } else if (shown) {
                 this.$nextTick(this.resize);
             }
         },
-        // the mode bands and labels need the modes and their colours, which can arrive (or change)
-        // after the plot was drawn: before, such a plot kept an uncoloured background
-        "state.flightModeChanges"() {
-            this.redrawModes();
-        },
-        "state.cssColors"() {
-            this.redrawModes();
+        // they can arrive (or change) after the plot was drawn
+        flight() {
+            this.plot.update(this.marks());
         },
         // the log's start time and place come with its metadata, possibly after the plot was drawn
         timeOrigin(origin) {
-            if (timeAxis(origin).key !== this.axis.key) {
-                this.plot();
+            if (timeAxis(origin).key !== this.plot.axis.key) {
+                this.draw();
             }
         },
-        timeRange(range) {
-            if (this.zoomInterval !== null) {
-                clearTimeout(this.zoomInterval);
+        // zoomed here, in a window of its own or on the 3D view's timeline
+        "state.timeRange"(range) {
+            if (range) {
+                this.plot.zoomTo(range);
+                this.$eventHub.$emit("plotZoomed", range);
             }
-            this.updatChildrenTimeRange(this.state.timeRange);
-            this.zoomInterval = setTimeout(() => {
-                Plotly.relayout(this.gd, {
-                    "xaxis.range": range.map(this.axis.toAxis),
-                    "xaxis.domain": this.calculateXAxisDomain(),
-                });
-            }, 500);
-            return range; // make linter happy, it says this is a computed property(?)
         },
         expressions: {
             deep: true,
@@ -271,25 +209,36 @@ export default {
                 const count = this.state.expressions.length;
                 if (count !== this.plottedCount) {
                     this.plottedCount = count;
-                    this.plot();
+                    this.draw();
                     return;
                 }
-                this.plotTimer = setTimeout(() => this.plot(), 500);
+                this.plotTimer = setTimeout(() => this.draw(), 500);
             },
         },
     },
     created() {
-        this.$eventHub.$on("cesium-time-changed", this.setCursorTime);
-        this.$eventHub.$on("hoveredTime", this.setCursorTime);
+        this.$eventHub.$on("cesium-time-changed", this.moveCursor);
+        this.$eventHub.$on("hoveredTime", this.moveCursor);
         this.$eventHub.$on("force-resize-plotly", this.resize);
-        this.$eventHub.$on("child-zoomed", this.onTimeRangeChanged);
-        this.zoomInterval = null;
+        this.$eventHub.$on("child-zoomed", this.setTimeRange);
         this.drawnHidden = false;
-        this.keptRange = null; // log times, see plot()
-        this.axis = timeAxis(this.timeOrigin);
+        this.keptRange = null; // log times, see draw()
     },
     mounted() {
-        this.gd = this.$refs.line;
+        this.plot = markRaw(
+            new LogPlot(this.$refs.plot, {
+                onZoom: this.setTimeRange,
+                onHover: (time) => this.$eventHub.$emit("hoveredTime", time),
+            }),
+        );
+        // the windows opened by openWindow() ask for the plot
+        globalThis.sendPlot = (show) =>
+            show({
+                traces: this.plot.element.data,
+                layout: this.plot.element.layout,
+                timeOrigin: this.timeOrigin,
+                eventHub: this.$eventHub,
+            });
         // the layout outlives this component: forget the zoom of the plots it had
         for (const [name, axis] of Object.entries(plotOptions)) {
             if (name.startsWith("yaxis")) {
@@ -307,87 +256,51 @@ export default {
                 }
             }
         });
-        this.instruction = "";
         this.$eventHub.$on("togglePlot", this.togglePlot);
         this.$eventHub.$on("addPlots", this.addPlots);
         this.$eventHub.$emit("plotReady");
     },
     beforeUnmount() {
-        this.$eventHub.$off("cesium-time-changed", this.setCursorTime);
-        this.$eventHub.$off("hoveredTime", this.setCursorTime);
+        this.$eventHub.$off("cesium-time-changed", this.moveCursor);
+        this.$eventHub.$off("hoveredTime", this.moveCursor);
         this.$eventHub.$off("force-resize-plotly", this.resize);
-        this.$eventHub.$off("child-zoomed", this.onTimeRangeChanged);
+        this.$eventHub.$off("child-zoomed", this.setTimeRange);
         this.$eventHub.$off("togglePlot", this.togglePlot);
         this.$eventHub.$off("addPlots", this.addPlots);
-        clearInterval(this.interval);
         clearTimeout(this.plotTimer);
+        delete globalThis.sendPlot;
+        this.plot.destroy();
     },
     methods: {
-        popupButton() {
+        windowButton() {
             return {
                 name: "Open in new window",
                 icon: {
-                    title: "test",
                     name: "iconFS",
                     // the icon's own box, so Plotly scales it to the button
                     width: faWindowRestore.icon[0],
                     height: faWindowRestore.icon[1],
                     path: faWindowRestore.icon[4],
                 },
-                click: (gd) => {
-                    // const plotData = JSON.parse(JSON.stringify(gd.data))
-                    // const plotLayout = JSON.parse(JSON.stringify(gd.layout))
-                    // const plotConfig = { showLink: false, displayModeBar: true }
-
-                    // Open a new window
-                    const newWindow = window.open(
-                        "/#/plot",
-                        "_blank",
-                        "toolbar=no,scrollbars=yes,resizable=yes,top=500,left=500,width=800,height=400,allow-scripts",
-                    );
-                    const externalPlotInterval = setInterval(() => {
-                        try {
-                            console.log(newWindow);
-                            console.log(newWindow.setPlotData);
-                            newWindow.setTimeOrigin(this.timeOrigin);
-                            newWindow.setPlotData(gd.data);
-                            newWindow.setPlotOptions(gd.layout);
-                            // plain arrays: the window has its own Vue
-                            newWindow.setCssColors(toRaw(this.state.cssColors));
-                            newWindow.setFlightModeChanges(
-                                toRaw(this.state.flightModeChanges),
-                            );
-                            console.log(this.$eventHub);
-                            newWindow.setEventHub(this.$eventHub);
-                            newWindow.plot();
-                            clearInterval(externalPlotInterval);
-                        } catch (e) {
-                            console.log(e);
-                        }
-                    }, 1000);
-                    this.state.childPlots.push(newWindow);
-                    console.log(newWindow);
-                },
+                click: this.openWindow,
             };
         },
-        csvButton() {
-            return {
-                name: "downloadCsv",
-                title: "Download data as csv",
-                icon: Plotly.Icons.disk,
-                click: () => {
-                    downloadData(
-                        plotCsv(this.gd.data, this.axis, this.state.timeRange),
-                        "data.csv",
-                        "text/csv;charset=utf-8;",
-                    );
-                },
-            };
+        // the plot in a window of its own (PlotlyPopup.vue)
+        openWindow() {
+            const opened = window.open(
+                `${location.pathname}#/plot`,
+                "_blank",
+                "toolbar=no,scrollbars=yes,resizable=yes,top=500,left=500,width=800,height=400",
+            );
+            // null when the browser blocks it
+            if (opened) {
+                this.state.childPlots.push(opened);
+            }
         },
         resize() {
-            // Plotly can't measure a hidden plot, nor resize what it has not drawn
-            if (this.state.plotOn && this.plotInstance !== null) {
-                Plotly.Plots.resize(this.gd);
+            // Plotly can't measure a hidden plot
+            if (this.state.plotOn) {
+                this.plot.resize();
             }
         },
         waitForMessages(messages) {
@@ -419,60 +332,9 @@ export default {
                 }, 300);
             });
         },
-        onRangeChanged(event) {
-            this.addMaxMinMeanToTitles();
-            const range = relayoutRange(event, this.gd, this.axis);
-            if (range) {
-                this.onTimeRangeChanged(range);
-            }
-        },
-        // a new range from this plot or a detached one
-        onTimeRangeChanged(timeRange) {
-            if (!sameRange(timeRange, this.state.timeRange)) {
-                this.state.timeRange = timeRange;
-                this.updatChildrenTimeRange(timeRange);
-            }
-        },
-        updatChildrenTimeRange(timeRange) {
-            for (const child of this.state.childPlots) {
-                child.setTimeRange(timeRange);
-            }
-        },
-        addMaxMinMeanToTitles() {
-            const average = (arr) =>
-                arr.reduce((p, c) => p + c, 0) / arr.length;
-            const gd = this.gd;
-            // the visible range as the traces' x values
-            const xRange = gd.layout.xaxis.range.map((value) =>
-                this.axis.toAxis(this.axis.fromAxis(value)),
-            );
-
-            let needsRelayout = false;
-
-            gd.data.forEach((trace) => {
-                const len = Math.min(trace.x.length, trace.y.length);
-                if (len === 0) {
-                    return;
-                }
-                const yInside = [];
-
-                for (let i = 0; i < len; i++) {
-                    const x = trace.x[i];
-                    if (x > xRange[0] && x < xRange[1]) {
-                        yInside.push(trace.y[i]);
-                    }
-                }
-                const extraData = ` | Min: ${Math.min(...yInside).toFixed(2)} \
-    Max: ${Math.max(...yInside).toFixed(2)} \
-    Mean: ${average(yInside).toFixed(2)}`;
-
-                if (!trace.name.includes(extraData)) {
-                    trace.name = trace.name.split(" | ")[0] + extraData;
-                    needsRelayout = true;
-                }
-            });
-            if (needsRelayout) {
-                Plotly.relayout(this.gd, this.gd.layout);
+        setTimeRange(range) {
+            if (!sameRange(range, this.state.timeRange)) {
+                this.state.timeRange = range;
             }
         },
         isPlotted(fieldname) {
@@ -545,17 +407,9 @@ export default {
             }
             this.state.expressions.push(...newplots);
         },
+        // the y axis fits its next plots
         resetAxis(index) {
-            // Resets the Y axis so that the next plot autoranges
-            // unfortunately the axis are named yaxis, yaxis2, yaxis3... and so on
-            let suffix = "";
-            suffix = index === 0 ? suffix : Number.parseInt(index) + 1;
-            const key = "yaxis" + suffix;
-            const obj = {};
-            // Use older dict and set autorange to true
-            obj[key] = plotOptions[key];
-            obj[key].autorange = true;
-            Plotly.relayout(this.gd, obj);
+            plotOptions[axisName(index)].autorange = true;
         },
         togglePlot(fieldname, axis, color) {
             if (this.isPlotted(fieldname)) {
@@ -570,7 +424,6 @@ export default {
                 if (this.state.expressions.length === 0) {
                     this.state.plotOn = false;
                 }
-                this.onRangeChanged();
             } else {
                 this.addPlots([[fieldname, axis, color]]);
             }
@@ -814,7 +667,7 @@ export default {
                 name: expression.name,
                 // type: 'scattergl',
                 mode: data.isSwissCheese ? "lines+markers" : "lines",
-                x: this.axis.toAxisArray(data.x),
+                x: this.plot.axis.toAxisArray(data.x),
                 y: data.y,
                 yaxis: "y" + (expression.axis + 1),
                 line: {
@@ -827,8 +680,7 @@ export default {
             return trace;
         },
         setAxisTitle(expression) {
-            const axisname =
-                expression.axis > 0 ? "yaxis" + (expression.axis + 1) : "yaxis";
+            const axisname = axisName(expression.axis);
             if (expression.axis <= 6) {
                 plotOptions[axisname].title = {
                     text: this.getAxisTitle(expression.axis),
@@ -843,8 +695,8 @@ export default {
                 } */
             }
         },
-        plot() {
-            console.log("plot()");
+        draw() {
+            console.log("draw()");
             if (this.state.expressions.length === 0) {
                 console.log("no expressions to plot");
                 // e.g. the only requested plot's message could not be loaded
@@ -865,307 +717,49 @@ export default {
                 );
             if (!this.messagesAreAvailable(messages)) {
                 // meanwhile, or if they do not arrive, their plots show it
-                this.waitForMessages(messages).then(this.plot, (e) =>
+                this.waitForMessages(messages).then(this.draw, (e) =>
                     console.warn(e.message),
                 );
             }
 
-            const previous = this.axis;
-            this.axis = timeAxis(this.timeOrigin);
-            const datasets = this.state.expressions.map((expression) =>
+            // the same times on screen, also when the axis changes (the log's start time arrived).
+            // A plot without data has no range worth keeping.
+            if (this.plot.hasData) {
+                this.keptRange = this.plot.range;
+            } else if (urlTimeRange) {
+                this.keptRange = urlTimeRange;
+                urlTimeRange = null;
+            }
+            const axis = timeAxis(this.timeOrigin);
+            this.plot.axis = axis;
+            const traces = this.state.expressions.map((expression) =>
                 this.traceFor(expression),
             );
-            let start = new Date();
-            console.log("starting plotting itself...");
-
-            const plotData = datasets;
-
+            const start = Date.now();
             plotOptions.xaxis = {
-                ...this.axis.layout(this.axis.fromAxis(dataEnd(plotData))),
+                ...axis.layout(axis.fromAxis(dataEnd(traces))),
                 rangeslider: {},
                 domain: this.calculateXAxisDomain(),
             };
-            const config = {
-                modeBarButtonsToAdd: [this.csvButton(), this.popupButton()],
-                scrollZoom: true,
-                editable: true,
-                // the mode bands are background: titles and legend stay editable, the bands do not move
-                edits: { shapePosition: false },
-                responsive: true,
-                // Plotly 4 shows an "upload to cloud" button by default
-                showSendToCloud: false,
-            };
-            if (this.plotInstance === null) {
-                if (urlTimeRange) {
-                    this.keptRange = urlTimeRange;
-                    plotOptions.xaxis.range = urlTimeRange.map(
-                        this.axis.toAxis,
-                    );
-                    urlTimeRange = null;
-                }
-                this.plotInstance = Plotly.newPlot(
-                    this.gd,
-                    plotData,
-                    plotOptions,
-                    config,
-                );
-            } else {
-                // the same times, also when the axis changed (the log's start time arrived).
-                // A plot without data has no range worth keeping.
-                if (this.gd.data.some((trace) => trace.x.length > 0)) {
-                    this.keptRange = this.gd._fullLayout.xaxis.range.map(
-                        previous.fromAxis,
-                    );
-                }
-                if (this.keptRange) {
-                    plotOptions.xaxis.range = this.keptRange.map(
-                        this.axis.toAxis,
-                    );
-                }
-                Plotly.newPlot(this.gd, plotData, plotOptions, config);
+            if (this.keptRange) {
+                plotOptions.xaxis.range = this.keptRange.map(axis.toAxis);
             }
-            console.log("plotting done in " + (Date.now() - start) + "ms");
-            start = new Date();
-            this.gd.on("plotly_relayout", this.onRangeChanged);
-            this.gd.on("plotly_hover", (data) => {
-                this.$eventHub.$emit(
-                    "hoveredTime",
-                    this.axis.fromAxis(data.points[0].x),
-                );
-            });
-
-            this.addModeShapes();
-            this.addEvents();
-            this.addParamChanges();
-
+            Object.assign(plotOptions, this.marks(traces));
+            this.plot.draw(traces, plotOptions, [this.windowButton()]);
             this.state.plotLoading = false;
-
-            this.addCursorLine();
-            console.log("layout done in " + (Date.now() - start) + "ms");
+            console.log("plotting done in " + (Date.now() - start) + "ms");
         },
-        // vertical line on the plot background that follows the time cursor
-        addCursorLine() {
-            const bglayer = document.getElementsByClassName("bglayer")[0];
-            const rect = bglayer.childNodes[0];
-            this.cursor = document.createElementNS(
-                "http://www.w3.org/2000/svg",
-                "line",
+        // the part of the layout with the flight's modes, events and parameters
+        marks(traces = this.plot.element.data ?? []) {
+            const { axis } = this.plot;
+            return flightMarks(
+                this.flight,
+                axis,
+                axis.fromAxis(dataEnd(traces)),
             );
-            const x = rect.getAttribute("x");
-            const y = rect.getAttribute("y");
-            const y2 =
-                Number.parseInt(y) +
-                Number.parseInt(rect.getAttribute("height"));
-            this.cursor.setAttribute("id", "batata");
-            this.cursor.setAttribute("x1", x);
-            this.cursor.setAttribute("y1", y);
-            this.cursor.setAttribute("x2", x);
-            this.cursor.setAttribute("y2", y2);
-            this.cursor.setAttribute("stroke-width", 1);
-            this.cursor.setAttribute("stroke", "black");
-            bglayer.append(this.cursor);
         },
-        setCursorTime(time) {
-            console.log("master got hover event at " + time + "ms");
-            try {
-                const bglayer = document.getElementsByClassName("bglayer")[0];
-                const rect = bglayer.childNodes[0];
-                const x = Number.parseInt(rect.getAttribute("x"));
-                const width = Number.parseInt(rect.getAttribute("width"));
-                const [first, last] = this.gd.layout.xaxis.range.map(
-                    this.axis.fromAxis,
-                );
-                const percTime = (time - first) / (last - first);
-                const newx = x + width * percTime;
-                this.cursor.setAttribute("x1", newx);
-                this.cursor.setAttribute("x2", newx);
-            } catch (err) {
-                console.log(err);
-            }
-        },
-        getMode(time) {
-            for (const mode in this.state.flightModeChanges) {
-                if (this.state.flightModeChanges[mode][0] > time) {
-                    if (mode - 1 < 0) {
-                        return this.state.flightModeChanges[0][1];
-                    }
-                    return this.state.flightModeChanges[mode - 1][1];
-                }
-            }
-            return this.state.flightModeChanges[
-                this.state.flightModeChanges.length - 1
-            ][1];
-        },
-        getModeColor(time) {
-            return this.state.cssColors[
-                this.setOfModes.indexOf(this.getMode(time))
-            ];
-        },
-        darker(color) {
-            return darken(color, 0.2);
-        },
-        redrawModes() {
-            if (this.gd?.data?.length) {
-                this.addModeShapes();
-                this.addEvents();
-            }
-        },
-        addModeShapes() {
-            const shapes = [];
-            const end = dataEnd(this.gd.data);
-            // no bands on a plot without data
-            const modeChanges = Number.isFinite(end)
-                ? [
-                      ...this.state.flightModeChanges,
-                      [this.axis.fromAxis(end), null],
-                  ]
-                : [];
-
-            for (let i = 0; i < modeChanges.length - 1; i++) {
-                shapes.push({
-                    type: "rect",
-                    // x-reference is assigned to the x-values
-                    xref: "x",
-                    // y-reference is assigned to the plot paper [0,1]
-                    yref: "paper",
-                    x0: this.axis.toAxis(modeChanges[i][0]),
-                    y0: 0,
-                    x1: this.axis.toAxis(modeChanges[i + 1][0]),
-                    y1: 1,
-                    fillcolor: this.getModeColor(modeChanges[i][0] + 1),
-                    opacity: 0.15,
-                    line: {
-                        width: 0,
-                    },
-                });
-            }
-            Plotly.relayout(this.gd, {
-                shapes,
-            });
-        },
-        addEvents() {
-            annotationsEvents = [];
-            annotationsModes.length = 0;
-            let i = -300;
-            for (const event of this.state.events) {
-                annotationsEvents.push({
-                    xref: "x",
-                    yref: "paper",
-                    x: this.axis.toAxis(event[0]),
-                    y: 0,
-                    yanchor: "bottom",
-                    text: event[1].toLowerCase(),
-                    showarrow: true,
-                    arrowwidth: 1,
-                    arrowcolor: "#999999",
-                    ay: i,
-                    ax: 0,
-                });
-                i += 23;
-                if (i > 0) {
-                    i = -300;
-                }
-            }
-            const modeChanges = [...this.state.flightModeChanges];
-            modeChanges.push([this.axis.fromAxis(dataEnd(this.gd.data)), null]);
-            for (let i = 0; i < modeChanges.length - 1; i++) {
-                annotationsModes.push({
-                    xref: "x",
-                    // y-reference is assigned to the plot paper [0,1]
-                    yref: "paper",
-                    x: this.axis.toAxis(modeChanges[i][0]),
-                    xanchor: "left",
-                    y: 0,
-                    textangle: 90,
-                    text: "<b>" + modeChanges[i][1] + "</b>",
-                    showarrow: false,
-                    font: {
-                        color: this.darker(
-                            this.getModeColor(modeChanges[i][0] + 1),
-                        ),
-                    },
-                    opacity: 1,
-                });
-            }
-            Plotly.relayout(this.gd, {
-                annotations: annotationsModes,
-                updatemenus,
-            });
-            updatemenus[0].buttons[0].args = ["annotations", annotationsModes];
-            updatemenus[0].buttons[1].args = [
-                "annotations",
-                [...annotationsEvents, ...annotationsModes],
-            ];
-            updatemenus[0].buttons[2].args = [
-                "annotations",
-                [
-                    ...annotationsEvents,
-                    ...annotationsModes,
-                    ...annotationsParams,
-                ],
-            ];
-        },
-        addParamChanges() {
-            if (!this.state.params) {
-                return;
-            }
-            let i = -300;
-            annotationsParams = [];
-            const firstFetch = new Set();
-            let startAt = null;
-            for (const change of this.state.params.changeArray) {
-                if (firstFetch.has(change[1])) {
-                    startAt = change[0];
-                    break;
-                } else {
-                    firstFetch.add(change[1]);
-                }
-            }
-            let last = [0, 0];
-            for (const change of this.state.params.changeArray) {
-                if (change[0] < startAt) {
-                    continue;
-                }
-                // This takes care of repeated param changed logs we get for some reason
-                if (change[2] === last[2] && change[1] === last[1]) {
-                    continue;
-                }
-                // Filter some "noisy" parameters
-                if (["STAT_FLTTIME", "STAT_RUNTIME"].includes(change[1])) {
-                    continue;
-                }
-                last = change;
-                annotationsParams.push({
-                    xref: "x",
-                    yref: "paper",
-                    x: this.axis.toAxis(change[0]),
-                    y: 0,
-                    yanchor: "bottom",
-                    text: change[1] + "->" + change[2].toFixed(4),
-                    showarrow: true,
-                    arrowwidth: 1,
-                    arrowcolor: "#999999",
-                    ay: i,
-                    ax: 0,
-                });
-                i += 23;
-                if (i > 0) {
-                    i = -300;
-                }
-            }
-            updatemenus[0].active = 0;
-            Plotly.relayout(this.gd, {
-                annotations: [...annotationsModes],
-                updatemenus,
-            });
-            updatemenus[0].buttons[2].args = [
-                "annotations",
-                [
-                    ...annotationsEvents,
-                    ...annotationsModes,
-                    ...annotationsParams,
-                ],
-            ];
+        moveCursor(time) {
+            this.plot.moveCursor(time);
         },
         loadedMessages() {
             return Object.keys(this.state.messages);
