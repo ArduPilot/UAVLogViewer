@@ -2,18 +2,23 @@
     <div v-if="hasMessages">
         <panel-section
             v-if="Object.keys(availableMessagePresets).length > 0"
+            v-show="presetsFound"
             name="presets"
             title="Presets"
+            :forced="searching"
         >
             <tree-menu :nodes="availableMessagePresets" />
         </panel-section>
         <panel-section
+            v-show="foundTypes.size > 0"
             name="fields"
             title="Fields"
-            :forced="filter === '' ? null : true"
+            :forced="searching"
         >
-            <template
-                v-for="key of Object.keys(messageTypesFiltered).sort()"
+            <!-- what the search leaves out is hidden, not removed: it comes back as it was -->
+            <div
+                v-for="key of shownTypes"
+                v-show="foundTypes.has(key)"
                 :key="key"
             >
                 <tree-row
@@ -21,21 +26,14 @@
                     :description="typeDoc(key)"
                     :toggles="`type:${key}`"
                 />
-                <Collapse
-                    :name="`type:${key}`"
-                    :forced="filter === '' ? null : true"
-                >
+                <Collapse :name="`type:${key}`" :forced="searching">
                     <template
                         v-for="item in messageTypes[key].complexFields"
                         :key="key + '.' + item.name"
                     >
                         <tree-row
-                            v-if="
-                                isPlottable(key, item.name) &&
-                                item.name
-                                    .toLowerCase()
-                                    .includes(filter.toLowerCase())
-                            "
+                            v-if="isPlottable(key, item.name)"
+                            v-show="isFound(key, item.name)"
                             :label="item.name"
                             :unit="item.units === '?' ? '' : item.units"
                             :description="fieldDoc(key, item.name)"
@@ -57,8 +55,11 @@
                         </tree-row>
                     </template>
                 </Collapse>
-            </template>
+            </div>
         </panel-section>
+        <p v-if="foundTypes.size === 0 && !presetsFound" class="nothing">
+            No presets or fields with that name
+        </p>
     </div>
 </template>
 <script>
@@ -67,6 +68,7 @@ import TreeMenu from "./TreeMenu.vue";
 import TreeRow from "./TreeRow.vue";
 import Collapse from "@/shared/ui/Collapse.vue";
 import PanelSection from "@/shared/ui/PanelSection.vue";
+import { isPresetFound, matches } from "@/features/sidebar/lib/search.js";
 import { XMLParser } from "fast-xml-parser";
 import {
     findMessages,
@@ -104,10 +106,8 @@ function presetTree(presets) {
 export default {
     name: "MessageMenu",
     components: { TreeMenu, TreeRow, Collapse, PanelSection },
-    props: {
-        // the text of the sidebar's search
-        filter: { type: String, default: "" },
-    },
+    // of the sidebar's search
+    inject: ["words"],
     data() {
         return {
             checkboxes: {},
@@ -147,21 +147,32 @@ export default {
         hasMessages() {
             return Object.keys(this.messageTypes).length > 0;
         },
-        messageTypesFiltered() {
-            const filtered = {};
-            // the matching types' panels open while a filter is typed (Collapse :forced)
-            const filter = this.filter.toLowerCase();
-            for (const key of Object.keys(this.messageTypes)) {
-                const matches =
-                    filter === "" ||
-                    this.messageTypes[key].expressions.some((field) =>
-                        field.toLowerCase().includes(filter),
-                    );
-                if (!this.hiddenTypes.includes(key) && matches) {
-                    filtered[key] = this.messageTypes[key];
-                }
-            }
-            return filtered;
+        // for the sections and folders: open while there is a search, then as they were
+        searching() {
+            return this.words.length > 0 ? true : null;
+        },
+        shownTypes() {
+            return Object.keys(this.messageTypes)
+                .filter((key) => !this.hiddenTypes.includes(key))
+                .sort();
+        },
+        // by the name of the message or of one of its fields
+        foundTypes() {
+            return new Set(
+                this.shownTypes.filter(
+                    (key) =>
+                        matches(key, this.words) ||
+                        this.messageTypes[key].expressions.some((field) =>
+                            this.isFound(key, field),
+                        ),
+                ),
+            );
+        },
+        presetsFound() {
+            const presets = this.availableMessagePresets;
+            return Object.entries(presets).some(([name, node]) =>
+                isPresetFound(node, name, this.words),
+            );
         },
         availableMessagePresets() {
             const dict = {};
@@ -308,6 +319,14 @@ export default {
                 this.$eventHub.$emit("togglePlot", message + "." + item);
             });
         },
+        // "att" finds all the fields of ATT, "roll" those of every message, "att roll" or "att.roll"
+        // that one
+        isFound(type, field) {
+            return (
+                this.isPlottable(type, field) &&
+                matches(`${type}.${field}`, this.words)
+            );
+        },
         isPlottable(msgtype, item) {
             return item !== "TimeUS";
         },
@@ -324,3 +343,13 @@ export default {
     },
 };
 </script>
+
+<style scoped>
+.nothing {
+    margin: 0;
+    padding: 0.75rem;
+    color: #a0a8b8;
+    font-size: 0.8125rem;
+    text-align: center;
+}
+</style>

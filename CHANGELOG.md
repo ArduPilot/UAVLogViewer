@@ -112,8 +112,10 @@ The work is split in two:
   moment of the flight; hidden, the 3D view uses no processor and does not load again.
   A log without positions says why it has no 3D view.
 - The RC inputs open without the 3D view.
-- The search is above the lists. While you type, the plots fold; clear it, with its X or
-  Esc, and everything is as it was.
+- The search is above the lists and finds messages (`CTUN`), instances (`GPS[0]`), fields,
+  presets, tools and files; it only found fields. `att roll` or `att.roll` find that
+  field. It underlines what it found. While you type, the plots fold; clear it, with its X
+  or Esc, and everything is as it was, open folders included.
 - Opening a preset replaces the plots, and Clear removes them: Undo brings them back, one
   preset at a time.
 - The plots' buttons take one line, the list of plots is as tall as its content, and each

@@ -10,12 +10,9 @@ come the sidebar, the optimization and the 2.0.0 release.
 
 The flow is agreed. Each step is shown before its commit.
 
-- [ ] 1. Search: it only looks at field names today. Typing `CTUN` or
-      `GPS[0]` finds nothing. Search messages, instances, presets, tools
-      and files too.
-- [ ] 2. One animation, 0.2 s as in `docs/ui-standard.md`: the panels take
+- [ ] 1. One animation, 0.2 s as in `docs/ui-standard.md`: the panels take
       0.35 s (Bootstrap's) and the color picker has none.
-- [ ] 3. Colors of the new buttons for the dialogs, still white with a blue
+- [ ] 2. Colors of the new buttons for the dialogs, still white with a blue
       button.
 
 ## Phase 5 — optimize

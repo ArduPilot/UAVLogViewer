@@ -1,6 +1,11 @@
 <template>
     <div>
-        <template v-for="(node, nodeName) in nodes" :key="nodeName">
+        <!-- what the search leaves out is hidden, not removed: it comes back as it was -->
+        <div
+            v-for="(node, nodeName) in nodes"
+            v-show="isFound(node, path + nodeName)"
+            :key="nodeName"
+        >
             <tree-row
                 v-if="node.messages"
                 :label="nodeName"
@@ -25,7 +30,10 @@
                     :level="level"
                     :toggles="`preset:${path}${nodeName}`"
                 />
-                <Collapse :name="`preset:${path}${nodeName}`">
+                <Collapse
+                    :name="`preset:${path}${nodeName}`"
+                    :forced="words.length > 0 ? true : null"
+                >
                     <tree-menu
                         :nodes="node"
                         :level="level + 1"
@@ -33,7 +41,7 @@
                     />
                 </Collapse>
             </template>
-        </template>
+        </div>
     </div>
 </template>
 
@@ -41,10 +49,12 @@
 import { store, clearExpressions } from "@/shared/stores/index.js";
 import Collapse from "@/shared/ui/Collapse.vue";
 import TreeRow from "./TreeRow.vue";
+import { isPresetFound } from "@/features/sidebar/lib/search.js";
 
 export default {
     name: "TreeMenu",
     components: { Collapse, TreeRow },
+    inject: ["words"],
     props: {
         // folders and presets by name, see presetTree()
         nodes: { type: Object, required: true },
@@ -58,6 +68,9 @@ export default {
         };
     },
     methods: {
+        isFound(node, path) {
+            return isPresetFound(node, path, this.words);
+        },
         deletePreset(preset) {
             const text = `Are you sure you want to delete the preset "${preset}"?`;
             if (confirm(text) === false) {

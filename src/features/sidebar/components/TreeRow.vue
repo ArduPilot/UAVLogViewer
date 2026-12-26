@@ -9,7 +9,7 @@
         >
             <i class="expand--closed fa-solid fa-caret-right"></i>
             <i class="expand--open fa-solid fa-caret-down"></i>
-            <span>{{ label }}</span>
+            <matched-text :text="label" />
             <small class="description">{{ description }}</small>
         </button>
         <button
@@ -26,7 +26,7 @@
                 :style="{ background: color, borderColor: color }"
             ></i>
             <i v-else class="fa-solid" :class="icon" aria-hidden="true"></i>
-            <span>{{ label }}</span>
+            <matched-text :text="label" />
             <small v-if="unit">{{ unit }}</small>
             <small class="description">{{ description }}</small>
             <small v-if="note">{{ note }}</small>
@@ -37,9 +37,12 @@
 </template>
 
 <script>
+import MatchedText from "./MatchedText.vue";
+
 // A row of the sidebar's lists: a folder that opens and closes (toggles), or something to choose
 export default {
     name: "TreeRow",
+    components: { MatchedText },
     props: {
         label: { type: String, required: true },
         description: { type: String, default: "" },

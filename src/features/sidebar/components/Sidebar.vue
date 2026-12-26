@@ -41,8 +41,8 @@
                     ref="search"
                     v-model.trim="search"
                     type="search"
-                    placeholder="Search fields"
-                    aria-label="Search fields"
+                    placeholder="Search"
+                    aria-label="Search fields, presets, tools and files"
                     @keydown.esc="clearSearch"
                 />
                 <button
@@ -57,8 +57,8 @@
             </div>
             <div class="scroller">
                 <div v-show="state.processDone">
-                    <plotSetup :folded="search !== ''" />
-                    <message-menu :filter="search" />
+                    <plotSetup :folded="words.length > 0" />
+                    <message-menu />
                 </div>
                 <!-- at the bottom of what shows, so the rows do not move under the mouse -->
                 <div v-if="undoable" class="undo" role="status">
@@ -79,14 +79,17 @@
             <!-- these stay in sight, whatever the lists above take -->
             <div v-show="state.processDone" class="fixed-sections">
                 <panel-section
+                    v-show="toolsFound"
                     name="tools"
                     title="Tools"
+                    :forced="words.length > 0 ? true : null"
                     description="Windows, and the screen recorder"
                     :note="openWindows"
                 >
                     <div class="menu-grid">
                         <button
                             v-for="{ flag, name, icon } in widgets"
+                            v-show="isFound(name)"
                             :key="flag"
                             type="button"
                             class="menu-item"
@@ -94,41 +97,46 @@
                             @click="state[flag] = !state[flag]"
                         >
                             <i class="fa-solid" :class="icon"></i>
-                            <span>{{ name }}</span>
+                            <matched-text :text="name" />
                         </button>
                         <button
                             v-if="!recording"
+                            v-show="isFound('Record')"
                             type="button"
                             class="menu-item"
                             title="Record the screen as a video"
                             @click="startCapture"
                         >
                             <i class="fa-solid fa-video"></i>
-                            <span>Record</span>
+                            <matched-text text="Record" />
                         </button>
                         <button
                             v-if="recording"
+                            v-show="isFound('End Rec')"
                             type="button"
                             class="menu-item"
                             @click="stopCapture"
                         >
                             <i class="fa-solid fa-stop"></i>
-                            <span>End Rec</span>
+                            <matched-text text="End Rec" />
                         </button>
                         <a
                             v-if="chunks"
+                            v-show="isFound('Download')"
                             class="menu-item"
                             title="Download the recorded video"
                             :href="downloadURL"
                             :download="fileName"
                         >
                             <i class="fa-solid fa-download"></i>
-                            <span>Download</span>
+                            <matched-text text="Download" />
                         </a>
                     </div>
                 </panel-section>
                 <panel-section
                     v-if="files.length > 0 || isTlog"
+                    v-show="filesFound"
+                    :forced="words.length > 0 ? true : null"
                     name="files"
                     title="Files"
                     description="To download"
@@ -137,6 +145,7 @@
                     <div class="files">
                         <tree-row
                             v-if="isTlog"
+                            v-show="isFound('Trimmed log')"
                             label="Trimmed log"
                             icon="fa-scissors"
                             title="Download a log with starting and end time matching the current views"
@@ -144,6 +153,7 @@
                         />
                         <tree-row
                             v-for="{ path, name, folder, size } in files"
+                            v-show="isFound(path)"
                             :key="path"
                             :label="name"
                             :description="folder"
@@ -176,7 +186,10 @@
 import logo from "@/assets/images/logo.svg";
 import FileManager from "@/features/loader/components/FileManager.vue";
 import MessageMenu from "./SideBarMessageMenu.vue";
+import MatchedText from "./MatchedText.vue";
 import TreeRow from "./TreeRow.vue";
+import { matches, searchWords } from "@/features/sidebar/lib/search.js";
+import { computed } from "vue";
 import { store, undoablePlots, undoPlots } from "@/shared/stores/index.js";
 import { downloadData } from "@/shared/lib/download.js";
 import PlotSetup from "@/features/plot/components/PlotSetup.vue";
@@ -199,10 +212,15 @@ export default {
     components: {
         PlotSetup,
         MessageMenu,
+        MatchedText,
         FileManager,
         Collapse,
         PanelSection,
         TreeRow,
+    },
+    // to the lists, and to the names, which show what was found
+    provide() {
+        return { words: computed(() => this.words) };
     },
     data() {
         return {
@@ -219,6 +237,24 @@ export default {
         };
     },
     computed: {
+        words() {
+            return searchWords(this.search);
+        },
+        toolsFound() {
+            const names = this.widgets.map(({ name }) => name);
+            names.push(this.recording ? "End Rec" : "Record");
+            if (this.chunks) {
+                names.push("Download");
+            }
+            return names.some(this.isFound);
+        },
+        filesFound() {
+            const names = this.files.map(({ path }) => path);
+            if (this.isTlog) {
+                names.push("Trimmed log");
+            }
+            return names.some(this.isFound);
+        },
         plotTitle() {
             if (this.state.expressions.length === 0) {
                 return "Plot a preset or a field first";
@@ -284,6 +320,9 @@ export default {
     },
     methods: {
         undoPlots,
+        isFound(name) {
+            return matches(name, this.words);
+        },
         clearSearch() {
             this.search = "";
             this.$refs.search.focus();
