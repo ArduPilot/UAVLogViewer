@@ -1087,13 +1087,9 @@ export default {
 
         onFrameUpdate() {
             // emits in "boot_time_ms" units.
-            let current = this.viewer.clock.currentTime.secondsOfDay;
-            current =
-                current > this.viewer.clock.startTime.secondsOfDay
-                    ? current
-                    : current + 86400;
+            const { currentTime, startTime } = this.viewer.clock;
             const newFrameTime =
-                (current - this.viewer.clock.startTime.secondsOfDay) * 1000 +
+                JulianDate.secondsDifference(currentTime, startTime) * 1000 +
                 this.startTimeMs;
             if (newFrameTime === this.lastEmitted) {
                 // False alarm.
