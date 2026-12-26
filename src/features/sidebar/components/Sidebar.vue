@@ -38,11 +38,22 @@
             <div v-show="state.processDone" class="search">
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                 <input
+                    ref="search"
                     v-model.trim="search"
                     type="search"
                     placeholder="Search fields"
                     aria-label="Search fields"
+                    @keydown.esc="clearSearch"
                 />
+                <button
+                    v-if="search !== ''"
+                    type="button"
+                    title="Clear the search"
+                    aria-label="Clear the search"
+                    @click="clearSearch"
+                >
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
             </div>
             <div class="scroller">
                 <div v-show="state.processDone">
@@ -273,6 +284,10 @@ export default {
     },
     methods: {
         undoPlots,
+        clearSearch() {
+            this.search = "";
+            this.$refs.search.focus();
+        },
         startCapture() {
             navigator.mediaDevices
                 .getDisplayMedia({ video: { mediaSource: "screen" } })
@@ -392,7 +407,7 @@ export default {
     margin: 0 0.75rem 0.75rem;
 }
 
-.search i {
+.search > i {
     position: absolute;
     top: 0;
     left: 0.75rem;
@@ -406,13 +421,44 @@ export default {
     box-sizing: border-box;
     width: 100%;
     height: 2rem;
-    padding: 0 0.75rem 0 2.25rem;
+    padding: 0 2.25rem;
     border: 1px solid rgb(133 133 133);
     border-radius: 4px;
     background: #fff;
     color: #141924;
     font-family: inherit;
     font-size: 0.8125rem;
+}
+
+/* Chrome and Edge draw their own; Firefox has none */
+.search input::-webkit-search-cancel-button {
+    display: none;
+}
+
+.search button {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: #6b7280;
+    font-size: 0.875rem;
+    transition: background-color 0.15s ease;
+}
+
+.search button:hover {
+    background: rgb(0 0 0 / 10%);
+}
+
+.search button:active {
+    background: rgb(0 0 0 / 18%);
 }
 
 .search input::placeholder {
