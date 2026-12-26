@@ -27,10 +27,16 @@ test("log times and Cesium's go both ways, also after a day", () => {
     }
 });
 
-test("the dial has the local time of the flight", () => {
+test("the dial and the timeline have the local date and time of the flight", () => {
     const { clock } = clockOf([0, 1000]);
     expect(clock.zone).toBe("America/Guayaquil");
-    expect(clock.timeLabel(clock.start)).toMatch(/^10:30.*\(GMT-5\)$/u);
+    expect(clock.timeLabel(clock.start)).toMatch(/^10:30\sPM \(GMT-5\)$/u);
+    // it was the 7th in UTC
+    expect(clock.dateLabel(clock.start)).toBe("Jul 6 2026");
+    expect(clock.dateTimeLabel(clock.start)).toBe("Jul 6 2026 22:30:00");
+    const label = (ms) => clock.dateTimeLabel(clock.toTime(ms)).slice(11);
+    expect(label(29999.9999)).toBe("22:30:30");
+    expect(label(1250)).toBe("22:30:01.250");
 });
 
 test("a log without a date still plays", () => {

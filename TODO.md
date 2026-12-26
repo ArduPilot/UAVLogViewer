@@ -32,8 +32,6 @@ done; next come the optimization and the 2.0.0 release.
       HTML/Vue configs wait for a postcss-html with a fixed htmlparser2,
       and Nightwatch has no fixed release. Never use `--force`: it
       downgrades them (Nightwatch to 2.0.10). Recheck after Phase 5.
-- [ ] The 3D clock may show the UTC date with the local time (sample log: Aug 8,
-      12:06 a.m., where the plot says Aug 9). Check it.
 - [ ] DJI: `gimbal` is lower case in `djiParser.js`, and plots only accept
       message names in upper case. Unconfirmed: no DJI log was tried.
 - [ ] `AttitudeWidget.vue`: delete the unused `filteredData`.

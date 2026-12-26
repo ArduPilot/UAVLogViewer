@@ -73,7 +73,20 @@ export class FlightClock {
         }
     }
 
-    // The time of the dial, as it was at the flight
+    // The dates and times of the dial and the timeline are those of the place of the flight, as in
+    // the plots
+    dateLabel(time) {
+        return this.local(time).toFormat("MMM d yyyy");
+    }
+
+    // with milliseconds only where the timeline is zoomed in enough to need them
+    dateTimeLabel(time) {
+        // the timeline adds up seconds: 29.9999999 is 30
+        const local = this.local(addSeconds(time, 0.0005));
+        const milliseconds = local.millisecond === 0 ? "" : ".SSS";
+        return local.toFormat(`MMM d yyyy HH:mm:ss${milliseconds}`);
+    }
+
     timeLabel(time) {
         const local = this.local(time);
         const offset = local.offsetNameShort || local.offsetNameLong;
@@ -84,7 +97,7 @@ export class FlightClock {
         const dateTime = DateTime.fromISO(JulianDate.toIso8601(time));
         const zoned = this.zone ? dateTime.setZone(this.zone) : dateTime;
         // a zone newer than the browser's time zone data gives an invalid date: the browser's own
-        // zone then
-        return zoned.isValid ? zoned : dateTime;
+        // zone then. The names of the months are in English, as the rest of the app.
+        return (zoned.isValid ? zoned : dateTime).setLocale("en");
     }
 }

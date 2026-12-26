@@ -423,8 +423,12 @@ export default {
                     this.viewer.shadowMap.maximumDistance = 10000;
                     this.viewer.shadowMap.softShadows = true;
                     this.viewer.shadowMap.size = 4096;
+                    this.viewer.animation.viewModel.dateFormatter = (time) =>
+                        this.flightClock.dateLabel(time);
                     this.viewer.animation.viewModel.timeFormatter = (time) =>
                         this.flightClock.timeLabel(time);
+                    this.viewer.timeline.makeLabel = (time) =>
+                        this.flightClock.dateTimeLabel(time);
                     // Attach hover handler
                     const handler = new ScreenSpaceEventHandler(
                         this.viewer.scene.canvas,
