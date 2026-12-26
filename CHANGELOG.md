@@ -50,8 +50,15 @@ The work is split in two:
 - Every vehicle is drawn at its real size, one meter to a glTF unit. The submarine was a
   third too small, the "+" quad and the copter without a model of its own less than half
   as large as a real one, and the boat and the helicopter a tenth too large.
+- The 3D view opens with fewer stops, and shorter ones: the light of the sky on the
+  vehicles is stored instead of worked out at every load, and their shaders are compiled
+  once instead of twice. Vehicles no longer reflect the sky, so their colors have no
+  blue tint.
 - The frames of the "+" quad and the generic copter, and the wings and the tail of the
   plane, were lit from the wrong side.
+- The vehicle keeps its outline after changing the height offset or the attitude source.
+- Playing the flight no longer stops for a moment every second, while the color of the
+  vehicle's outline was checked.
 - The dates of the clock and the timeline are the local ones at the flight, as in the
   plots. The clock had the UTC date next to the local time, and the timeline was in UTC.
 - Zooming the timeline draws the track once, when it stops, instead of at every step.

@@ -100,7 +100,10 @@ import {
     sampledOrientation,
     sampledPosition,
 } from "@/features/scene/lib/vehicleMotion.js";
-import { VehicleVisibility } from "@/features/scene/lib/vehicleVisibility.js";
+import {
+    NO_SKY_MAP,
+    VehicleVisibility,
+} from "@/features/scene/lib/vehicleVisibility.js";
 import { bathymetryEntity } from "@/features/scene/lib/bathymetry.js";
 import { fenceCeiling, fenceEntities } from "@/features/scene/lib/fences.js";
 import { FlightClock } from "@/features/scene/lib/flightClock.js";
@@ -1111,7 +1114,7 @@ export default {
                 this.flightClock.toTime,
             );
         },
-        createModelEntity(positionProp, orientationProp) {
+        createModelEntity(positionProp, orientationProp, outline = {}) {
             return this.viewer.entities.add({
                 availability: new TimeIntervalCollection([
                     new TimeInterval({
@@ -1125,6 +1128,8 @@ export default {
                     uri: this.getVehicleModel(),
                     minimumPixelSize: 15,
                     scale: new CallbackProperty(() => this.modelScale, false),
+                    environmentMapOptions: NO_SKY_MAP,
+                    ...outline,
                 },
                 viewFrom: new Cartesian3(5, 0, 3),
             });
@@ -1146,6 +1151,7 @@ export default {
             this.model = this.createModelEntity(
                 this.sampledPos,
                 this.sampledOrientation,
+                this.vehicleVisibility.outline,
             );
             this.changeCamera();
 
@@ -1366,6 +1372,7 @@ export default {
                             () => this.modelScale,
                             false,
                         ),
+                        environmentMapOptions: NO_SKY_MAP,
                         color,
                         colorBlendMode: ColorBlendMode.MIX,
                         colorBlendAmount: 0.7,

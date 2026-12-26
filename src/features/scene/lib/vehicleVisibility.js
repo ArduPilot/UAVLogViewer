@@ -7,6 +7,7 @@ import {
     SceneTransforms,
     SunLight,
 } from "cesium";
+import { readPixels } from "./pixelReader";
 
 // The outline is checked against what surrounds the vehicle on screen about once a second
 const OUTLINE_SIZE = 2; // pixels
@@ -14,9 +15,52 @@ const CHECK_INTERVAL_MS = 1000;
 // the background is sampled in a ring this far outside the vehicle (CSS pixels)
 const RING_GAP = 6;
 const RING_WIDTH = 24;
-// the area around the vehicle is scaled down to at most this many pixels a side before it is read,
-// so a large vehicle on screen costs no more than a small one
-const SAMPLE_SIZE = 64;
+// the points of the ring that are looked at
+const RING_ANGLES = 72;
+const RING_CIRCLES = 4;
+
+// The light that the sky and the ground give the vehicle, as spherical harmonics. Cesium works it
+// out for each model from a map of the sky, which stops the page for more than a second when a
+// log opens, and always with the same result: it leaves out the time of day. These are its
+// values, so vehicles don't need the map (NO_SKY_MAP).
+const SKY_LIGHT = [
+    [0.1112, 0.1397, 0.1727],
+    [0.0883, 0.1114, 0.1521],
+    [-0.0001, -0.0001, 0],
+    [0.001, 0.001, 0.001],
+    [-0.0001, -0.0001, -0.0001],
+    [0.0001, 0.0002, 0.0002],
+    [-0.0151, -0.0126, -0.015],
+    [0.0014, 0.0012, 0.0009],
+    [-0.0344, -0.0303, -0.035],
+].map((rgb) => new Cartesian3(...rgb));
+
+// for the environmentMapOptions of a model
+export const NO_SKY_MAP = { enabled: false };
+
+// Mean luminance (0-1) of a ring in an image of RGBA bytes, null when it is all outside
+export function ringLuminance(pixels, width, height, { x, y, inner, outer }) {
+    let sum = 0;
+    let count = 0;
+    for (let circle = 0; circle < RING_CIRCLES; circle++) {
+        const radius =
+            inner + ((outer - inner) * (circle + 0.5)) / RING_CIRCLES;
+        for (let n = 0; n < RING_ANGLES; n++) {
+            const angle = (2 * Math.PI * n) / RING_ANGLES;
+            const column = Math.floor(x + radius * Math.cos(angle));
+            const row = Math.floor(y + radius * Math.sin(angle));
+            if (column >= 0 && column < width && row >= 0 && row < height) {
+                const i = 4 * (row * width + column);
+                sum +=
+                    0.2126 * pixels[i] +
+                    0.7152 * pixels[i + 1] +
+                    0.0722 * pixels[i + 2];
+                count++;
+            }
+        }
+    }
+    return count > 0 ? sum / count / 255 : null;
+}
 
 // Keeps the vehicle visible in the 3D view.
 // Lighting: with the log's real time and place, the sun lights the vehicle and the ground as it
@@ -37,9 +81,10 @@ export class VehicleVisibility {
             direction: new Cartesian3(0, 0, -1),
         });
         this.realLighting = true;
-        this.outlineDark = null;
+        this.outlineDark = false;
         this.lastCheck = 0;
-        this.sample = document.createElement("canvas");
+        this.checking = false; // the pixels of the last check are on their way
+        viewer.scene.sphericalHarmonicCoefficients = SKY_LIGHT;
         this.sphere = new BoundingSphere();
         this.onPreRender = () => this.followCamera();
         this.onPostRender = (scene, time) => this.updateOutline(time);
@@ -68,35 +113,43 @@ export class VehicleVisibility {
         }
     }
 
-    updateOutline(time) {
+    // A vehicle is drawn with its outline from the start: adding it later compiles its shaders again
+    get outline() {
+        return {
+            silhouetteColor: this.outlineDark ? Color.BLACK : Color.WHITE,
+            silhouetteSize: OUTLINE_SIZE,
+        };
+    }
+
+    async updateOutline(time) {
         const now = performance.now();
-        if (now - this.lastCheck < CHECK_INTERVAL_MS) {
+        if (this.checking || now - this.lastCheck < CHECK_INTERVAL_MS) {
             return;
         }
         this.lastCheck = now;
         const vehicle = this.getVehicle();
-        const luminance =
-            vehicle?.model && this.backgroundLuminance(vehicle, time);
-        if (luminance === undefined || luminance === null) {
+        const ring = vehicle?.model && this.ringAround(vehicle, time);
+        if (!ring) {
+            return;
+        }
+        this.checking = true;
+        const luminance = await this.luminanceOf(ring);
+        this.checking = false;
+        if (luminance === null || this.viewer.isDestroyed()) {
             return;
         }
         // switch only past a margin, so a background near the middle does not make it flicker
-        let threshold = 0.5;
-        if (this.outlineDark !== null) {
-            threshold = this.outlineDark ? 0.4 : 0.6;
-        }
-        const dark = luminance > threshold;
+        const dark = luminance > (this.outlineDark ? 0.4 : 0.6);
         if (dark !== this.outlineDark) {
             this.outlineDark = dark;
-            vehicle.model.silhouetteColor = dark ? Color.BLACK : Color.WHITE;
-            vehicle.model.silhouetteSize = OUTLINE_SIZE;
+            vehicle.model.silhouetteColor = this.outline.silhouetteColor;
             this.viewer.scene.requestRender();
         }
     }
 
-    // Mean luminance (0-1) of the frame just rendered, in a ring around the vehicle; null when the
-    // vehicle is not on screen
-    backgroundLuminance(vehicle, time) {
+    // The ring around the vehicle in the frame just drawn, in canvas pixels from the bottom left
+    // corner; null when the vehicle is not on screen
+    ringAround(vehicle, time) {
         const scene = this.viewer.scene;
         const position = vehicle.position?.getValue(time);
         const center =
@@ -135,51 +188,40 @@ export class VehicleVisibility {
         ) {
             return null;
         }
-        const size = Math.ceil(2 * outer);
-        const left = Math.round(center.x * scale - outer);
-        const top = Math.round(center.y * scale - outer);
-        // the same ring, in the scaled-down sample (at least a pixel and a half wide)
-        const sampleSize = Math.min(size, SAMPLE_SIZE);
-        const k = sampleSize / size;
-        const middle = outer * k;
-        const sampleInner = inner * k;
-        const sampleOuter = Math.max(middle, sampleInner + 1.5);
-        this.sample.width = sampleSize;
-        this.sample.height = sampleSize;
-        const context = this.sample.getContext("2d", {
-            willReadFrequently: true,
-        });
-        // the WebGL drawing buffer still holds this frame during postRender
-        context.drawImage(
-            canvas,
-            left,
-            top,
-            size,
-            size,
-            0,
-            0,
-            sampleSize,
-            sampleSize,
-        );
-        const pixels = context.getImageData(0, 0, sampleSize, sampleSize).data;
-        let sum = 0;
-        let count = 0;
-        for (let y = 0; y < sampleSize; y++) {
-            for (let x = 0; x < sampleSize; x++) {
-                const d = Math.hypot(x - middle, y - middle);
-                const i = 4 * (y * sampleSize + x);
-                // pixels outside the canvas come back transparent: skip them
-                if (d >= sampleInner && d <= sampleOuter && pixels[i + 3] > 0) {
-                    sum +=
-                        (0.2126 * pixels[i] +
-                            0.7152 * pixels[i + 1] +
-                            0.0722 * pixels[i + 2]) /
-                        255;
-                    count++;
-                }
-            }
+        return {
+            x: center.x * scale,
+            y: canvas.height - center.y * scale,
+            inner,
+            outer,
+        };
+    }
+
+    // null when nothing of the ring is on screen
+    async luminanceOf(ring) {
+        const canvas = this.viewer.scene.canvas;
+        const left = Math.max(0, Math.floor(ring.x - ring.outer));
+        const bottom = Math.max(0, Math.floor(ring.y - ring.outer));
+        const width =
+            Math.min(canvas.width, Math.ceil(ring.x + ring.outer)) - left;
+        const height =
+            Math.min(canvas.height, Math.ceil(ring.y + ring.outer)) - bottom;
+        if (width <= 0 || height <= 0) {
+            return null;
         }
-        return count > 0 ? sum / count : null;
+        const pixels = await readPixels(canvas, {
+            x: left,
+            y: bottom,
+            width,
+            height,
+        });
+        return (
+            pixels &&
+            ringLuminance(pixels, width, height, {
+                ...ring,
+                x: ring.x - left,
+                y: ring.y - bottom,
+            })
+        );
     }
 
     destroy() {

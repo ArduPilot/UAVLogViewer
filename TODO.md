@@ -10,8 +10,10 @@ done; next come the optimization and the 2.0.0 release.
 
 - [ ] SonarQube's leftovers: an `await` inside a loop in `CesiumViewer.vue`, and
       functions with 8–9 parameters in `bathymetry.js`.
-- [ ] Starting Cesium stops the page several times, up to 1 s each: the plots
-      and the menu can be used meanwhile, but not smoothly.
+- [ ] Starting Cesium still stops the page for 0.6 to 1 s the first time: a
+      table that all its models need (`BrdfLutGenerator`), without an option
+      to leave it out. The browser keeps it for the next times. Look again
+      when Cesium is updated.
 - [ ] Merge the duplicated code of `Plotly.vue` and `PlotlyPopup.vue`
       (mode bands, zoom, CSV, cursor).
 - [ ] Cognitive complexity: lower SonarJS's limit once the splits are
