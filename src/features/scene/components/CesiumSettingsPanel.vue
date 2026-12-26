@@ -13,23 +13,23 @@
                 >
             </div>
             <!-- the sliders for quick changes, the fields for exact values -->
-            <label for="settings-wingspan"
-                ><i class="fa-solid fa-arrows-left-right"></i> Wingspan
-                (m)</label
+            <label for="settings-model-size"
+                ><i class="fa-solid fa-arrows-left-right"></i> Model size
+                (×)</label
             >
             <div class="control-row">
                 <input
                     v-model="state.modelScale"
-                    aria-label="Wingspan slider"
+                    aria-label="Model size slider"
                     type="range"
                     min="0.1"
                     max="15"
                     step="0.01"
                 />
                 <input
-                    id="settings-wingspan"
+                    id="settings-model-size"
                     v-model="state.modelScale"
-                    class="wingspan-text"
+                    class="value-text"
                     size="5"
                     type="text"
                 />
@@ -50,7 +50,7 @@
                 <input
                     id="settings-offset"
                     v-model="state.heightOffset"
-                    class="wingspan-text"
+                    class="value-text"
                     size="5"
                     type="number"
                 />
@@ -230,7 +230,7 @@ label {
 }
 
 /* wide enough for an offset such as -2672.92 */
-.control-row .wingspan-text {
+.control-row .value-text {
     flex: 0 0 72px;
     width: 72px;
 }

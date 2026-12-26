@@ -120,7 +120,7 @@ export class VehicleVisibility {
                 canvas.width,
                 canvas.height,
             );
-            // 0 with the camera inside the vehicle's bounding sphere (a large wingspan, close up)
+            // 0 with the camera inside the vehicle's bounding sphere (a large model size, close up)
             if (!Number.isFinite(metersPerPixel) || metersPerPixel <= 0) {
                 return null;
             }

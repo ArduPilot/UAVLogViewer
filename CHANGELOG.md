@@ -59,7 +59,8 @@ The work is split in two:
 - Tracks colored by an expression or by the rangefinder use the colors of their
   legend.
 - The settings open from Cesium's toolbar, with icons, and sliders for the
-  wingspan and the altitude offset.
+  model size and the altitude offset. The first was called "Wingspan (m)", but it
+  multiplies the vehicle's size.
 - The frame rate counter shows only in the dev server.
 - The toolbar, the legend and the settings look like the rest of the app, and
   their buttons react at once instead of fading for a second.
