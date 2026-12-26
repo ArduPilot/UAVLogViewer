@@ -34,6 +34,7 @@ export default [
             globals: {
                 ...globals.browser,
                 // defined by Vite (vite.config.js, define)
+                _VERSION_: "readonly",
                 _COMMIT_: "readonly",
                 _BUILDDATE_: "readonly",
             },

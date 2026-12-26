@@ -15,7 +15,11 @@
                 </div>
             </li>
         </ul>
-        <Collapse name="plotsetupcontent" class="menu-content" visible>
+        <Collapse
+            name="plotsetupcontent"
+            visible
+            :forced="folded ? false : null"
+        >
             <ul class="colorpicker plot-wrapper">
                 <template v-if="state.expressions.length">
                     <template
@@ -138,6 +142,10 @@ export default {
         ColorPicker,
         Collapse,
         Modal,
+    },
+    props: {
+        // closed while the sidebar shows the results of a search
+        folded: { type: Boolean, default: false },
     },
     data() {
         return {

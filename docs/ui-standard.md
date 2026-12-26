@@ -13,7 +13,7 @@ One system, two size tiers. Every value below is extracted from existing code, n
 
 Rationale: sidebar is primary UI, widget content is 11px dense text — 32px buttons inside 11px content look broken. Two tiers, not three.
 
-Every button of the sidebar, its tabs and Add Expression included, has the icon in a 44px square, with at least 10px around it, and the name beside it, outside. The whole item is clickable, and 8px separate the rows. The tabs, Add Expression and the start page's buttons are centered; the menu goes in columns. The buttons of the widgets are small: the icon and the text go inside. The same icon means the same thing everywhere.
+Every button of the sidebar, its tabs and Add Expression included, has the icon in a 44px square, with at least 10px around it, and the name beside it, outside. The whole item is clickable, and 8px separate the rows. The tabs, Add Expression and the start page's buttons are centered; the menu goes in columns. The only exception is Open, in the file's row: 28px, with the text inside, like the widgets' buttons. The buttons of the widgets are small: the icon and the text go inside. The same icon means the same thing everywhere.
 
 ## Radii
 
@@ -138,6 +138,15 @@ Rotating a filled fa-caret-down shifts its visual center. Two static glyphs are 
 
 The wrapper element receives .is-open from v-collapse-toggle (see collapseToggle.js); aria-expanded goes on the inner focusable child.
 
+## Sidebar
+
+The header (50px, the logo and the name), the file's row, the views, the search and the
+footer (32px) stay in place; only the lists between the search and the footer scroll. The
+header and the footer are `#1a1e24`, with a `1px solid rgb(91 100 117 / 40%)` line.
+
+The logo is `assets/images/logo.svg`: Font Awesome's `fa-jet-fighter` at 30 degrees, from
+`#64e9ff` at the tail to white. The browser's tab has it on `#141924` (`public/icon.svg`).
+
 ## What is NOT part of this standard
 
 - Element layout (flex, grid, gap) — per-component.
@@ -223,7 +232,8 @@ Sidebar tier — declared per file:
 
 - `PlotSetup.vue` — axis toggle (`.axis-toggle`)
 - `ColorPicker.vue` — trigger, item cells
-- `SideBarMessageMenu.vue` — `#filterbox`
+- `Sidebar.vue` — the search
+- `FileManager.vue` — the drop zone and Open
 - `ExpressionEditor.vue` — `.code-input`
 
 Both tiers:

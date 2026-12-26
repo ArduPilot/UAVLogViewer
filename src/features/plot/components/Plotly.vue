@@ -280,6 +280,13 @@ export default {
     },
     mounted() {
         this.gd = this.$refs.line;
+        // the layout outlives this component: forget the zoom of the plots it had
+        for (const [name, axis] of Object.entries(plotOptions)) {
+            if (name.startsWith("yaxis")) {
+                delete axis.range;
+                delete axis.autorange;
+            }
+        }
         this.$nextTick(() => {
             if (this.$route.query.ranges) {
                 applyUrlRanges(this.$route.query.ranges);

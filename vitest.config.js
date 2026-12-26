@@ -5,6 +5,7 @@ import viteConfig from "./vite.config.js";
 export default defineConfig((env) =>
     mergeConfig(viteConfig(env), {
         define: {
+            _VERSION_: JSON.stringify("test"),
             _COMMIT_: JSON.stringify("test"),
             _BUILDDATE_: JSON.stringify("test"),
         },

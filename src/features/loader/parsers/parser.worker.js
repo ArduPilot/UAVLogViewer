@@ -7,20 +7,29 @@ import DjiParser from "./djiParser";
 import { DATAFLASH_TYPES } from "./dataflashTypes";
 
 let parser;
+
+async function parse({ file, isTlog, isDji }) {
+    if (isTlog) {
+        parser = new MavlinkParser();
+        parser.processData(file);
+    } else if (isDji) {
+        parser = new DjiParser();
+        await parser.processData(file);
+    } else {
+        parser = new DataflashParser(true);
+        parser.processData(file, DATAFLASH_TYPES);
+    }
+}
+
 onMessage(async function (event) {
     if (event.data === null) {
         console.log("got bad file message!");
     } else if (event.data.action === "parse") {
-        const data = event.data.file;
-        if (event.data.isTlog) {
-            parser = new MavlinkParser();
-            parser.processData(data);
-        } else if (event.data.isDji) {
-            parser = new DjiParser();
-            await parser.processData(data);
-        } else {
-            parser = new DataflashParser(true);
-            parser.processData(data, DATAFLASH_TYPES);
+        try {
+            await parse(event.data);
+        } catch (e) {
+            console.error("could not read the log:", e);
+            self.postMessage({ error: e.message });
         }
     } else if (event.data.action === "loadType") {
         if (!parser) {

@@ -1,32 +1,38 @@
 <template>
     <div id="vuewrapper" style="height: 100%">
+        <!-- without a log there are no windows; with another one, they start again -->
         <RcInputsViewer
-            v-if="state.mapAvailable && state.showMap && state.showRcInputs"
+            v-if="
+                state.processDone &&
+                state.mapAvailable &&
+                state.showMap &&
+                state.showRcInputs
+            "
             @close="state.showRcInputs = false"
         ></RcInputsViewer>
         <ParamViewer
-            v-if="state.showParams"
+            v-if="state.processDone && state.showParams"
             @close="state.showParams = false"
         ></ParamViewer>
         <MessageViewer
-            v-if="state.showMessages"
+            v-if="state.processDone && state.showMessages"
             @close="state.showMessages = false"
         ></MessageViewer>
         <DeviceIDViewer
-            v-if="state.showDeviceIDs"
+            v-if="state.processDone && state.showDeviceIDs"
             @close="state.showDeviceIDs = false"
         ></DeviceIDViewer>
         <AttitudeViewer
-            v-if="state.showAttitude"
+            v-if="state.processDone && state.showAttitude"
             @close="state.showAttitude = false"
         ></AttitudeViewer>
         <MagFitTool
-            v-if="state.showMagfit"
+            v-if="state.processDone && state.showMagfit"
             :resizeable="false"
             @close="state.showMagfit = false"
         ></MagFitTool>
         <EkfHelperTool
-            v-if="state.showEkfHelper"
+            v-if="state.processDone && state.showEkfHelper"
             @close="state.showEkfHelper = false"
         ></EkfHelperTool>
         <div class="container-fluid" style="height: 100%; overflow: hidden">
@@ -177,6 +183,7 @@ export default {
         this.$eventHub.$on("cesium-time-changed", this.seekParams);
         this.$eventHub.$on("cesium-time-changed", this.rememberTime);
         this.$eventHub.$on("hoveredTime", this.rememberTime);
+        window.addEventListener("beforeunload", this.warnOfPlots);
         this.state.messages = keepRaw({});
         this.state.timeAttitude = [];
         this.state.timeAttitudeQ = [];
@@ -186,12 +193,20 @@ export default {
         });
     },
     beforeUnmount() {
+        window.removeEventListener("beforeunload", this.warnOfPlots);
         this.$eventHub.$off("messagesDoneLoading", this.extractFlightData);
         this.$eventHub.$off("cesium-time-changed", this.seekParams);
         this.$eventHub.$off("cesium-time-changed", this.rememberTime);
         this.$eventHub.$off("hoveredTime", this.rememberTime);
     },
     methods: {
+        // Closing or reloading the page loses the plots: the browser asks first. Inside another
+        // page it is that page's business.
+        warnOfPlots(event) {
+            if (this.state.expressions.length > 0 && window === window.top) {
+                event.preventDefault();
+            }
+        },
         extractFlightData() {
             // chosen per log: a page can load a tlog and later a DataFlash log
             this.dataExtractor =

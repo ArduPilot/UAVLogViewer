@@ -18,19 +18,7 @@
             </li>
         </ul>
 
-        <Collapse name="messages">
-            <ul>
-                <li class="input-li">
-                    <label for="filterbox" class="visually-hidden"
-                        >Filter message types</label
-                    >
-                    <input
-                        id="filterbox"
-                        v-model="filter"
-                        placeholder=" Type here to filter..."
-                    />
-                </li>
-            </ul>
+        <Collapse name="messages" :forced="filter === '' ? null : true">
             <template
                 v-for="key of Object.keys(messageTypesFiltered).sort()"
                 :key="key"
@@ -69,8 +57,7 @@
                 </ul>
                 <Collapse
                     :name="'type' + key"
-                    :visible="filter !== ''"
-                    :sync-key="filter"
+                    :forced="filter === '' ? null : true"
                 >
                     <template
                         v-for="item in messageTypes[key].complexFields"
@@ -156,9 +143,12 @@ function presetTree(presets) {
 export default {
     name: "MessageMenu",
     components: { TreeMenu, Collapse },
+    props: {
+        // the text of the sidebar's search
+        filter: { type: String, default: "" },
+    },
     data() {
         return {
-            filter: "",
             checkboxes: {},
             state: store,
             messages: {},
@@ -198,7 +188,7 @@ export default {
         },
         messageTypesFiltered() {
             const filtered = {};
-            // the matching types' panels open while a filter is typed (Collapse :visible)
+            // the matching types' panels open while a filter is typed (Collapse :forced)
             const filter = this.filter.toLowerCase();
             for (const key of Object.keys(this.messageTypes)) {
                 const matches =
@@ -375,32 +365,6 @@ export default {
 };
 </script>
 <style scoped>
-/* Filter input -- sidebar tier */
-#filterbox {
-    margin: 12px;
-    box-sizing: border-box;
-    height: 2rem;
-    padding: 0 0.75rem;
-    border: 1px solid rgb(133 133 133);
-    border-radius: 4px;
-    background: #fff;
-    color: #141924;
-    caret-color: #141924;
-    font: inherit;
-    font-size: 0.8125rem;
-    width: calc(100% - 20px);
-}
-
-.input-li:hover {
-    background-color: rgb(30 37 54 / 20.5%);
-    border-left: 3px solid rgb(24 30 44 / 21.2%);
-}
-
-::placeholder {
-    color: #a0a8b8;
-    opacity: 1;
-}
-
 /* Baseline margin for standalone carets (Plot Individual Field); overridden in flex/grid rows */
 i {
     margin: 5px;

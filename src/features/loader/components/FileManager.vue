@@ -1,56 +1,73 @@
 <template>
     <div>
-        <div class="menu-grid centered">
+        <!-- the log that is open, and how to open another -->
+        <div v-if="state.processDone" class="file-row">
+            <span class="filename" :title="state.file">{{ state.file }}</span>
             <button
-                v-if="file == null && !sampleLoaded"
                 type="button"
-                class="menu-item"
-                @click="onLoadSample('sample')"
+                class="open-button"
+                title="Open another log"
+                @click="openAnother"
             >
-                <i class="fa-solid fa-file-waveform"></i>Open Sample
+                <i class="fa-solid fa-folder-open" aria-hidden="true"></i>Open
             </button>
-            <button v-if="url" type="button" class="menu-item" @click="share">
+        </div>
+        <span
+            v-else-if="loading"
+            class="filename loading"
+            :title="state.file"
+            >{{ state.file }}</span
+        >
+        <template v-else>
+            <button
+                id="drop_zone"
+                type="button"
+                @click="browse"
+                @dragover.prevent
+                @drop="onDrop"
+            >
+                <i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i>
+                <span>
+                    Drop a <strong>.bin</strong>, <strong>.tlog</strong> or DJI
+                    <strong>.txt</strong> log here, or click to browse
+                </span>
+            </button>
+            <div class="menu-grid centered">
+                <button
+                    type="button"
+                    class="menu-item"
+                    @click="onLoadSample('sample')"
+                >
+                    <i class="fa-solid fa-file-waveform"></i>Open Sample
+                </button>
+            </div>
+        </template>
+        <div v-if="url" class="menu-grid centered">
+            <button type="button" class="menu-item" @click="share">
                 <i class="fa-solid fa-share-nodes"></i
                 >{{ shared ? "Copied to clipboard!" : "Share link" }}
             </button>
-            <a
-                v-if="url"
-                :href="'/uploaded/' + url"
-                class="menu-item"
-                target="_blank"
+            <a :href="'/uploaded/' + url" class="menu-item" target="_blank"
                 ><i class="fa-solid fa-download"></i>Download</a
             >
         </div>
-        <div
-            v-if="file == null && uploadpercentage === -1 && !sampleLoaded"
-            id="drop_zone"
-            @click="browse"
-            @dragover.prevent
-            @drop="onDrop"
-        >
-            <p>
-                Drop a <strong>.bin</strong>, <strong>.tlog</strong> or DJI
-                <strong>.txt</strong> log here, or click to browse
-            </p>
-            <!-- the drop zone opens the file picker; screen readers get the input with its label -->
-            <label for="choosefile" class="visually-hidden"
-                >Choose a log file</label
-            >
-            <input
-                id="choosefile"
-                class="visually-hidden"
-                type="file"
-                accept=".bin,.tlog,.txt"
-                @change="onChange"
-            />
-        </div>
+        <!-- the buttons above open it -->
+        <input
+            ref="fileInput"
+            class="visually-hidden"
+            type="file"
+            accept=".bin,.tlog,.txt"
+            tabindex="-1"
+            aria-hidden="true"
+            @change="onChange"
+        />
         <VProgress
-            v-if="uploadpercentage > -1 && uploadpercentage < 100"
+            v-if="uploadpercentage > -1"
             task="Transferring"
             :percent="uploadpercentage"
         />
         <VProgress
-            v-if="state.processPercentage > -1 && state.processPercentage < 100"
+            v-else-if="loading"
             task="Processing"
             :percent="state.processPercentage"
         />
@@ -58,10 +75,20 @@
             <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
             <span>{{ state.processStatus }}</span>
         </p>
+        <Modal
+            :show="askingToReplace"
+            title="Open another log?"
+            @ok="replace"
+            @cancel="askingToReplace = false"
+        >
+            The plots of this log will be lost. To keep them, cancel and save
+            them as a preset.
+        </Modal>
     </div>
 </template>
 <script>
 import VProgress from "./ProgressRing.vue";
+import Modal from "@/shared/ui/Modal.vue";
 import sampleLog from "@/assets/samples/vtol.tlog";
 import { toRaw } from "vue";
 import { keepRaw, store, resetLogState } from "@/shared/stores/index.js";
@@ -85,13 +112,12 @@ function parseLog(file, { isTlog, isDji }) {
     worker.postMessage({ action: "parse", file, isTlog, isDji });
 }
 
-// The worker lives as long as the page, but this component only exists while the sidebar shows
-// its home tab. Forward on-demand requests to the worker from one app-wide listener, registered
-// the first time the component is created and never removed (per-instance listeners would either
-// stop working once the component is destroyed or pile up each time it is recreated).
+// The worker lives as long as the page, and this component only as long as its route. Forward
+// on-demand requests to the worker from one app-wide listener, registered the first time the
+// component is created and never removed (per-instance listeners would either stop working once
+// the component is destroyed or pile up each time it is recreated).
 let workerRequestsForwarded = false;
-// A ?file= log loads once per page: this component mounts again each time the home tab shows,
-// and loading it again would discard the plots and reset the widgets
+// A ?file= log loads once per page: loading it again would discard the plots
 let urlFileLoaded = false;
 function forwardWorkerRequests(eventHub) {
     if (workerRequestsForwarded) {
@@ -122,17 +148,28 @@ export default {
     name: "Dropzone",
     components: {
         VProgress,
+        Modal,
     },
     data: function () {
         return {
             uploadpercentage: -1,
-            sampleLoaded: false,
             shared: false,
             url: null,
             state: store,
             file: null,
             uploadStarted: false,
+            askingToReplace: false,
         };
+    },
+    computed: {
+        // from the choice of a log until it shows
+        loading() {
+            return (
+                !this.state.processDone &&
+                (this.uploadpercentage > -1 ||
+                    this.state.processPercentage > -1)
+            );
+        },
     },
     created() {
         forwardWorkerRequests(this.$eventHub);
@@ -153,7 +190,11 @@ export default {
                 this.state.messages = keepRaw(event.data.messages);
             } else if (event.data.messagesDoneLoading) {
                 parseProgress = null;
-                this.$eventHub.$emit("messagesDoneLoading");
+                if (Object.keys(this.state.messageTypes).length === 0) {
+                    this.failLog("there are no log messages in it");
+                } else {
+                    this.$eventHub.$emit("messagesDoneLoading");
+                }
             } else if (event.data.messageType) {
                 this.state.messages[event.data.messageType] =
                     event.data.messageList;
@@ -161,6 +202,8 @@ export default {
                 this.state.files = keepRaw(event.data.files);
             } else if (event.data.url) {
                 this.downloadFileFromURL(event.data.url);
+            } else if (event.data.error) {
+                this.failLog(event.data.error);
             }
         };
         const url = document.location.search.split("?file=")[1];
@@ -182,6 +225,8 @@ export default {
                 const urlParts = url.split("/");
                 this.state.file = urlParts[urlParts.length - 1];
             }
+            this.state.processStatus = "";
+            this.uploadpercentage = 0;
             const oReq = new XMLHttpRequest();
             console.log(`loading file from ${url}`);
 
@@ -204,7 +249,7 @@ export default {
                 }
                 const arrayBuffer = oReq.response;
 
-                this.sampleLoaded = true;
+                this.uploadpercentage = -1;
                 parseLog(arrayBuffer, {
                     isTlog: url.indexOf(".tlog") > 0,
                     isDji: url.indexOf(".txt") > 0,
@@ -230,9 +275,39 @@ export default {
             this.uploadpercentage = -1;
             this.state.processStatus = `Could not download the log: ${reason}`;
         },
-        onChange() {
-            const fileinput = document.getElementById("choosefile");
-            this.process(fileinput.files[0]);
+        // the worker could not read it: back to the drop zone, to choose another
+        failLog(reason) {
+            parseProgress = null;
+            this.state.processPercentage = -1;
+            this.state.processStatus = `Could not read ${this.state.file}: ${reason}`;
+        },
+        onChange(event) {
+            const [file] = event.target.files;
+            // choosing the same file again is a change too
+            event.target.value = "";
+            if (file) {
+                this.process(file);
+            }
+        },
+        openAnother() {
+            if (this.state.expressions.length > 0) {
+                this.askingToReplace = true;
+            } else {
+                this.browse();
+            }
+        },
+        replace() {
+            this.askingToReplace = false;
+            this.browse();
+        },
+        // the address may name the previous log and its plots (?file=, #/?plots=)
+        forgetAddress() {
+            globalThis.history.replaceState(
+                globalThis.history.state,
+                "",
+                globalThis.location.pathname + globalThis.location.hash,
+            );
+            this.$router.replace({ query: {} });
         },
         onDrop(ev) {
             // Prevent default behavior (Prevent file from being opened)
@@ -260,7 +335,11 @@ export default {
             }
         },
         process: async function (file) {
+            if (this.state.processDone) {
+                this.forgetAddress();
+            }
             this.state.file = file.name;
+            this.state.processDone = false;
             this.state.processPercentage = 0;
             this.file = file;
             this.state.logType = file.name.endsWith("tlog") ? "tlog" : "bin";
@@ -275,8 +354,6 @@ export default {
                 this.state.processStatus =
                     "Error reading file: " + (error?.message ?? error);
                 this.state.processPercentage = -1;
-                // back to the drop zone, to choose another
-                this.file = null;
                 return;
             }
             parseLog(data, {
@@ -313,16 +390,8 @@ export default {
             request.open("POST", "/upload");
             request.send(formData);
         },
-        fixData(message) {
-            if (message.name === "GLOBAL_POSITION_INT") {
-                message.lat = message.lat / 10000000;
-                message.lon = message.lon / 10000000;
-                message.relative_alt = message.relative_alt / 1000;
-            }
-            return message;
-        },
         browse() {
-            document.getElementById("choosefile").click();
+            this.$refs.fileInput.click();
         },
         share() {
             const el = document.createElement("textarea");
@@ -343,30 +412,81 @@ export default {
 };
 </script>
 <style scoped>
-#drop_zone {
+.file-row {
     display: flex;
     align-items: center;
-    justify-content: center;
-    min-height: 100px;
-    margin: 1rem;
-    padding: 1rem;
-    border: 2px dashed #434b52da;
-    border-radius: 4px;
-    text-align: center;
-    cursor: default;
+    gap: 0.5rem;
+    margin: 0.5rem 0.75rem;
 }
 
-#drop_zone p {
-    margin: 0;
+/* one line; the whole name shows on hover */
+.filename {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 0.8125rem;
+    white-space: nowrap;
+    opacity: 0.85;
+}
+
+.loading {
+    display: block;
+    margin: 0.75rem;
+    text-align: center;
+}
+
+.open-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.375rem;
+    height: 1.75rem;
+    padding: 0 0.75rem;
+    border: 1px solid rgb(91 100 117 / 76%);
+    border-radius: 4px;
+    background: #1a1e24;
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.75rem;
+    transition: background-color 0.15s ease;
+}
+
+.open-button:hover,
+#drop_zone:hover {
+    background: color-mix(in srgb, #1a1e24 92%, white);
+}
+
+.open-button:active,
+#drop_zone:active {
+    background: #252b33;
+}
+
+#drop_zone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    width: calc(100% - 2rem);
+    margin: 1rem;
+    padding: 2rem 1rem;
+    border: 2px dashed #5b6475;
+    border-radius: 4px;
+    background: none;
+    color: inherit;
+    font-family: inherit;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    transition: background-color 0.15s ease;
+}
+
+#drop_zone i {
+    color: #a0a8b8;
+    font-size: 1.875rem;
 }
 
 .error {
     margin: 1rem;
     text-align: center;
     overflow-wrap: anywhere;
-}
-
-#drop_zone:hover {
-    background-color: #171e2450;
 }
 </style>

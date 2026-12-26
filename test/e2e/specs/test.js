@@ -11,7 +11,7 @@ export default {
         browser
             .url(devServer)
             .waitForElementVisible("#drop_zone", 5000)
-            .assert.elementPresent(".fa-play")
+            .assert.elementPresent(".fa-file-waveform")
             .end();
     },
 };

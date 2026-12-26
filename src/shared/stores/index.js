@@ -1,6 +1,6 @@
 import "@/shared/lib/mavextra/mavextra";
 import "@/shared/lib/mavextra/mymavextra";
-import { markRaw, reactive } from "vue";
+import { markRaw, reactive, toRaw } from "vue";
 import { eventHub } from "@/shared/lib/eventHub.js";
 
 // Log data the app only replaces, never edits in place (messages, trajectories, attitudes,
@@ -89,6 +89,8 @@ export const store = reactive({
         "#17becf",
     ],
     radioMode: "2",
+    /* global _VERSION_ */
+    version: _VERSION_,
     /* global _COMMIT_ */
     commit: _COMMIT_.slice(0, 6),
     /* global _BUILDDATE_ */
@@ -96,9 +98,6 @@ export const store = reactive({
     childPlots: [],
 });
 
-// Everything derived from the loaded log. Cleared before a new log is parsed (e.g. a second log
-// sent by an embedding page), so nothing carries over from the previous one: flight modes,
-// parameters, trajectories, and plots whose cached data belongs to the old log.
 // First y axis / color that no plotted expression uses (the last one when all are taken)
 export function firstFreeAxis(state) {
     return (
@@ -125,8 +124,26 @@ export function clearExpressions(state) {
     state.plotOn = false;
 }
 
+// Everything derived from the loaded log. Cleared before a new log is parsed (Open, or a second
+// log sent by an embedding page), so nothing carries over from the previous one: flight modes,
+// parameters, trajectories, and plots whose cached data belongs to the old log. What the user
+// chose for the app stays: the open tool windows, the radio mode, the model's scale.
 export function resetLogState() {
+    // the plots in their own windows are of the previous log too
+    for (const child of toRaw(store.childPlots)) {
+        child.close();
+    }
     Object.assign(store, {
+        processDone: false,
+        plotOn: false,
+        plotLoading: false,
+        childPlots: [],
+        messages: keepRaw({}),
+        messageTypes: {},
+        vehicle: undefined,
+        comparisonTrajectories: [],
+        heightOffset: 0,
+        cameraType: "follow",
         mapAvailable: false,
         showMap: false,
         mapError: null,

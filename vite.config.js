@@ -60,6 +60,9 @@ export default defineConfig(({ command, mode }) => ({
         command === "serve" && mode !== "test" && eslint({ fix: true }),
     ],
     define: {
+        _VERSION_: JSON.stringify(
+            JSON.parse(readFileSync("package.json", "utf8")).version,
+        ),
         _COMMIT_: JSON.stringify(gitCommit()),
         _BUILDDATE_: JSON.stringify(new Date().toString()),
         CESIUM_BASE_URL: JSON.stringify(""),

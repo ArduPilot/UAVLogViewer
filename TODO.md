@@ -10,30 +10,24 @@ come the sidebar, the optimization and the 2.0.0 release.
 
 The flow is agreed. Each step is shown before its commit.
 
-- [ ] 1. Structure: the header, the views, the search and the footer (GitHub,
-      guide, version) stay in place and only the middle scrolls. Home goes
-      away. Open, beside the file's name, loads another log and warns first
-      if there are plots; check that nothing of the previous log is left.
-- [ ] 2. Plot and 3D show and hide their view, and are lit while it shows.
+- [ ] 1. Plot and 3D show and hide their view, and are lit while it shows.
       Hiding the plot keeps its expressions, and the plot gets a close
       button like the 3D view's. Without a trajectory, 3D is disabled and
       says why. RC Inputs opens without the 3D view, which it doesn't need.
-- [ ] 3. The menu goes away: its windows go to a Tools section and its files
+- [ ] 2. The menu goes away: its windows go to a Tools section and its files
       to a Files section. One kind of section and row for all of them, with
-      the same caret, sizes and indentation. Rows and the drop zone are real
-      buttons, so the keyboard reaches them.
-- [ ] 4. Plots: the actions in one line, a list as tall as its content, and
+      the same caret, sizes and indentation. The rows are real buttons, so
+      the keyboard reaches them.
+- [ ] 3. Plots: the actions in one line, a list as tall as its content, and
       the plotted fields marked with the color of their line. Opening a
       preset replaces the plots: offer to undo it.
-- [ ] 5. Search: it only looks at field names today. Typing `CTUN` or
+- [ ] 4. Search: it only looks at field names today. Typing `CTUN` or
       `GPS[0]` finds nothing. Search messages, instances, presets, tools
       and files too.
-- [ ] 6. One animation, 0.2 s as in `docs/ui-standard.md`: the panels take
+- [ ] 5. One animation, 0.2 s as in `docs/ui-standard.md`: the panels take
       0.35 s (Bootstrap's) and the color picker has none.
-- [ ] 7. Colors of the new buttons for the whole sidebar, and the logo: the
-      jet taking off, white with a sky-blue tail, on dark, also as the page's
-      icon.
-- [ ] Closing the browser's tab loses the plots: warn when there are any.
+- [ ] 6. Colors of the new buttons for the whole sidebar, as the header and the
+      footer have now, and for the dialogs, still white with a blue button.
 
 ## Phase 5 — optimize
 

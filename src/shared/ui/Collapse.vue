@@ -14,18 +14,22 @@ export default {
     props: {
         name: { type: String, required: true },
         visible: { type: Boolean, default: false },
-        // re-apply `visible` whenever this changes (e.g. the filter text)
-        syncKey: { type: [String, Number], default: null },
+        // true or false opens or closes it for a while (the search does); back at null, it is as
+        // it was before
+        forced: { type: Boolean, default: null },
     },
     data() {
-        return { show: this.visible };
+        return { show: this.forced ?? this.visible, unforced: this.visible };
     },
     watch: {
         visible(value) {
             this.show = value;
         },
-        syncKey() {
-            this.show = this.visible;
+        forced(value, previous) {
+            if (previous === null) {
+                this.unforced = this.show;
+            }
+            this.show = value ?? this.unforced;
         },
         show() {
             this.apply();

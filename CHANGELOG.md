@@ -93,6 +93,15 @@ The work is split in two:
 - Closing the plots no longer stops the attitude, radio, message and EKF windows
   from following the time.
 - The tool windows open to the right of the sidebar, whatever its width.
+- Open, beside the file's name, loads another log without reloading the page. The tool
+  windows stay open, with the new log. It warns before losing plots, and so does the
+  browser when you close or reload the page.
+- The sidebar's name, buttons and search stay in place: only the lists scroll. A footer
+  has the links to GitHub and the guide, and the version. The Home button is gone.
+- The search is above the lists. While you type, the plots fold; clear it and everything
+  is as it was.
+- The app has a logo, a jet taking off, also in the browser's tab.
+- A file that is not a log says so; it opened as an empty one, or never finished.
 - The sidebar menu lines up its buttons in columns, with the tool windows first and
   the recording and downloads after them. All the sidebar's buttons look alike, work
   with the keyboard and show which one is active.

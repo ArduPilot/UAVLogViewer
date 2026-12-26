@@ -1,47 +1,19 @@
 <template>
     <div class="nav-side-menu col-lg-2">
-        <!-- HEADER -->
+        <!-- the header, the views, the search and the footer stay; only the middle scrolls -->
         <h1 class="brand">
-            <a
-                class="header-link"
-                href="https://github.com/ardupilot/uavlogviewer"
-                title="Source code on GitHub"
-                aria-label="UAV Log Viewer on GitHub"
-                ><i class="fa-brands fa-github"></i
-            ></a>
-            <a href="/"
-                ><b>UAV</b> Log Viewer<i class="fa-solid fa-jet-fighter"></i></a
-            ><a
-                class="header-link"
-                href="https://ardupilot.org/copter/docs/common-uavlogviewer.html"
-                title="Guide in the ArduPilot wiki"
-                aria-label="UAV Log Viewer in the ArduPilot wiki"
-                ><i class="fa-solid fa-book"></i
-            ></a>
+            <a href="./" title="Start page"
+                ><img :src="logo" alt="" /><span><b>UAV</b> Log Viewer</span></a
+            >
         </h1>
-        <!-- TABHOLDER -->
         <i
             v-collapse-toggle="'menucontent'"
             class="fa-solid fa-bars fa-2x toggle-btn"
         ></i>
         <Collapse name="menucontent" class="menu-content" visible>
-            <span v-if="state.file" class="filename" :title="state.file">{{
-                state.file
-            }}</span>
-            <div class="tabholder">
-                <!-- Home -->
+            <FileManager />
+            <div v-if="state.processDone" class="tabholder">
                 <button
-                    v-if="!state.processDone"
-                    type="button"
-                    class="menu-item"
-                    :aria-pressed="selected === 'home'"
-                    @click="selected = 'home'"
-                >
-                    <i class="fa-solid fa-house"></i>Home
-                </button>
-                <!-- Plot -->
-                <button
-                    v-if="state.processDone"
                     type="button"
                     class="menu-item"
                     :aria-pressed="selected === 'plot'"
@@ -61,7 +33,6 @@
                 </button>
                 <!-- more -->
                 <button
-                    v-if="state.processDone"
                     type="button"
                     class="menu-item"
                     title="Tool windows, recording and downloads"
@@ -72,22 +43,23 @@
                     <i class="fa-solid fa-ellipsis-vertical"></i>
                 </button>
             </div>
-        </Collapse>
-        <!-- TOGGLE MENU -->
-        <div class="menu-list">
-            <Collapse name="menucontent" class="menu-content" visible>
-                <div :style="{ display: selected === 'plot' ? '' : 'none' }">
-                    <plotSetup />
-                    <message-menu />
+            <div v-show="plotting" class="search">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input
+                    v-model.trim="search"
+                    type="search"
+                    placeholder="Search fields"
+                    aria-label="Search fields"
+                />
+            </div>
+            <div class="scroller">
+                <div v-show="plotting">
+                    <plotSetup :folded="search !== ''" />
+                    <message-menu :filter="search" />
                 </div>
-                <div v-if="selected === 'home'">
-                    <Dropzone />
-                    <span class="buildinfo">Commit {{ state.commit }}</span>
-                    <span class="buildinfo">Built {{ state.buildDate }}</span>
-                </div>
-                <div v-if="selected === 'other'">
+                <div v-if="state.processDone && selected === 'other'">
                     <!-- PARAM/MESSAGES/RADIO -->
-                    <div v-if="state.processDone" class="menu-grid">
+                    <div class="menu-grid">
                         <span class="menu-title">Show / Hide</span>
                         <button
                             v-for="{ flag, name, icon } in widgets"
@@ -160,12 +132,27 @@
                         </button>
                     </div>
                 </div>
-            </Collapse>
-        </div>
+            </div>
+            <footer class="footer">
+                <a href="https://github.com/ardupilot/uavlogviewer"
+                    ><i class="fa-brands fa-github" aria-hidden="true"></i
+                    >GitHub</a
+                >
+                <a
+                    href="https://ardupilot.org/copter/docs/common-uavlogviewer.html"
+                    title="Guide in the ArduPilot wiki"
+                    ><i class="fa-solid fa-book" aria-hidden="true"></i>Guide</a
+                >
+                <span class="version" :title="`Built ${state.buildDate}`"
+                    >{{ state.version }} · {{ state.commit }}</span
+                >
+            </footer>
+        </Collapse>
     </div>
 </template>
 <script>
-import Dropzone from "@/features/loader/components/FileManager.vue";
+import logo from "@/assets/images/logo.svg";
+import FileManager from "@/features/loader/components/FileManager.vue";
 import MessageMenu from "./SideBarMessageMenu.vue";
 import { store } from "@/shared/stores/index.js";
 import { downloadData } from "@/shared/lib/download.js";
@@ -185,10 +172,12 @@ const WIDGETS = [
 
 export default {
     name: "Sidebar",
-    components: { PlotSetup, MessageMenu, Dropzone, Collapse },
+    components: { PlotSetup, MessageMenu, FileManager, Collapse },
     data() {
         return {
-            selected: "home",
+            logo,
+            selected: "plot",
+            search: "",
             state: store,
             chunks: false,
             blob: null,
@@ -200,6 +189,10 @@ export default {
         };
     },
     computed: {
+        // the panel with the plots, the presets and the fields
+        plotting() {
+            return this.state.processDone && this.selected === "plot";
+        },
         widgets() {
             // these two need their data
             const missing = {
@@ -227,6 +220,10 @@ export default {
         },
     },
     watch: {
+        // another log has other fields
+        "state.processDone"() {
+            this.search = "";
+        },
         blob() {
             this.downloadURL = URL.createObjectURL(this.blob);
         },
@@ -289,19 +286,6 @@ export default {
 };
 </script>
 <style scoped>
-@media (min-width: 575px) and (max-width: 992px) {
-    a {
-        padding: 2px 60px 2px 55px;
-    }
-}
-
-span.buildinfo {
-    font-size: 70%;
-    margin-left: 1rem;
-    display: block;
-    opacity: 0.5;
-}
-
 .nav-side-menu.col-lg-2 {
     padding: 0;
 }
@@ -309,7 +293,8 @@ span.buildinfo {
 /* NAV SIDE MENU */
 
 .nav-side-menu {
-    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
     padding: 0;
     background: linear-gradient(0deg, rgb(20 25 36) 51%, rgb(37 47 71) 100%);
     position: fixed;
@@ -320,6 +305,84 @@ span.buildinfo {
 
 .nav-side-menu .toggle-btn {
     display: none;
+}
+
+.menu-content.show,
+.menu-content.collapsing {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.scroller {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden auto;
+}
+
+.search {
+    position: relative;
+    margin: 0 0.75rem 0.75rem;
+}
+
+.search i {
+    position: absolute;
+    top: 0;
+    left: 0.75rem;
+    color: #6b7280;
+    font-size: 0.8125rem;
+    line-height: 2rem;
+    pointer-events: none;
+}
+
+.search input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 2rem;
+    padding: 0 0.75rem 0 2.25rem;
+    border: 1px solid rgb(133 133 133);
+    border-radius: 4px;
+    background: #fff;
+    color: #141924;
+    font-family: inherit;
+    font-size: 0.8125rem;
+}
+
+.search input::placeholder {
+    color: #6b7280;
+    opacity: 1;
+}
+
+.footer {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 1rem;
+    height: 2rem;
+    padding: 0 0.75rem;
+    border-top: 1px solid rgb(91 100 117 / 40%);
+    background: #1a1e24;
+    color: #a0a8b8;
+    font-size: 0.75rem;
+}
+
+.footer a {
+    color: inherit;
+    transition: color 0.15s ease;
+}
+
+.footer a:hover {
+    color: #fff;
+}
+
+.footer i {
+    margin-right: 0.375rem;
+    font-size: 0.875rem;
+}
+
+.version {
+    margin-left: auto;
 }
 
 /* a list: name and folder, and the size at the end of the row */
@@ -345,40 +408,27 @@ span.buildinfo {
 
 /* BRAND */
 
-.brand .fa-jet-fighter {
-    margin: 8px;
-    font-size: 18px;
-}
-
 .brand {
-    text-align: center;
+    flex: none;
+    height: 50px;
+    margin: 0;
+    border-bottom: 1px solid rgb(91 100 117 / 40%);
+    background: #1a1e24;
     font-size: 22px;
-    padding-left: 0;
-    line-height: 50px;
-    margin-bottom: 0;
-    color: rgb(54 72 114);
-    background-color: rgb(248 248 248 / 91.8%);
-    display: block;
 }
 
 .brand a {
-    text-decoration: none;
-    color: rgb(54 72 114);
-}
-
-.header-link {
-    float: left;
-    margin: 10px 0 0 8px;
-}
-
-.header-link i {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 30px;
-    height: 30px;
-    margin: 0;
-    font-size: 26px;
+    gap: 0.625rem;
+    height: 100%;
+    color: #fff;
+}
+
+.brand img {
+    width: 28px;
+    height: 28px;
 }
 
 /* TABHOLDER */
@@ -387,11 +437,6 @@ span.buildinfo {
     display: flex;
     justify-content: space-evenly;
     padding: 0 0 12px;
-}
-
-/* without a log there is no file name above the tabs to keep them off the header */
-.tabholder:first-child {
-    padding-top: 12px;
 }
 
 /* MEDIA QUERIES */
@@ -444,17 +489,6 @@ span.buildinfo {
         width: 15%;
         max-width: 15%;
     }
-}
-
-/* one line; the whole name shows on hover */
-.filename {
-    display: block;
-    overflow: hidden;
-    margin: 0.5rem 1rem;
-    text-align: center;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    opacity: 0.8;
 }
 </style>
 
