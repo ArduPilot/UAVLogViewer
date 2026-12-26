@@ -35,6 +35,8 @@ export default defineConfig({
         {
             // Playwright's own: npx playwright install firefox
             name: "firefox",
+            // it has no WebGL in GitHub's runners, without a graphics card
+            grepInvert: process.env.CI ? /3D/ : undefined,
             use: { ...devices["Desktop Firefox"], ...desktop },
         },
     ],

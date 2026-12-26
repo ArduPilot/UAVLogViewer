@@ -15,20 +15,30 @@ const plottedRange = (page) =>
         .locator(".js-plotly-plot")
         .evaluate((plot) => plot.layout.xaxis.range.map(String));
 
-// the bottom of the plot: the times of its axis and, under them, the bar with the whole log
+// The bottom of the plot: the times of its axis and, under them, the bar with the whole log. Measured
+// at once, and again until it is right: Plotly replaces the times each time it draws.
 async function expectWholePlot(page) {
-    const times = page.locator(".js-plotly-plot .xaxislayer-above .xtick text");
-    await expect(times.first()).toBeVisible();
-    const lastTime = await times.last().boundingBox();
-    const bar = await page.locator(".overview").boundingBox();
-    const { width, height } = await page.evaluate(() => ({
-        width: innerWidth,
-        height: innerHeight,
-    }));
-    expect(bar.height).toBeGreaterThan(20);
-    expect(lastTime.y + lastTime.height).toBeLessThanOrEqual(bar.y + 1);
-    expect(bar.y + bar.height).toBeLessThanOrEqual(height);
-    expect(bar.x + bar.width).toBeLessThanOrEqual(width);
+    await expect(async () => {
+        const { times, bar, width, height } = await page.evaluate(() => {
+            const box = (element) => element.getBoundingClientRect().toJSON();
+            const labels = document.querySelectorAll(
+                ".js-plotly-plot .xaxislayer-above .xtick text",
+            );
+            return {
+                times: [...labels].map(box),
+                bar: box(document.querySelector(".overview")),
+                width: innerWidth,
+                height: innerHeight,
+            };
+        });
+        expect(times.length).toBeGreaterThan(1);
+        expect(Math.max(...times.map((t) => t.bottom))).toBeLessThanOrEqual(
+            bar.top + 1,
+        );
+        expect(bar.height).toBeGreaterThan(20);
+        expect(bar.bottom).toBeLessThanOrEqual(height);
+        expect(bar.right).toBeLessThanOrEqual(width);
+    }).toPass({ timeout: 15000 });
 }
 
 test("the start page asks for a log", async ({ page }) => {
@@ -36,7 +46,9 @@ test("the start page asks for a log", async ({ page }) => {
     await expect(page.locator("#drop_zone")).toBeVisible();
 });
 
-test("a log is plotted, zoomed and shown in 3D", async ({ page }) => {
+test("a log is plotted and zoomed, also in a window of its own", async ({
+    page,
+}) => {
     await page.goto("/?file=sample");
     await page.getByRole("searchbox").fill("attitude.roll");
     await page
@@ -61,8 +73,10 @@ test("a log is plotted, zoomed and shown in 3D", async ({ page }) => {
     await popup.setViewportSize({ width: 1000, height: 560 });
     await expectWholePlot(popup);
     expect(await plottedRange(popup)).toEqual(await plottedRange(page));
-    await popup.close();
+});
 
+test("a log is shown in 3D", async ({ page }) => {
+    await page.goto("/?file=sample");
     await expect(page.locator("#cesiumContainer canvas").first()).toBeVisible();
     await expect
         .poll(() =>

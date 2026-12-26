@@ -283,8 +283,8 @@ The work is split in two:
 - `npm run bench` measures how fast a build loads a log, draws the 3D view and plots,
   and compares it with another one.
 - Nightwatch to Playwright: `npm run e2e` now opens a log, plots it, zooms, opens the
-  plot's own window and the 3D view, also in Firefox, and runs in the CI. It needs no
-  network and 220 packages fewer.
+  plot's own window and the 3D view, also in Firefox, and runs in the CI (where
+  Firefox leaves out the 3D view). It needs no network and 220 packages fewer.
 - Plotly 2 to 4.4, Cesium 1.115 to 1.148, Bootstrap 4 to 5.3, Font Awesome 5 to 7
   and Stylelint 17 to 18.
 - `src/` is organized by feature: `app`, `features`, `shared` and `assets`.
