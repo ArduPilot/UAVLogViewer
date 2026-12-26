@@ -247,6 +247,10 @@
     white-space: nowrap;
 }
 
+.uav-widget button i {
+    margin: 0;
+}
+
 .uav-widget button:hover:where(:not(:disabled, .uav-widget__close)) {
     background: color-mix(in srgb, #1a1e24 92%, white);
 }

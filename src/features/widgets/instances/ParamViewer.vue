@@ -203,10 +203,6 @@ export default {
     min-width: 0;
 }
 
-.filter-row i {
-    margin: 0;
-}
-
 .param-check {
     display: flex;
     align-items: center;

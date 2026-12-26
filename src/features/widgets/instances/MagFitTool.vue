@@ -81,6 +81,10 @@
                                     :disabled="fetchingLocation"
                                     @click="getLocationFromIp()"
                                 >
+                                    <i
+                                        class="fa-solid fa-location-crosshairs"
+                                        aria-hidden="true"
+                                    ></i>
                                     {{
                                         fetchingLocation
                                             ? "Locating..."
@@ -147,13 +151,16 @@
                                     @click="fitWmm(index)"
                                 >
                                     <i
-                                        v-if="
+                                        class="fa-solid"
+                                        :class="
                                             processing &&
                                             processingInstance === index
+                                                ? 'fa-spinner fa-spin'
+                                                : 'fa-puzzle-piece'
                                         "
-                                        class="fa-solid fa-spinner fa-spin"
+                                        aria-hidden="true"
                                     ></i>
-                                    <span v-else>Fit</span>
+                                    Fit
                                 </button>
                             </td>
                             <td class="actions">
@@ -161,6 +168,10 @@
                                     v-if="value?.offsets"
                                     @click="plotOldRaw(index)"
                                 >
+                                    <i
+                                        class="fa-solid fa-chart-line"
+                                        aria-hidden="true"
+                                    ></i>
                                     Plot Raw
                                 </button>
                             </td>
@@ -169,6 +180,10 @@
                                     v-if="value?.offsets"
                                     @click="plotOldHeading(index)"
                                 >
+                                    <i
+                                        class="fa-solid fa-arrow-trend-up"
+                                        aria-hidden="true"
+                                    ></i>
                                     Plot Heading
                                 </button>
                             </td>
@@ -205,6 +220,7 @@
                     :disabled="diffCompassA === diffCompassB"
                     @click="plotOldHeadingDiff(diffCompassA, diffCompassB)"
                 >
+                    <i class="fa-solid fa-chart-area" aria-hidden="true"></i>
                     Plot heading diff (raw)
                 </button>
                 <button
@@ -215,6 +231,7 @@
                     :disabled="diffCompassA === diffCompassB"
                     @click="plotNewHeadingDiff(diffCompassA, diffCompassB)"
                 >
+                    <i class="fa-solid fa-chart-area" aria-hidden="true"></i>
                     Plot heading diff (fitted)
                 </button>
             </div>
@@ -275,6 +292,10 @@
                                     v-if="value?.offsets"
                                     @click="plotRaw(index)"
                                 >
+                                    <i
+                                        class="fa-solid fa-chart-line"
+                                        aria-hidden="true"
+                                    ></i>
                                     Plot Raw
                                 </button>
                             </td>
@@ -283,6 +304,10 @@
                                     v-if="value?.offsets"
                                     @click="plotNewHeading(index)"
                                 >
+                                    <i
+                                        class="fa-solid fa-arrow-trend-up"
+                                        aria-hidden="true"
+                                    ></i>
                                     Plot Heading
                                 </button>
                             </td>
@@ -295,6 +320,7 @@
                         Fitting...</span
                     >
                     <button v-else @click="downloadParams()">
+                        <i class="fa-solid fa-download" aria-hidden="true"></i>
                         Download Params file
                     </button>
                 </div>

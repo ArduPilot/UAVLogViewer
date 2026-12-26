@@ -14,7 +14,8 @@
             </div>
             <!-- the sliders for quick changes, the fields for exact values -->
             <label for="settings-wingspan"
-                ><i class="fa-solid fa-jet-fighter"></i> Wingspan (m)</label
+                ><i class="fa-solid fa-arrows-left-right"></i> Wingspan
+                (m)</label
             >
             <div class="control-row">
                 <input
@@ -55,7 +56,8 @@
                 />
             </div>
             <label for="settings-trajectory"
-                ><i class="fa-solid fa-map"></i> Trajectory Source</label
+                ><i class="fa-solid fa-tower-broadcast"></i> Trajectory
+                Source</label
             >
             <div class="control-row">
                 <select
@@ -106,7 +108,8 @@
                 </div>
             </template>
             <label for="settings-attitude"
-                ><i class="fa-solid fa-compass"></i> Attitude Source</label
+                ><i class="fa-solid fa-plane-departure"></i> Attitude
+                Source</label
             >
             <select id="settings-attitude" v-model="state.attitudeSource">
                 <option v-for="item in attitudeSources" :key="item">

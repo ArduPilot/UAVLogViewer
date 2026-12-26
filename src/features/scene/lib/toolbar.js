@@ -67,7 +67,7 @@ export function addToolbar(viewer, actions) {
     addButton(viewer, {
         id: "cesium-fit-button",
         title: "Fit the whole flight in the view",
-        icon: fontAwesome("expand"),
+        icon: fontAwesome("route"),
         onClick: actions.fitFlight,
     });
     addButton(viewer, {

@@ -83,15 +83,15 @@
                     class="menu-item"
                     @click="openSaveModal"
                 >
-                    <i class="fa-solid fa-circle-check" aria-hidden="true"></i
-                    >Save Preset
+                    <i class="fa-solid fa-bookmark" aria-hidden="true"></i>Save
+                    Preset
                 </button>
                 <button
                     v-if="state.expressions.length > 0"
                     class="menu-item"
                     @click="clearExpressions(state)"
                 >
-                    <i class="fa-solid fa-ban" aria-hidden="true"></i>
+                    <i class="fa-solid fa-trash" aria-hidden="true"></i>
                     Clear
                 </button>
             </div>

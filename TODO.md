@@ -8,8 +8,8 @@ come the visual consistency, the optimization and the 2.0.0 release.
 
 ## UI consistency backlog
 
-- [ ] Sidebar wiki icon: it is Wikipedia's W, but it links to the ArduPilot wiki.
-- [ ] Review the icons of all the buttons and change those that do not represent
+- [x] Sidebar wiki icon: it is Wikipedia's W, but it links to the ArduPilot wiki.
+- [x] Review the icons of all the buttons and change those that do not represent
       what the button does. In the 3D view, "Fit the whole flight" looks like
       the full screen button.
 - [ ] Make animations consistent between sidebar menus — right now they

@@ -129,6 +129,9 @@ The work is split in two:
 - The EKF window stops waiting when the log has no EKF status.
 - Buttons, text boxes, arrows and focus follow
   [one standard](docs/ui-standard.md).
+- Icons that say what each button does: the wiki no longer has Wikipedia's W, Record
+  no longer looks like Open Sample, nor "fit the whole flight" like the full screen
+  button, and the compass is Mag Fit's. The buttons of Mag Fit have icons too.
 - Every control shows the same amber focus. The buttons that close a window or remove
   a plot or a preset also work with the keyboard.
 - Record, End Rec and Trimmed log work with the keyboard, and images and fields

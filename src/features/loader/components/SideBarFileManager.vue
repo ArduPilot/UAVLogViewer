@@ -7,7 +7,7 @@
                 class="menu-item"
                 @click="onLoadSample('sample')"
             >
-                <i class="fa-solid fa-play"></i>Open Sample
+                <i class="fa-solid fa-file-waveform"></i>Open Sample
             </button>
             <button v-if="url" type="button" class="menu-item" @click="share">
                 <i class="fa-solid fa-share-nodes"></i

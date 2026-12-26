@@ -2,18 +2,22 @@
     <div class="nav-side-menu col-lg-2">
         <!-- HEADER -->
         <h1 class="brand">
-            <a class="github" href="https://github.com/ardupilot/uavlogviewer">
-                <img :src="githubIcon" alt="UAV Log Viewer on GitHub" />
-            </a>
+            <a
+                class="header-link"
+                href="https://github.com/ardupilot/uavlogviewer"
+                title="Source code on GitHub"
+                aria-label="UAV Log Viewer on GitHub"
+                ><i class="fa-brands fa-github"></i
+            ></a>
             <a href="/"
-                ><b>UAV</b> Log Viewer<i class="fa-solid fa-plane"></i></a
+                ><b>UAV</b> Log Viewer<i class="fa-solid fa-jet-fighter"></i></a
             ><a
-                class="github"
+                class="header-link"
                 href="https://ardupilot.org/copter/docs/common-uavlogviewer.html"
-                ><img
-                    :src="wikiIcon"
-                    alt="UAV Log Viewer in the ArduPilot wiki"
-            /></a>
+                title="Guide in the ArduPilot wiki"
+                aria-label="UAV Log Viewer in the ArduPilot wiki"
+                ><i class="fa-solid fa-book"></i
+            ></a>
         </h1>
         <!-- TABHOLDER -->
         <i
@@ -103,7 +107,7 @@
                             class="menu-item"
                             @click="startCapture"
                         >
-                            <i class="fa-solid fa-play"></i>
+                            <i class="fa-solid fa-video"></i>
                             <span>Record</span>
                         </button>
                         <button
@@ -167,18 +171,16 @@ import { store } from "@/shared/stores/index.js";
 import { downloadData } from "@/shared/lib/download.js";
 import PlotSetup from "@/features/plot/components/PlotSetup.vue";
 import Collapse from "@/shared/ui/Collapse.vue";
-import githubIcon from "@/assets/images/GitHub-Mark-64px.png";
-import wikiIcon from "@/assets/images/wiki.svg";
 
 // the tool windows, by use; flag is what shows them in the store
 const WIDGETS = [
     { flag: "showAttitude", name: "Attitude", icon: "fa-plane-departure" },
     { flag: "showRcInputs", name: "RC Inputs", icon: "fa-gamepad" },
-    { flag: "showParams", name: "Parameters", icon: "fa-gears" },
+    { flag: "showParams", name: "Parameters", icon: "fa-sliders" },
     { flag: "showMessages", name: "Messages", icon: "fa-comment" },
     { flag: "showDeviceIDs", name: "Sensors", icon: "fa-microchip" },
-    { flag: "showEkfHelper", name: "EKF Helper", icon: "fa-compass" },
-    { flag: "showMagfit", name: "Mag Fit", icon: "fa-magnet" },
+    { flag: "showEkfHelper", name: "EKF Helper", icon: "fa-heart-pulse" },
+    { flag: "showMagfit", name: "Mag Fit", icon: "fa-compass" },
 ];
 
 export default {
@@ -186,8 +188,6 @@ export default {
     components: { PlotSetup, MessageMenu, Dropzone, Collapse },
     data() {
         return {
-            githubIcon,
-            wikiIcon,
             selected: "home",
             state: store,
             chunks: false,
@@ -510,7 +510,7 @@ i {
 
 /* BRAND */
 
-.fa-plane {
+.brand .fa-jet-fighter {
     margin: 8px;
     font-size: 18px;
 }
@@ -531,14 +531,19 @@ i {
     color: rgb(54 72 114);
 }
 
-.github {
+.header-link {
     float: left;
     margin: 10px 0 0 8px;
 }
 
-.github img {
-    display: block;
-    max-height: 30px;
+.header-link i {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    margin: 0;
+    font-size: 26px;
 }
 
 a:hover {
