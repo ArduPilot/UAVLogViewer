@@ -1,18 +1,22 @@
+// Runs a listener at once. One that throws (or rejects) is logged, so that the others still run.
+async function call(event, handler, args) {
+    try {
+        await handler(...args);
+    } catch (error) {
+        console.error(`Error in event handler for "${event}":`, error);
+    }
+}
+
 // The app-wide event bus. It used to be a bare Vue 2 instance (Vue 3 has none); this keeps its
-// API: $on, $off and $emit with any number of arguments. As in Vue, a listener that throws
-// (or rejects) is logged and the other listeners still run.
+// API: $on, $off and $emit with any number of arguments.
 export function createEventHub() {
     const listeners = new Map();
-
-    const report = (event, error) =>
-        console.error(`Error in event handler for "${event}":`, error);
+    const listenersOf = (event) => listeners.get(event) ?? new Set();
 
     return {
+        // a handler added twice runs once
         $on(event, handler) {
-            if (!listeners.has(event)) {
-                listeners.set(event, []);
-            }
-            listeners.get(event).push(handler);
+            listeners.set(event, listenersOf(event).add(handler));
             return this;
         },
         // Removes this handler for the event. Every listener must remove its own handler:
@@ -23,30 +27,18 @@ export function createEventHub() {
                     `eventHub.$off("${event}") needs the handler to remove`,
                 );
             }
-            const list = listeners.get(event);
-            if (list) {
-                listeners.set(
-                    event,
-                    list.filter((h) => h !== handler),
-                );
-            }
+            listenersOf(event).delete(handler);
             return this;
         },
         $emit(event, ...args) {
-            for (const handler of [...(listeners.get(event) ?? [])]) {
-                try {
-                    const result = handler(...args);
-                    if (typeof result?.catch === "function") {
-                        result.catch((error) => report(event, error));
-                    }
-                } catch (error) {
-                    report(event, error);
-                }
+            // a copy: listeners can come and go meanwhile
+            for (const handler of [...listenersOf(event)]) {
+                call(event, handler, args);
             }
             return this;
         },
         listenerCount(event) {
-            return listeners.get(event)?.length ?? 0;
+            return listenersOf(event).size;
         },
     };
 }
