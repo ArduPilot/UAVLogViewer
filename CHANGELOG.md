@@ -50,6 +50,8 @@ The work is split in two:
 - Every vehicle is drawn at its real size, one meter to a glTF unit. The submarine was a
   third too small, the "+" quad and the copter without a model of its own less than half
   as large as a real one, and the boat and the helicopter a tenth too large.
+- The frames of the "+" quad and the generic copter, and the wings and the tail of the
+  plane, were lit from the wrong side.
 - The dates of the clock and the timeline are the local ones at the flight, as in the
   plots. The clock had the UTC date next to the local time, and the timeline was in UTC.
 - Zooming the timeline draws the track once, when it stops, instead of at every step.

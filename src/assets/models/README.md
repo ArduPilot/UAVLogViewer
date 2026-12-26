@@ -35,5 +35,8 @@ of its own. The front looks at +Z, up is +Y. Check a new one against the size it
   Robotics, whose page has the originals (STEP, no license stated). Added by Willian
   Galvani. 457 mm long.
 
+No part of a model can be mirrored (a node with a negative scale, which Blender exports when an
+object has one: apply its scale first). Cesium would light it from the wrong side.
+
 Compress them with meshopt but without animations: Cesium misreads compressed ones, and
 the model gets enormous.

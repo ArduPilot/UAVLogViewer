@@ -1,12 +1,42 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { Matrix4, Cartesian3, Quaternion } from "cesium";
+import { Cartesian3, Matrix3, Matrix4, Quaternion } from "cesium";
 
 const FOLDER = "src/assets/models";
 
-// width (X), height (Y) and length (Z) in meters, from the bounds each mesh declares
-function size(file) {
+// the meshes of a model, each with its matrix in the scene
+function meshesOf(file) {
     const glb = readFileSync(`${FOLDER}/${file}`);
     const gltf = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)));
+    const meshes = [];
+    const visit = (index, parent) => {
+        const node = gltf.nodes[index];
+        const local = node.matrix
+            ? Matrix4.fromArray(node.matrix)
+            : Matrix4.fromTranslationQuaternionRotationScale(
+                  new Cartesian3(...(node.translation ?? [0, 0, 0])),
+                  new Quaternion(...(node.rotation ?? [0, 0, 0, 1])),
+                  new Cartesian3(...(node.scale ?? [1, 1, 1])),
+              );
+        const matrix = Matrix4.multiply(parent, local, new Matrix4());
+        const primitives = gltf.meshes[node.mesh]?.primitives ?? [];
+        if (primitives.length > 0) {
+            const positions = primitives.map(
+                ({ attributes }) => gltf.accessors[attributes.POSITION],
+            );
+            meshes.push({ name: node.name, positions, matrix });
+        }
+        for (const child of node.children ?? []) {
+            visit(child, matrix);
+        }
+    };
+    for (const root of gltf.scenes[gltf.scene ?? 0].nodes) {
+        visit(root, Matrix4.IDENTITY);
+    }
+    return meshes;
+}
+
+// width (X), height (Y) and length (Z) in meters, from the bounds each mesh declares
+function size(file) {
     const min = [Infinity, Infinity, Infinity];
     const max = [-Infinity, -Infinity, -Infinity];
 
@@ -28,25 +58,10 @@ function size(file) {
             }
         }
     };
-    const visit = (index, parent) => {
-        const node = gltf.nodes[index];
-        const local = node.matrix
-            ? Matrix4.fromArray(node.matrix)
-            : Matrix4.fromTranslationQuaternionRotationScale(
-                  new Cartesian3(...(node.translation ?? [0, 0, 0])),
-                  new Quaternion(...(node.rotation ?? [0, 0, 0, 1])),
-                  new Cartesian3(...(node.scale ?? [1, 1, 1])),
-              );
-        const matrix = Matrix4.multiply(parent, local, new Matrix4());
-        for (const { attributes } of gltf.meshes[node.mesh]?.primitives ?? []) {
-            include(gltf.accessors[attributes.POSITION], matrix);
+    for (const { positions, matrix } of meshesOf(file)) {
+        for (const accessor of positions) {
+            include(accessor, matrix);
         }
-        for (const child of node.children ?? []) {
-            visit(child, matrix);
-        }
-    };
-    for (const root of gltf.scenes[gltf.scene ?? 0].nodes) {
-        visit(root, Matrix4.IDENTITY);
     }
     return min.map((value, axis) => max[axis] - value);
 }
@@ -80,5 +95,20 @@ test("every vehicle model is as large as the real one", () => {
             Math.abs(z / length - 1),
             `length of ${file}: ${z}`,
         ).toBeLessThan(0.03);
+    }
+});
+
+// Cesium lights the double-sided materials of a mirrored node from the wrong side
+test("no part of a vehicle model is mirrored", () => {
+    for (const file of Object.keys(SIZES)) {
+        const mirrored = meshesOf(file).filter(
+            ({ matrix }) =>
+                Matrix3.determinant(Matrix4.getMatrix3(matrix, new Matrix3())) <
+                0,
+        );
+        expect(
+            mirrored.map(({ name }) => name),
+            file,
+        ).toEqual([]);
     }
 });
