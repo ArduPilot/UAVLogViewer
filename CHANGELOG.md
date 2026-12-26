@@ -288,6 +288,7 @@ The work is split in two:
   vehicle motion, clock and timeline are in their own files, out of `CesiumViewer.vue`
   (2967 to 1519 lines).
 - The sidebar's styles no longer reach the rest of the app: each component has its own.
+- Simpler functions: ESLint allows a cognitive complexity of 10 instead of 15.
 - Over 30 unused packages removed. Only `serve` is needed at runtime.
 - bootstrap-vue, vue-flight-indicators, file-saver, d3 and int64-buffer replaced
   by small modules of our own or by code the app already had.

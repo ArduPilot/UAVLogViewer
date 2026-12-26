@@ -21,11 +21,20 @@ function valueRanges(traces) {
     return ranges;
 }
 
+// the part of a column of pixels ({ left, top, bottom }) that a line covers with one more point
+function covered(column, left, height) {
+    return column?.left === left
+        ? {
+              left,
+              top: Math.min(column.top, height),
+              bottom: Math.max(column.bottom, height),
+          }
+        : { left, top: height, bottom: height };
+}
+
 // Only the points that change what a column of pixels shows
 function drawLine(context, { x, y }, toX, toY) {
-    let column = null;
-    let top = 0;
-    let bottom = 0;
+    let column = null; // the last one; null at the start and after a gap
     for (const [i, value] of y.entries()) {
         if (value === null) {
             column = null;
@@ -33,17 +42,16 @@ function drawLine(context, { x, y }, toX, toY) {
         }
         const left = Math.round(toX(x[i]));
         const height = toY(value);
-        if (left === column && height >= top && height <= bottom) {
-            continue;
-        }
         if (column === null) {
             context.moveTo(left, height);
-        } else {
+        } else if (
+            left !== column.left ||
+            height < column.top ||
+            height > column.bottom
+        ) {
             context.lineTo(left, height);
         }
-        top = left === column ? Math.min(top, height) : height;
-        bottom = left === column ? Math.max(bottom, height) : height;
-        column = left;
+        column = covered(column, left, height);
     }
 }
 

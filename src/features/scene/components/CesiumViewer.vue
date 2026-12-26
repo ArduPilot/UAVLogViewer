@@ -388,86 +388,12 @@ export default {
             try {
                 if (this.viewer == null) {
                     this.viewer = this.createViewer(this.state.isOnline);
-                    if (this.state.vehicle !== "boat") {
-                        const terrainProvider = await loadTerrainProvider(
-                            this.state.isOnline,
-                        );
-                        if (this.tornDown) {
-                            return;
-                        }
-                        this.viewer.terrainProvider = terrainProvider;
+                    await this.loadTerrain();
+                    if (this.tornDown) {
+                        return;
                     }
-                    // Cesium's frame time counter: for working on the 3D view, not for users
-                    this.viewer.scene.debugShowFramesPerSecond =
-                        import.meta.env.DEV;
-
-                    this.viewer.scene.postProcessStages.ambientOcclusion.enabled = false;
-                    this.viewer.scene.postProcessStages.bloom.enabled = false;
-                    this.clickableTrajectory = this.viewer.scene.primitives.add(
-                        new PointPrimitiveCollection(),
-                    );
-                    this.trajectory = this.viewer.entities.add(new Entity());
-                    this.trajectoryUpdateTimeout = null;
-                    this.viewer.scene.globe.enableLighting = true;
-                    this.vehicleVisibility = new VehicleVisibility(
-                        this.viewer,
-                        () => this.model,
-                    );
-                    this.viewer.scene.postRender.addEventListener(
-                        this.onFrameUpdate,
-                    );
-                    this.viewer.camera.moveEnd.addEventListener(
-                        this.updateScaleBar,
-                    );
-                    this.viewer.scene.morphComplete.addEventListener(() => {
-                        this.viewer.zoomTo(this.viewer.entities);
-                    });
-                    this.viewer.animation.viewModel.setShuttleRingTicks([
-                        0.1, 0.25, 0.5, 0.75, 1, 2, 5, 10, 15,
-                    ]);
-                    this.viewer.scene.globe.depthTestAgainstTerrain = true;
-                    this.viewer.shadowMap.maximumDistance = 10000;
-                    this.viewer.shadowMap.softShadows = true;
-                    this.viewer.shadowMap.size = 4096;
-                    this.viewer.animation.viewModel.dateFormatter = (time) =>
-                        this.flightClock.dateLabel(time);
-                    this.viewer.animation.viewModel.timeFormatter = (time) =>
-                        this.flightClock.timeLabel(time);
-                    this.viewer.timeline.makeLabel = (time) =>
-                        this.flightClock.dateTimeLabel(time);
-                    // Attach hover handler
-                    const handler = new ScreenSpaceEventHandler(
-                        this.viewer.scene.canvas,
-                    );
-                    handler.setInputAction(
-                        this.onMove,
-                        ScreenSpaceEventType.MOUSE_MOVE,
-                    );
-                    handler.setInputAction(
-                        this.onLeftDown,
-                        ScreenSpaceEventType.LEFT_DOWN,
-                    );
-                    handler.setInputAction(
-                        this.onClick,
-                        ScreenSpaceEventType.LEFT_CLICK,
-                    );
-                    handler.setInputAction(
-                        this.onLeftUp,
-                        ScreenSpaceEventType.LEFT_UP,
-                    );
-                    // Saving the camera in the URL is off until it can be restored (https://github.com/igoutta/UAVLogViewer/issues/2)
-                    // this.viewer.camera.moveEnd.addEventListener(this.onCameraUpdate)
-
-                    this.viewer.scene.globe.translucency.frontFaceAlphaByDistance =
-                        new NearFarScalar(50, 0.4, 150, 1);
-                    this.viewer.scene.globe.translucency.enabled = true;
-                    this.viewer.scene.screenSpaceCameraController.enableCollisionDetection = false;
-                    this.viewer.scene.globe.undergroundColor =
-                        Color.MIDNIGHTBLUE;
-                    this.viewer.scene.globe.undergroundColorAlphaByDistance.near = 2;
-                    this.viewer.scene.globe.undergroundColorAlphaByDistance.far = 10;
-                    this.viewer.scene.globe.undergroundColorAlphaByDistance.nearValue = 0.2;
-                    this.viewer.scene.globe.undergroundColorAlphaByDistance.farValue = 1;
+                    this.configureScene();
+                    this.listenToMouse();
                 }
                 this.addToolbarButtons();
 
@@ -503,6 +429,83 @@ export default {
                     "Failed to initialize 3D map: " +
                     (e.message || "Unknown error");
             }
+        },
+        // boats are on the flat sea
+        async loadTerrain() {
+            if (this.state.vehicle === "boat") {
+                return;
+            }
+            const terrainProvider = await loadTerrainProvider(
+                this.state.isOnline,
+            );
+            if (!this.tornDown) {
+                this.viewer.terrainProvider = terrainProvider;
+            }
+        },
+        configureScene() {
+            // Cesium's frame time counter: for working on the 3D view, not for users
+            this.viewer.scene.debugShowFramesPerSecond = import.meta.env.DEV;
+
+            this.viewer.scene.postProcessStages.ambientOcclusion.enabled = false;
+            this.viewer.scene.postProcessStages.bloom.enabled = false;
+            this.clickableTrajectory = this.viewer.scene.primitives.add(
+                new PointPrimitiveCollection(),
+            );
+            this.trajectory = this.viewer.entities.add(new Entity());
+            this.trajectoryUpdateTimeout = null;
+            this.viewer.scene.globe.enableLighting = true;
+            this.vehicleVisibility = new VehicleVisibility(
+                this.viewer,
+                () => this.model,
+            );
+            this.viewer.scene.postRender.addEventListener(this.onFrameUpdate);
+            this.viewer.camera.moveEnd.addEventListener(this.updateScaleBar);
+            this.viewer.scene.morphComplete.addEventListener(() => {
+                this.viewer.zoomTo(this.viewer.entities);
+            });
+            this.viewer.animation.viewModel.setShuttleRingTicks([
+                0.1, 0.25, 0.5, 0.75, 1, 2, 5, 10, 15,
+            ]);
+            this.viewer.scene.globe.depthTestAgainstTerrain = true;
+            this.viewer.shadowMap.maximumDistance = 10000;
+            this.viewer.shadowMap.softShadows = true;
+            this.viewer.shadowMap.size = 4096;
+            this.viewer.animation.viewModel.dateFormatter = (time) =>
+                this.flightClock.dateLabel(time);
+            this.viewer.animation.viewModel.timeFormatter = (time) =>
+                this.flightClock.timeLabel(time);
+            this.viewer.timeline.makeLabel = (time) =>
+                this.flightClock.dateTimeLabel(time);
+            // Saving the camera in the URL is off until it can be restored (https://github.com/igoutta/UAVLogViewer/issues/2)
+            // this.viewer.camera.moveEnd.addEventListener(this.onCameraUpdate)
+
+            this.viewer.scene.globe.translucency.frontFaceAlphaByDistance =
+                new NearFarScalar(50, 0.4, 150, 1);
+            this.viewer.scene.globe.translucency.enabled = true;
+            this.viewer.scene.screenSpaceCameraController.enableCollisionDetection = false;
+            this.viewer.scene.globe.undergroundColor = Color.MIDNIGHTBLUE;
+            this.viewer.scene.globe.undergroundColorAlphaByDistance.near = 2;
+            this.viewer.scene.globe.undergroundColorAlphaByDistance.far = 10;
+            this.viewer.scene.globe.undergroundColorAlphaByDistance.nearValue = 0.2;
+            this.viewer.scene.globe.undergroundColorAlphaByDistance.farValue = 1;
+        },
+        listenToMouse() {
+            const handler = new ScreenSpaceEventHandler(
+                this.viewer.scene.canvas,
+            );
+            handler.setInputAction(
+                this.onMove,
+                ScreenSpaceEventType.MOUSE_MOVE,
+            );
+            handler.setInputAction(
+                this.onLeftDown,
+                ScreenSpaceEventType.LEFT_DOWN,
+            );
+            handler.setInputAction(
+                this.onClick,
+                ScreenSpaceEventType.LEFT_CLICK,
+            );
+            handler.setInputAction(this.onLeftUp, ScreenSpaceEventType.LEFT_UP);
         },
         updateShader() {
             ShaderSource._czmBuiltinsAndUniforms.czm_translateRelativeToEye =
@@ -1018,27 +1021,32 @@ export default {
             this.viewer.clock.currentTime = this.flightClock.toTime(time);
         },
 
+        // Clamp the rendered track to the terrain surface so it never disappears below the
+        // opaque ground (pre-GPS-lock samples whose AMSL is under the local terrain). Terrain
+        // heights were sampled per point in setup2; points above terrain keep their true AMSL.
+        // Submarines operate below the surface, so their true track is legitimately under the
+        // terrain/water datum; clamping would flatten the whole dive onto the ground.
+        raiseToTerrain(points) {
+            if (
+                this.state.vehicle === "submarine" ||
+                this.terrainHeights?.length !== points.length
+            ) {
+                return;
+            }
+            for (const [i, point] of points.entries()) {
+                // a height can be missing, where the terrain has no data
+                if (this.terrainHeights[i] > point[2]) {
+                    point[2] = this.terrainHeights[i];
+                }
+            }
+        },
+
         processTrajectory() {
             this.correctedTrajectory = [];
             this.points =
                 this.state.trajectories[this.state.trajectorySource].trajectory;
-            // Clamp the rendered track to the terrain surface so it never disappears below the
-            // opaque ground (pre-GPS-lock samples whose AMSL is under the local terrain). Terrain
-            // heights were sampled per point in setup2; points above terrain keep their true AMSL.
-            // Done here (not just setup2) because loadTrajectory re-extracts points asynchronously.
-            // Submarines operate below the surface, so their true track is legitimately under the
-            // terrain/water datum; clamping would flatten the whole dive onto the ground.
-            if (
-                this.state.vehicle !== "submarine" &&
-                this.terrainHeights &&
-                this.terrainHeights.length === this.points.length
-            ) {
-                for (let i = 0; i < this.points.length; i++) {
-                    if (this.terrainHeights[i] > this.points[i][2]) {
-                        this.points[i][2] = this.terrainHeights[i];
-                    }
-                }
-            }
+            // here (not just in setup2) because loadTrajectory re-extracts points asynchronously
+            this.raiseToTerrain(this.points);
             for (const pos of this.points) {
                 this.correctedTrajectory.push(
                     Cartographic.fromDegrees(pos[0], pos[1], pos[2]),

@@ -15,37 +15,25 @@ const FALLBACK_TAI_MINUS_UTC = [
 ];
 
 let leapTable = null; // [{ ntp, taiMinusUtc }], sorted ascending
-let leapExpiresNtp = null;
 
+// Lines with the seconds since 1900 and TAI-UTC; those that start with # are comments, and among
+// them #@ is when the list expires
 export function parseLeapSecondsList(text) {
-    const entries = [];
-    let expiresNtp = null;
-    let updatedNtp = null;
-
-    for (const line of text.split(/\r?\n/)) {
-        const trimmed = line.trim();
-        if (!trimmed) continue;
-
-        if (trimmed.startsWith("#@")) {
-            expiresNtp = Number(trimmed.slice(2).trim());
-            continue;
-        }
-        if (trimmed.startsWith("#$")) {
-            updatedNtp = Number(trimmed.slice(2).trim());
-            continue;
-        }
-        if (trimmed.startsWith("#")) continue;
-
-        const [ntpStr, taiStr] = trimmed.split(/\s+/);
-        const ntp = Number(ntpStr);
-        const taiMinusUtc = Number(taiStr);
-        if (Number.isFinite(ntp) && Number.isFinite(taiMinusUtc)) {
-            entries.push({ ntp, taiMinusUtc });
-        }
-    }
-
-    entries.sort((a, b) => a.ntp - b.ntp);
-    return { entries, expiresNtp, updatedNtp };
+    const lines = text.split(/\r?\n/).map((line) => line.trim());
+    const entries = lines
+        .filter((line) => line !== "" && !line.startsWith("#"))
+        .map((line) => line.split(/\s+/).map(Number))
+        .filter(
+            ([ntp, taiMinusUtc]) =>
+                Number.isFinite(ntp) && Number.isFinite(taiMinusUtc),
+        )
+        .map(([ntp, taiMinusUtc]) => ({ ntp, taiMinusUtc }))
+        .sort((a, b) => a.ntp - b.ntp);
+    const expires = lines.findLast((line) => line.startsWith("#@"));
+    return {
+        entries,
+        expiresNtp: expires ? Number(expires.slice(2).trim()) : null,
+    };
 }
 
 function taiMinusUtcFromFallback(year, month) {
@@ -93,6 +81,26 @@ function leapSecondsGPS(unixSeconds) {
 // The app waits for the list before it mounts, so both requests together get this long
 const LEAP_SECONDS_TIMEOUT_MS = 3000;
 
+// the entries of a list, or null when the server does not have it
+async function fetchLeapSeconds(url, signal) {
+    const response = await fetch(url, { cache: "no-cache", signal });
+    if (!response.ok) {
+        return null;
+    }
+    const { entries, expiresNtp } = parseLeapSecondsList(await response.text());
+    if (entries.length === 0) {
+        return null;
+    }
+    const expires = (expiresNtp - NTP_UNIX_OFFSET) * 1000;
+    if (expiresNtp && Date.now() > expires) {
+        console.warn(
+            "leap-seconds.list is past its expiry:",
+            new Date(expires).toISOString(),
+        );
+    }
+    return entries;
+}
+
 // Call once at startup. Tries the app's own copy first, then IANA
 // (best effort — CORS may block it), then keeps the fallback.
 export async function initLeapSeconds() {
@@ -106,25 +114,11 @@ export async function initLeapSeconds() {
 
     for (const url of candidates) {
         try {
-            const response = await fetch(url, { cache: "no-cache", signal });
-            if (!response.ok) continue;
-
-            const parsed = parseLeapSecondsList(await response.text());
-            if (parsed.entries.length === 0) continue;
-
-            leapTable = parsed.entries;
-            leapExpiresNtp = parsed.expiresNtp;
-
-            if (leapExpiresNtp) {
-                const expiresUnix = leapExpiresNtp - NTP_UNIX_OFFSET;
-                if (Date.now() / 1000 > expiresUnix) {
-                    console.warn(
-                        "leap-seconds.list is past its expiry:",
-                        new Date(expiresUnix * 1000).toISOString(),
-                    );
-                }
+            const entries = await fetchLeapSeconds(url, signal);
+            if (entries) {
+                leapTable = entries;
+                return;
             }
-            return;
         } catch {
             // CORS, network failure or timeout — try the next candidate.
         }

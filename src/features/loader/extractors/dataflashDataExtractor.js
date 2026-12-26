@@ -122,6 +122,24 @@ function fenceVertex(fnce, i) {
     return [fnce.Lng[i] / scale, fnce.Lat[i] / scale, fnce.Radius[i]];
 }
 
+// Whether a sample starts another fence: a circle, or another number of vertices or type (an inclusion
+// polygon followed by an exclusion one can have as many)
+function startsFence(fnce, i, previous) {
+    return (
+        fnce.Radius[i] > 0 ||
+        fnce.Count[i] !== fnce.Count[previous] ||
+        fnce.Type?.[i] !== fnce.Type?.[previous]
+    );
+}
+
+// the vehicle of each firmware, by a word of its name
+const FIRMWARE_VEHICLES = [
+    ["arduplane", "airplane"],
+    ["ardusub", "submarine"],
+    ["rover", "rover"],
+    ["tracker", "tracker"],
+];
+
 export class DataflashDataExtractor {
     static extractAttitude(messages, source) {
         const attitudes = {};
@@ -139,37 +157,14 @@ export class DataflashDataExtractor {
     }
 
     static extractAttitudeSources(messages) {
-        const result = {
-            quaternions: [],
-            eulers: [],
+        const inLog = (type) => Object.keys(messages[type] ?? {}).length > 0;
+        const quaternions = ["XKF1", "XKQ1", "NKQ1", "XKQ"].flatMap((type) =>
+            Array.from({ length: 10 }, (_, i) => `${type}[${i}]`),
+        );
+        return {
+            quaternions: quaternions.filter(inLog),
+            eulers: ["ATT", "AHR2"].filter(inLog),
         };
-        // Quaternions
-        const baseMsgTypes = ["XKF1", "XKQ1", "NKQ1", "XKQ"];
-        const expandedMsgTypes = [];
-        for (const baseMsgType of baseMsgTypes) {
-            for (let i = 0; i < 10; i++) {
-                expandedMsgTypes.push(`${baseMsgType}[${i}]`);
-            }
-        }
-        for (const msgType of expandedMsgTypes) {
-            if (
-                msgType in messages &&
-                Object.keys(messages[msgType]).length > 0
-            ) {
-                result.quaternions.push(msgType);
-            }
-        }
-        // Eulers
-        const attTypes = ["ATT", "AHR2"];
-        for (const msgType of attTypes) {
-            if (
-                msgType in messages &&
-                Object.keys(messages[msgType]).length > 0
-            ) {
-                result.eulers.push(msgType);
-            }
-        }
-        return result;
     }
 
     static extractAttitudeQ(messages, source) {
@@ -209,34 +204,14 @@ export class DataflashDataExtractor {
     }
 
     static extractEvents(messages) {
-        let armedState = [];
-        if ("STAT" in messages && messages.STAT.length > 0) {
-            const msgs = messages.STAT;
-            armedState = [[msgs.time_boot_ms[0], msgs.Armed[0] === 1]];
-            for (const i in msgs.time_boot_ms) {
-                if ((msgs.Armed[i] === 1) !== armedState.at(-1)[1]) {
-                    armedState.push([
-                        msgs.time_boot_ms[i],
-                        msgs.Armed[i] === 1,
-                    ]);
-                }
-            }
-        } else if ("EV" in messages) {
-            armedState = [];
-            const msgs = messages.EV;
-            for (const i in msgs.time_boot_ms) {
-                const event = events[msgs.Id[i]];
-                if (event === undefined) {
-                    armedState.push([
-                        msgs.time_boot_ms[i],
-                        "Unk: " + msgs.Id[i],
-                    ]);
-                } else {
-                    armedState.push([msgs.time_boot_ms[i], event]);
-                }
-            }
+        if (!("EV" in messages)) {
+            return [];
         }
-        return armedState;
+        const { time_boot_ms: times, Id: ids } = messages.EV;
+        return Array.from(times, (time, i) => [
+            time,
+            events[ids[i]] ?? "Unk: " + ids[i],
+        ]);
     }
 
     static extractMission(messages) {
@@ -263,67 +238,44 @@ export class DataflashDataExtractor {
     }
 
     static extractFences(messages) {
-        const fences = [];
         if (!("FNCE" in messages)) {
-            return fences;
+            return [];
         }
-        console.log(messages.FNCE);
-        const cmdMsgs = messages.FNCE;
-        const hasType = cmdMsgs.Type !== undefined;
-        let tempFences = [];
-        let lastCount = -1;
-        let lastType = -1;
-        for (const i in cmdMsgs.time_boot_ms) {
-            if (cmdMsgs.Lat[i] === 0) {
+        const fnce = messages.FNCE;
+        const fences = [[]];
+        let previous;
+        for (const i in fnce.time_boot_ms) {
+            if (fnce.Lat[i] === 0) {
                 continue;
             }
-            const type = hasType ? cmdMsgs.Type[i] : -1;
-            // Start a new fence group when the polygon vertex count changes,
-            // when a circle (Radius > 0) is encountered, or when the fence
-            // Type changes (e.g. an inclusion polygon followed by an exclusion
-            // polygon with the same vertex count).
-            const newGroup =
-                lastCount !== cmdMsgs.Count[i] ||
-                cmdMsgs.Radius[i] > 0 ||
-                (hasType && lastType !== type);
-            if (newGroup) {
-                if (tempFences.length > 0) {
-                    fences.push(tempFences);
-                }
-                tempFences = [];
-                lastCount = cmdMsgs.Count[i];
-                lastType = type;
+            if (previous !== undefined && startsFence(fnce, i, previous)) {
+                fences.push([]);
             }
-            // Tag the fence group with its type so the viewer can colour
-            // inclusion vs exclusion fences
-            if (hasType) {
-                tempFences.exclusion = EXCLUSION_FENCE_TYPES.has(type);
+            previous = i;
+            const fence = fences.at(-1);
+            fence.push(fenceVertex(fnce, i));
+            // the 3D view gives them another color
+            if (fnce.Type !== undefined) {
+                fence.exclusion = EXCLUSION_FENCE_TYPES.has(fnce.Type[i]);
             }
-            tempFences.push(fenceVertex(cmdMsgs, i));
         }
-        fences.push(tempFences);
         return fences;
     }
 
     static extractVehicleType(messages) {
-        if ("MSG" in messages) {
-            const msgs = messages.MSG;
-            for (const i in msgs.Message) {
-                if (msgs.Message[i].toLowerCase().includes("arduplane")) {
-                    return "airplane";
-                }
-                if (msgs.Message[i].toLowerCase().includes("ardusub")) {
-                    return "submarine";
-                }
-                if (msgs.Message[i].toLowerCase().includes("rover")) {
-                    return "rover";
-                }
-                if (msgs.Message[i].toLowerCase().includes("tracker")) {
-                    return "tracker";
-                }
-            }
-            return "copter";
+        if (!("MSG" in messages)) {
+            return undefined;
         }
+        for (const text of messages.MSG.Message) {
+            const name = text.toLowerCase();
+            const known = FIRMWARE_VEHICLES.find(([word]) =>
+                name.includes(word),
+            );
+            if (known) {
+                return known[1];
+            }
+        }
+        return "copter";
     }
 
     static extractDefaultParams(messages) {

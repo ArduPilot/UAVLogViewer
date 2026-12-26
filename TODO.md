@@ -8,15 +8,10 @@ done; next come the optimization and the 2.0.0 release.
 
 ## Phase 5 — optimize
 
-- [ ] SonarQube's leftovers: an `await` inside a loop in `CesiumViewer.vue`, and
-      functions with 8–9 parameters in `bathymetry.js`.
 - [ ] Starting Cesium still stops the page for 0.6 to 1 s the first time: a
       table that all its models need (`BrdfLutGenerator`), without an option
       to leave it out. The browser keeps it for the next times. Look again
       when Cesium is updated.
-- [ ] Cognitive complexity: lower SonarJS's limit once the splits are
-      done. (The leap-second if-chain was one contributor — already
-      cleared.)
 - [ ] Performance tests: a repeatable benchmark (parse time, 3D ready,
       heap after GC, frame time, plot redraw) from `perf-pre.js` /
       `perf-eval.js`, run offline with the local terrain, before and

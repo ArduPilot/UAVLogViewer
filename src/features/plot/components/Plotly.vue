@@ -115,6 +115,19 @@ function applyUrlRanges(param) {
     });
 }
 
+// The number that an expression gives for a sample, or null to leave the sample out
+function sampleValue(result) {
+    if (result === null) {
+        return null;
+    }
+    // a list on its own is its first value, as in the plots saved before
+    const value = Array.isArray(result) ? result[0] : result;
+    if (typeof value !== "number") {
+        throw new Error("Expression does not result in a number");
+    }
+    return value;
+}
+
 // instanced messages (TYPE[n]) in an expression; these are loaded on demand
 const INSTANCE_RE = /(?<!\.)\b[A-Z][A-Z0-9_]+\[\d+\]/g;
 
@@ -429,31 +442,19 @@ export default {
                 }
             }
         },
-        expressionCanBePlotted(expression, reask = false) {
-            const messages = findMessages(expression.name);
-
-            for (const [message, field] of messages) {
+        // [true, ""], or [false, why not]
+        expressionCanBePlotted(expression) {
+            for (const [message, field] of findMessages(expression.name)) {
                 if (!this.messagesInLog.includes(message)) {
-                    console.log(
-                        "ERROR: attempted to plot unavailable message: " +
-                            message,
-                    );
                     this.state.plotLoading = false;
-                    if (reask) {
-                        this.$eventHub.$emit("loadType", message);
-                    }
                     return [false, `${message} is not in this log`];
                 }
-                if (field !== undefined) {
-                    if (!hasField(this.state.messageTypes[message], field)) {
-                        console.log(
-                            "ERROR: attempted to plot unavailable field: " +
-                                field,
-                        );
-                        return [false, `${message} has no field ${field}`];
-                    }
+                if (
+                    field !== undefined &&
+                    !hasField(this.state.messageTypes[message], field)
+                ) {
+                    return [false, `${message} has no field ${field}`];
                 }
-                console.log(message + " is plottable");
             }
             return [true, ""];
         },
@@ -503,24 +504,13 @@ export default {
                 const vals = this.rowsAt(messages, timeIndexes, time);
                 let val;
                 try {
-                    val = f(vals);
+                    val = sampleValue(f(vals));
                 } catch (e) {
                     return { error: e };
                 }
                 // the expression's {condition} leaves this sample out
                 if (val === null) {
                     continue;
-                }
-                // a list on its own is its first value, as in the plots saved before
-                if (Array.isArray(val)) {
-                    val = val[0];
-                }
-                if (typeof val !== "number") {
-                    return {
-                        error: new Error(
-                            "Expression does not result in a number",
-                        ),
-                    };
                 }
                 // NaN/Infinity → gap in the series.
                 // Handles: sqrt(negative) → NaN, 1/0 → Infinity, log(-1) → NaN, 0/0 → NaN.

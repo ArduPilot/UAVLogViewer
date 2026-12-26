@@ -43,6 +43,8 @@ export default [
             // Property names come from MAVLink, DataFlash, Plotly and Nightwatch (snake_case);
             // our own identifiers are still checked
             camelcase: ["error", { properties: "never", ignoreGlobals: true }],
+            // stricter than its recommended 15
+            "sonarjs/cognitive-complexity": ["error", 10],
             // Math.random only drives MagFit's optimiser; nothing security-related uses it
             "sonarjs/pseudo-random": "off",
             "vue/multi-word-component-names": "off",

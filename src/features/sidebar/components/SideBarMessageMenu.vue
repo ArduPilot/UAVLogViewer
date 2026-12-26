@@ -117,7 +117,6 @@ export default {
     inject: ["words"],
     data() {
         return {
-            checkboxes: {},
             state: store,
             messages: {},
             messageTypes: [],
@@ -256,34 +255,12 @@ export default {
             if (this.$route.query.plots) {
                 this.state.plotOn = true;
             }
-            const newMessages = {};
-            // populate list of message types
-            for (const messageType of Object.keys(messageTypes)) {
-                if (messageTypes[messageType].instances !== undefined) {
-                    continue;
-                }
-                this.checkboxes[messageType] =
-                    messageTypes[messageType].expressions.expressions;
-                newMessages[messageType] = messageTypes[messageType];
-            }
-            // populate checkbox status
-            for (const messageType of Object.keys(messageTypes)) {
-                if (messageTypes[messageType].instances !== undefined) {
-                    continue;
-                }
-                this.checkboxes[messageType] = { expressions: {} };
-                // for (let field of this.getMessageNumericField(this.state.messages[messageType][0])) {
-                for (const field of messageTypes[messageType].expressions) {
-                    if (this.state.plotOn) {
-                        this.checkboxes[messageType].expressions[field] =
-                            this.$route.query?.plots?.indexOf(
-                                messageType + "." + field,
-                            ) !== -1;
-                    } else {
-                        this.checkboxes[messageType].expressions[field] = false;
-                    }
-                }
-            }
+            // those with instances have a type for each one, too: GPS and GPS[0]
+            const newMessages = Object.fromEntries(
+                Object.entries(messageTypes).filter(
+                    ([, { instances }]) => instances === undefined,
+                ),
+            );
             this.messageTypes = newMessages;
             this.state.messageTypes = newMessages;
         },
@@ -293,17 +270,6 @@ export default {
         },
         isPlotted(message, field) {
             return this.plotOf(message, field) !== undefined;
-        },
-        getMessageNumericField(message) {
-            const numberFields = [];
-            if (message && message.fieldnames) {
-                for (const field of message.fieldnames) {
-                    if (!Number.isNaN(Number(message[field]))) {
-                        numberFields.push(field);
-                    }
-                }
-            }
-            return numberFields;
         },
         toggle(message, item) {
             this.state.plotOn = true;

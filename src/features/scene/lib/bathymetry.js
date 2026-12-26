@@ -14,6 +14,10 @@ import {
     isPointInPolygon,
 } from "@/features/scene/lib/boundingPolygon.js";
 
+const GRID_SIZE = 200; // cells at each side
+const CANVAS_SIZE = 512; // pixels
+const CONTOUR_LINES = 10;
+
 // the depth at each position, from the first rangefinder sample at or after it
 function aggregateDepth(bathymetry, positions) {
     const positionsWithDepth = [];
@@ -64,7 +68,7 @@ function normalizeToGridSpace(points) {
     }));
 }
 
-function prepareGridAndHull(points, gridSize = 200, margin = 50) {
+function prepareGridAndHull(points, gridSize, margin = 50) {
     const hull = generateHull(points);
     const expandedHull = expandPolygon(hull, margin);
     let grid = interpolateToGrid(points, gridSize);
@@ -95,217 +99,124 @@ function getDepthColor(depth, minDepth, maxDepth) {
     };
 }
 
-function setPixel(imageData, width, x, y, r, g, b, a = 255) {
-    const idx = (y * width + x) * 4;
+function setPixel(imageData, x, y, { r, g, b }, alpha) {
+    const idx = (y * imageData.width + x) * 4;
     imageData.data[idx] = r;
     imageData.data[idx + 1] = g;
     imageData.data[idx + 2] = b;
-    imageData.data[idx + 3] = a;
+    imageData.data[idx + 3] = alpha;
 }
 
-function fillCellPixels(
-    imageData,
-    width,
-    height,
-    cellX,
-    cellY,
-    cellW,
-    cellH,
-    color,
-    expandedHull,
-) {
-    for (let dx = 0; dx <= cellW; dx++) {
-        for (let dy = 0; dy <= cellH; dy++) {
-            const px = cellX + dx;
-            const py = cellY + dy;
-            const inside = isPointInPolygon(
-                (px / width) * 1000,
-                (py / height) * 1000,
-                expandedHull,
-            );
-            if (inside) {
-                setPixel(
-                    imageData,
-                    width,
-                    px,
-                    py,
-                    color.r,
-                    color.g,
-                    color.b,
-                    255,
-                );
+const OUTSIDE = { r: 0, g: 0, b: 0 };
+
+// from the grid's space (0 to 1000) to pixels and back
+const toPixels = (value) => (value / 1000) * CANVAS_SIZE;
+const fromPixels = (pixel) => (pixel / CANVAS_SIZE) * 1000;
+
+// a cell of the grid, only inside the hull
+function fillCell(imageData, [left, top], cellSize, color, hull) {
+    for (let x = left; x <= left + cellSize; x++) {
+        for (let y = top; y <= top + cellSize; y++) {
+            if (isPointInPolygon(fromPixels(x), fromPixels(y), hull)) {
+                setPixel(imageData, x, y, color, 255);
             } else {
-                setPixel(imageData, width, px, py, 0, 0, 0, 0);
+                setPixel(imageData, x, y, OUTSIDE, 0);
             }
         }
     }
 }
 
-function fillColoredPixels(
-    ctx,
-    width,
-    height,
-    grid,
-    cellW,
-    cellH,
-    expandedHull,
-    depthMin,
-    depthMax,
-) {
-    const imageData = ctx.getImageData(0, 0, width, height);
-    for (let i = 0; i < grid.length; i++) {
-        for (let j = 0; j < grid[0].length; j++) {
-            const depth = grid[i][j];
+function fillDepths(ctx, { grid, cellSize, hull, min, max }) {
+    const imageData = ctx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    for (const [i, column] of grid.entries()) {
+        for (const [j, depth] of column.entries()) {
             if (depth === null) continue;
-            const color = getDepthColor(depth, depthMin, depthMax);
-            const cellX = Math.floor(i * cellW);
-            const cellY = Math.floor(j * cellH);
-            fillCellPixels(
-                imageData,
-                width,
-                height,
-                cellX,
-                cellY,
-                cellW,
-                cellH,
-                color,
-                expandedHull,
-            );
+            const corner = [Math.floor(i * cellSize), Math.floor(j * cellSize)];
+            const color = getDepthColor(depth, min, max);
+            fillCell(imageData, corner, cellSize, color, hull);
         }
     }
     ctx.putImageData(imageData, 0, 0);
 }
 
-function crossesThreshold(a, b, threshold) {
-    return (
-        (a < threshold && b >= threshold) || (a >= threshold && b < threshold)
-    );
-}
-
-function drawContoursForLevel(ctx, grid, cellW, cellH, threshold) {
-    for (let i = 0; i < grid.length - 1; i++) {
-        for (let j = 0; j < grid[0].length - 1; j++) {
-            const cell = [
-                grid[i][j],
-                grid[i + 1][j],
-                grid[i + 1][j + 1],
-                grid[i][j + 1],
-            ];
-            if (cell.includes(null)) continue;
-            const x = i * cellW;
-            const y = j * cellH;
-            // neighbours along x cross the level: vertical segment between them
-            if (crossesThreshold(cell[0], cell[1], threshold)) {
-                ctx.moveTo(x + cellW, y);
-                ctx.lineTo(x + cellW, y + cellH);
-            }
-            // neighbours along y cross the level: horizontal segment between them
-            if (crossesThreshold(cell[0], cell[3], threshold)) {
-                ctx.moveTo(x, y + cellH);
-                ctx.lineTo(x + cellW, y + cellH);
-            }
-        }
+// the edges of a cell where the depth crosses the level: with the next one along x, and along y
+function drawCellContour(ctx, { grid, cellSize }, [i, j], level) {
+    const cell = [
+        grid[i][j],
+        grid[i + 1][j],
+        grid[i + 1][j + 1],
+        grid[i][j + 1],
+    ];
+    if (cell.includes(null)) {
+        return;
+    }
+    const isAbove = (depth) => depth >= level;
+    const x = i * cellSize;
+    const y = j * cellSize;
+    if (isAbove(cell[0]) !== isAbove(cell[1])) {
+        ctx.moveTo(x + cellSize, y);
+        ctx.lineTo(x + cellSize, y + cellSize);
+    }
+    if (isAbove(cell[0]) !== isAbove(cell[3])) {
+        ctx.moveTo(x, y + cellSize);
+        ctx.lineTo(x + cellSize, y + cellSize);
     }
 }
 
-function drawContourLines(
-    ctx,
-    width,
-    height,
-    grid,
-    cellW,
-    cellH,
-    depthMin,
-    depthMax,
-    contourLevels = 10,
-) {
-    ctx.save();
+function drawContourLines(ctx, bottom) {
+    const { grid, min, max } = bottom;
     ctx.strokeStyle = "rgba(0,0,0,0.2)";
     ctx.lineWidth = 0.5;
-    for (let level = 0; level < contourLevels; level++) {
-        const threshold =
-            depthMin + (depthMax - depthMin) * (level / contourLevels);
+    for (let line = 0; line < CONTOUR_LINES; line++) {
+        const level = min + (max - min) * (line / CONTOUR_LINES);
         ctx.beginPath();
-        drawContoursForLevel(ctx, grid, cellW, cellH, threshold);
+        for (let i = 0; i < grid.length - 1; i++) {
+            for (let j = 0; j < grid[0].length - 1; j++) {
+                drawCellContour(ctx, bottom, [i, j], level);
+            }
+        }
         ctx.stroke();
     }
-    ctx.restore();
 }
 
-function drawHullOutline(ctx, width, height, expandedHull) {
+function traceHull(ctx, hull) {
     ctx.beginPath();
-    expandedHull.forEach((p, i) => {
-        const x = (p.x / 1000) * width;
-        const y = (p.y / 1000) * height;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-    });
+    for (const { x, y } of hull) {
+        // the first one only moves there
+        ctx.lineTo(toPixels(x), toPixels(y));
+    }
     ctx.closePath();
-    ctx.strokeStyle = "rgba(0,0,0,0.5)";
-    ctx.lineWidth = 2;
-    ctx.stroke();
 }
 
 // the depths in color with contour lines, inside the outline of the points
-function drawBathymetryCanvas(
-    normalizedPoints,
-    gridSize = 200,
-    margin = 50,
-    contourLevels = 10,
-) {
-    const { grid, expandedHull } = prepareGridAndHull(
+function drawBathymetryCanvas(normalizedPoints) {
+    const { grid, expandedHull: hull } = prepareGridAndHull(
         normalizedPoints,
-        gridSize,
-        margin,
+        GRID_SIZE,
     );
-    const { min: depthMin, max: depthMax } = getDepthRange(grid);
+    const bottom = {
+        grid,
+        hull,
+        cellSize: CANVAS_SIZE / GRID_SIZE,
+        ...getDepthRange(grid),
+    };
 
-    const width = 512;
-    const height = 512;
     const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
+    canvas.width = CANVAS_SIZE;
+    canvas.height = CANVAS_SIZE;
     const ctx = canvas.getContext("2d");
-    const cellW = width / gridSize;
-    const cellH = height / gridSize;
+    fillDepths(ctx, bottom);
 
-    fillColoredPixels(
-        ctx,
-        width,
-        height,
-        grid,
-        cellW,
-        cellH,
-        expandedHull,
-        depthMin,
-        depthMax,
-    );
-
-    // Clip to hull for contour drawing
     ctx.save();
-    ctx.beginPath();
-    expandedHull.forEach((p, i) => {
-        const x = (p.x / 1000) * width;
-        const y = (p.y / 1000) * height;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-    });
-    ctx.closePath();
+    traceHull(ctx, hull);
     ctx.clip();
-    drawContourLines(
-        ctx,
-        width,
-        height,
-        grid,
-        cellW,
-        cellH,
-        depthMin,
-        depthMax,
-        contourLevels,
-    );
+    drawContourLines(ctx, bottom);
     ctx.restore();
 
-    drawHullOutline(ctx, width, height, expandedHull);
+    traceHull(ctx, hull);
+    ctx.strokeStyle = "rgba(0,0,0,0.5)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
 
     return canvas;
 }

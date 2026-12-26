@@ -39,25 +39,26 @@ const BLOCKED_PROPERTIES = new Set([
     "arguments",
 ]);
 
+const isHelper = (name) =>
+    !BLOCKED_GLOBALS.has(name) &&
+    (/^[a-z][a-z0-9_]*$/.test(name) || CAMEL_CASE_HELPERS.has(name));
+
 let cachedFunctions = null;
 
 function getSafeFunctions() {
-    if (cachedFunctions) return cachedFunctions;
-    const fns = {};
-    for (const name of Object.getOwnPropertyNames(Math)) {
-        if (typeof Math[name] === "function") fns[name] = Math[name];
+    if (cachedFunctions === null) {
+        const names = Object.getOwnPropertyNames;
+        const functions = [
+            ...names(Math).map((name) => [name, Math[name]]),
+            ...names(globalThis)
+                .filter(isHelper)
+                .map((name) => [name, globalThis[name]]),
+        ];
+        cachedFunctions = Object.fromEntries(
+            functions.filter(([, value]) => typeof value === "function"),
+        );
     }
-    for (const name of Object.getOwnPropertyNames(globalThis)) {
-        if (BLOCKED_GLOBALS.has(name)) continue;
-        if (!/^[a-z][a-z0-9_]*$/.test(name) && !CAMEL_CASE_HELPERS.has(name)) {
-            continue;
-        }
-        if (typeof globalThis[name] === "function") {
-            fns[name] = globalThis[name];
-        }
-    }
-    cachedFunctions = fns;
-    return fns;
+    return cachedFunctions;
 }
 
 const SAFE_NAMESPACES = { Math, Number };

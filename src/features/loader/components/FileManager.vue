@@ -181,32 +181,9 @@ export default {
             if (parseProgress) {
                 this.state.processPercentage = parseProgress(event.data);
             }
-            if (event.data.availableMessages) {
-                this.$eventHub.$emit(
-                    "messageTypes",
-                    event.data.availableMessages,
-                );
-            } else if (event.data.metadata) {
-                this.state.metadata = event.data.metadata;
-            } else if (event.data.messages) {
-                this.state.messages = keepRaw(event.data.messages);
-            } else if (event.data.messagesDoneLoading) {
-                parseProgress = null;
-                if (Object.keys(this.state.messageTypes).length === 0) {
-                    this.failLog("there are no log messages in it");
-                } else {
-                    this.$eventHub.$emit("messagesDoneLoading");
-                }
-            } else if (event.data.messageType) {
-                this.state.messages[event.data.messageType] =
-                    event.data.messageList;
-            } else if (event.data.files) {
-                this.state.files = keepRaw(event.data.files);
-            } else if (event.data.url) {
-                this.downloadFileFromURL(event.data.url);
-            } else if (event.data.error) {
-                this.failLog(event.data.error);
-            }
+            const handlers = this.workerHandlers();
+            const key = Object.keys(handlers).find((name) => event.data[name]);
+            handlers[key]?.(event.data);
         };
         const url = document.location.search.split("?file=")[1];
         if (url && !urlFileLoaded) {
@@ -215,6 +192,36 @@ export default {
         }
     },
     methods: {
+        // what to do with each message of the worker, by the key it has
+        workerHandlers() {
+            return {
+                availableMessages: ({ availableMessages }) =>
+                    this.$eventHub.$emit("messageTypes", availableMessages),
+                metadata: ({ metadata }) => {
+                    this.state.metadata = metadata;
+                },
+                messages: ({ messages }) => {
+                    this.state.messages = keepRaw(messages);
+                },
+                messagesDoneLoading: () => this.finishLoading(),
+                messageType: ({ messageType, messageList }) => {
+                    this.state.messages[messageType] = messageList;
+                },
+                files: ({ files }) => {
+                    this.state.files = keepRaw(files);
+                },
+                url: ({ url }) => this.downloadFileFromURL(url),
+                error: ({ error }) => this.failLog(error),
+            };
+        },
+        finishLoading() {
+            parseProgress = null;
+            if (Object.keys(this.state.messageTypes).length === 0) {
+                this.failLog("there are no log messages in it");
+            } else {
+                this.$eventHub.$emit("messagesDoneLoading");
+            }
+        },
         onLoadSample(file) {
             let url;
             if (file === "sample") {
