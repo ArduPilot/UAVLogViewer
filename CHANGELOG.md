@@ -146,6 +146,7 @@ The work is split in two:
   The plots' code (Plotly) downloads right after it, so a log can still be plotted
   if the connection is lost, and the 3D view's (Cesium) when a log starts to load.
   If a download fails, the view says so and tries again the next time it is shown.
+- DJI: the gimbal's fields can be plotted: its name in lower case was not accepted.
 - DJI: newer aircraft and correct dates for recent ones (a Mini 4 Pro log started
   in 1970). Two fields changed name: `isGpdUsed` is `isGpsUsed`, and
   `isAcceletorOverRange` is `isAccelerometerOverRange`.

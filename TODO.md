@@ -22,8 +22,6 @@ done; next come the optimization and the 2.0.0 release.
       HTML/Vue configs wait for a postcss-html with a fixed htmlparser2,
       and Nightwatch has no fixed release. Never use `--force`: it
       downgrades them (Nightwatch to 2.0.10). Recheck after Phase 5.
-- [ ] DJI: `gimbal` is lower case in `djiParser.js`, and plots only accept
-      message names in upper case. Unconfirmed: no DJI log was tried.
 - [ ] `AttitudeWidget.vue`: delete the unused `filteredData`.
 - [ ] Test data: `HeliCopter-test.tlog` fails the tlog spec (fewer than
       50 attitude samples).

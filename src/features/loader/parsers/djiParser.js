@@ -49,7 +49,7 @@ const messageTypes = {
             "voltageWarning",
         ],
     },
-    gimbal: {
+    GIMBAL: {
         expressions: [
             "mode",
             "pitch",
@@ -214,7 +214,6 @@ function transformData(dataArray, startTime) {
             }
         });
     });
-    console.log(messages);
     return messages;
 }
 

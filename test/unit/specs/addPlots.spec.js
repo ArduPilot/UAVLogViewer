@@ -54,3 +54,11 @@ test("plots added together have different colors and axes", () => {
         { name: "ATT.Pitch", color: "blue", axis: 1 },
     ]);
 });
+
+test("an expression without messages has the times of the attitude, whatever the log", () => {
+    const times = [0, 100];
+    for (const message of ["ATT", "ATTITUDE", "OSD"]) {
+        const state = { messages: { [message]: { time_boot_ms: times } } };
+        expect(Plot.methods.expressionTimes.call({ state }, [])).toBe(times);
+    }
+});

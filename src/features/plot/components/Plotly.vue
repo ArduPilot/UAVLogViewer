@@ -466,15 +466,9 @@ export default {
             if (messages.length > 0) {
                 return this.state.messages[messages[0]].time_boot_ms;
             }
-            try {
-                return this.state.messages.ATT.time_boot_ms;
-            } catch {
-                try {
-                    return this.state.messages.ATTITUDE.time_boot_ms;
-                } catch {
-                    return this.state.messages.osd.time_boot_ms;
-                }
-            }
+            // DataFlash, MAVLink and DJI
+            const { ATT, ATTITUDE, OSD } = this.state.messages;
+            return (ATT ?? ATTITUDE ?? OSD).time_boot_ms;
         },
         // each message's sample at (or just after) the time; timeIndexes move forward in place
         rowsAt(messages, timeIndexes, time) {
