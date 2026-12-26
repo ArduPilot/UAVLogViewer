@@ -75,6 +75,8 @@ The work is split in two:
   propellers at the front. Hexacopters, helicopters and QuadPlanes have their own models
   too: a Pollux V3, a T-Rex 700 and a Doosan VTOL. The rest of the copters (octos,
   tricopters…) keep the previous model.
+- Ground rovers are drawn as a rover, on the terrain. Before, a `.bin` rover was a boat
+  at sea level and a `.tlog` one was a plane.
 - A waypoint without a position no longer shifts the numbers and heights of the
   ones after it.
 

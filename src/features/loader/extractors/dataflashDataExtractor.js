@@ -317,13 +317,8 @@ export class DataflashDataExtractor {
                 if (msgs.Message[i].toLowerCase().includes("ardusub")) {
                     return "submarine";
                 }
-                if (
-                    msgs.Message[i]
-                        .toLowerCase()
-                        .toLowerCase()
-                        .includes("rover")
-                ) {
-                    return "boat";
+                if (msgs.Message[i].toLowerCase().includes("rover")) {
+                    return "rover";
                 }
                 if (msgs.Message[i].toLowerCase().includes("tracker")) {
                     return "tracker";

@@ -5,6 +5,8 @@ const COPTERS = new Map([
     [11, "helicopter"], // two main rotors
 ]);
 const QUAD = 1;
+// FRAME_CLASS of Rover
+const BOAT = 2;
 // FRAME_TYPE
 const PLUS = 0;
 
@@ -22,7 +24,8 @@ function isQuadPlane(params) {
 }
 
 // The type in the log, made precise with the frame in the parameters. A "quadcopter"
-// is known to be a quad; a "copter" can have any number of motors.
+// is known to be a quad; a "copter" can have any number of motors, and a "rover" can
+// be a boat, which runs the same firmware.
 export function vehicleWithFrame(type, params) {
     const frameClass = params?.get("FRAME_CLASS");
     const frameType = params?.get("FRAME_TYPE");
@@ -31,6 +34,9 @@ export function vehicleWithFrame(type, params) {
     }
     if (type === "copter") {
         return copterFrame(frameClass, frameType);
+    }
+    if (type === "rover" && frameClass === BOAT) {
+        return "boat";
     }
     if (type === "airplane" && isQuadPlane(params)) {
         return "quadplane";

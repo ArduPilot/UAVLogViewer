@@ -23,6 +23,10 @@
   in ardupilot_gazebo (LGPL-3.0), by Fadri Furrer, Michael Burri, Mina Kamel, Janosch
   Nikolic and Markus Achtelik. Changes: its propellers placed on the motors, new colors
   (the front ones are orange) and fewer triangles.
+- `rover-r1.glb`: the Aion Robotics R1 of PX4's simulator,
+  [`r1_rover`](https://github.com/PX4/PX4-gazebo-models/tree/main/models/r1_rover) in
+  PX4-gazebo-models (BSD-3-Clause), by Nicholas Nunno. Changes: new colors and fewer
+  triangles.
 - `sub-bluerov.glb`: the [BlueROV2](https://bluerobotics.com/store/rov/bluerov2/) of Blue
   Robotics, whose page has the originals (STEP, no license stated). Added by Willian
   Galvani. It is smaller than the rest: `CesiumViewer.vue` scales it up.

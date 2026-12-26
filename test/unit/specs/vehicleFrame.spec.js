@@ -12,6 +12,10 @@ test.each([
     // an octocopter
     ["copter", { FRAME_CLASS: 3, FRAME_TYPE: 1 }, "copter"],
     ["copter", {}, "copter"],
+    ["rover", { FRAME_CLASS: 1 }, "rover"],
+    ["rover", { FRAME_CLASS: 2 }, "boat"],
+    ["rover", {}, "rover"],
+    ["boat", { FRAME_CLASS: 1 }, "boat"],
     ["airplane", { FRAME_CLASS: 1 }, "airplane"],
     ["airplane", { Q_ENABLE: 0 }, "airplane"],
     ["airplane", { Q_ENABLE: 1 }, "quadplane"],

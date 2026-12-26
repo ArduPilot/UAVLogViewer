@@ -93,6 +93,7 @@ import quadXModel from "@/assets/models/quad-x-iris.glb";
 import hexacopterModel from "@/assets/models/hexa-x-pollux.glb";
 import helicopterModel from "@/assets/models/heli-trex700.glb";
 import copterModel from "@/assets/models/copter.glb";
+import roverModel from "@/assets/models/rover-r1.glb";
 import boatModel from "@/assets/models/boat-blueboat.glb";
 import planeModel from "@/assets/models/plane.glb";
 import quadPlaneModel from "@/assets/models/qplane-quad-x-doosan.glb";
@@ -146,6 +147,7 @@ const VEHICLE_MODELS = new Map([
     ["helicopter", helicopterModel],
     ["copter", copterModel],
     ["quadplane", quadPlaneModel],
+    ["rover", roverModel],
     ["boat", boatModel],
 ]);
 
