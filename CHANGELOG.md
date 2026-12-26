@@ -44,12 +44,6 @@ The work is split in two:
   and its CSV works.
 - The `?ranges=` time range in the URL applies.
 - Clear also closes the plot, and no longer opens the save dialog.
-
-### 3D view
-
-- Every vehicle is drawn at its real size, one meter to a glTF unit. The submarine was a
-  third too small, the "+" quad and the copter without a model of its own less than half
-  as large as a real one, and the boat and the helicopter a tenth too large.
 - Adding a line to a plot and zooming take half the time: each change draws the plot once.
 - Min, Max and Mean in a plot's legend leave out the gaps in the data, which counted as
   zeros, and no longer fail with very long logs.
@@ -78,6 +72,12 @@ The work is split in two:
 - Plots added together have different colors.
 - The image of a plot (PNG) has its name, legend, axes and data, without the time line below,
   at twice the size and with the name of the log.
+
+### 3D view
+
+- Every vehicle is drawn at its real size, one meter to a glTF unit. The submarine was a
+  third too small, the "+" quad and the copter without a model of its own less than half
+  as large as a real one, and the boat and the helicopter a tenth too large.
 - A zoom stays when the 3D view opens after it, and when the height offset or the colors
   of the track change. The `?ranges=` of a link had no effect on the time for this.
 - The plots keep all their data when the 3D view opens: they lost what was logged before the
