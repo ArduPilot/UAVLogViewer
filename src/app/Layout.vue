@@ -2,12 +2,7 @@
     <div id="vuewrapper" style="height: 100%">
         <!-- without a log there are no windows; with another one, they start again -->
         <RcInputsViewer
-            v-if="
-                state.processDone &&
-                state.mapAvailable &&
-                state.showMap &&
-                state.showRcInputs
-            "
+            v-if="state.processDone && state.showRcInputs"
             @close="state.showRcInputs = false"
         ></RcInputsViewer>
         <ParamViewer
@@ -42,8 +37,17 @@
                 class="col-md-9 ms-sm-auto col-lg-10 flex-column d-sm-flex"
                 role="main"
             >
+                <p v-if="nothingShown" class="nothing-shown">
+                    {{
+                        state.mapAvailable
+                            ? "Pick a preset or a field in the sidebar to plot it, or show the 3D view."
+                            : "Pick a preset or a field in the sidebar to plot it. This log has no positions for the 3D view."
+                    }}
+                </p>
+                <!-- hidden, a view keeps what it has: the plots, their zoom, the camera -->
                 <div
-                    v-if="state.plotOn"
+                    v-if="state.plotOn || state.expressions.length > 0"
+                    v-show="state.plotOn"
                     class="row"
                     :class="[state.showMap ? 'h-50' : 'h-100']"
                 >
@@ -56,7 +60,8 @@
                     </div>
                 </div>
                 <div
-                    v-if="state.showMap"
+                    v-if="state.mapAvailable || state.showMap"
+                    v-show="state.showMap"
                     class="row"
                     :class="[state.plotOn ? 'h-50' : 'h-100']"
                 >
@@ -75,12 +80,7 @@
                             <i class="fa-solid fa-triangle-exclamation"></i>
                             <h3>Map Initialization Failed</h3>
                             <p>{{ state.mapError }}</p>
-                            <button
-                                @click="
-                                    state.mapError = null;
-                                    state.showMap = false;
-                                "
-                            >
+                            <button @click="state.showMap = false">
                                 Dismiss
                             </button>
                         </div>
@@ -160,6 +160,16 @@ export default {
                     Object.keys(this.state.timeAttitudeQ).length > 0)
             );
         },
+        // both views are hidden (and not about to open, see showMapIfAvailable)
+        nothingShown() {
+            const { processDone, plotOn, showMap, mapAvailable } = this.state;
+            return (
+                processDone &&
+                !plotOn &&
+                !showMap &&
+                (mapAvailable || this.state.currentTrajectory.length === 0)
+            );
+        },
         setOfModes() {
             const set = [];
             if (!this.state.flightModeChanges) {
@@ -174,7 +184,11 @@ export default {
         },
     },
     watch: {
-        "state.showMap"() {
+        "state.showMap"(shown) {
+            if (shown) {
+                // after an error, showing it again tries again
+                this.state.mapError = null;
+            }
             this.$nextTick(() => this.$eventHub.$emit("force-resize-plotly"));
         },
     },
@@ -487,6 +501,13 @@ i .dropdown {
     padding-left: 4px;
     padding-right: 6px;
     max-height: 100%;
+}
+
+.nothing-shown {
+    margin: auto;
+    padding: 2rem;
+    color: #a0a8b8;
+    text-align: center;
 }
 
 .map-error-container {

@@ -97,7 +97,7 @@ Use the existing `#3a4f6b` from widget.css. Do not invent a second lighter navy.
 
 ## Selected
 
-The open tab of the sidebar, the menu buttons whose window is open, and the 3D view's follow button while it follows:
+The sidebar's buttons whose view or window is open, and the 3D view's follow button while it follows:
 `#252b33` with a `#a0a8b8` border. Amber stays for focus only.
 
 ## Disabled
@@ -106,6 +106,7 @@ The open tab of the sidebar, the menu buttons whose window is open, and the 3D v
     color: #444;
     cursor: not-allowed;
 
+The sidebar's buttons keep their colors, at 45% opacity, and the tooltip says why.
 No transition when disabled.
 
 ## Transitions
@@ -143,6 +144,9 @@ The wrapper element receives .is-open from v-collapse-toggle (see collapseToggle
 The header (50px, the logo and the name), the file's row, the views, the search and the
 footer (32px) stay in place; only the lists between the search and the footer scroll. The
 header and the footer are `#1a1e24`, with a `1px solid rgb(91 100 117 / 40%)` line.
+
+Plot and 3D are switches: lit while their view shows. The plot has no close button
+of its own. Hiding a view never deletes anything.
 
 The logo is `assets/images/logo.svg`: Font Awesome's `fa-jet-fighter` at 30 degrees, from
 `#64e9ff` at the tail to white. The browser's tab has it on `#141924` (`public/icon.svg`).

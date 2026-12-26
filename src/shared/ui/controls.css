@@ -109,7 +109,7 @@ label:has(input[type="color"]:focus-visible) {
     color: #fff;
 }
 
-.menu-item:hover i {
+.menu-item:hover:not(:disabled) i {
     background: color-mix(in srgb, #1a1e24 92%, white);
 }
 
@@ -120,4 +120,9 @@ label:has(input[type="color"]:focus-visible) {
 
 .menu-item[aria-pressed="true"] i {
     border-color: #a0a8b8;
+}
+
+.menu-item:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
 }

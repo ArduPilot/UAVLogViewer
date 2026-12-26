@@ -261,6 +261,23 @@ export default {
         },
     },
     watch: {
+        // hidden, it neither draws nor plays; shown, it goes on from the same moment
+        "state.showMap"(shown) {
+            if (!this.viewer) {
+                return;
+            }
+            const { clock } = this.viewer;
+            if (shown) {
+                // the clock measures the time since its last tick: leave out the time hidden
+                clock.tick();
+                clock.shouldAnimate = this.playing;
+            } else {
+                this.playing = clock.shouldAnimate;
+                clock.shouldAnimate = false;
+            }
+            this.viewer.useDefaultRenderLoop = shown;
+            this.viewer.scene.requestRender();
+        },
         // The model scale is read through CallbackProperty; just redraw (requestRenderMode)
         modelScale() {
             this.viewer.scene.requestRender();
@@ -357,6 +374,7 @@ export default {
         this.model = null; // Vehicle model
         this.vehicleVisibility = null; // lighting and outline of the vehicle
         this.hasLogTime = false;
+        this.playing = false; // whether the clock ran when the view was hidden
         this.waypoints = null; // Autopilot Waypoints
         this.trajectory = null; // GPS trajectory (in degrees)
         this.fences = []; // Geo-fence entities

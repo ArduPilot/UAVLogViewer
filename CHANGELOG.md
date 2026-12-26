@@ -98,6 +98,10 @@ The work is split in two:
   browser when you close or reload the page.
 - The sidebar's name, buttons and search stay in place: only the lists scroll. A footer
   has the links to GitHub and the guide, and the version. The Home button is gone.
+- Plot and 3D show or hide their view, and are lit while it shows. Hiding keeps everything: the plots and their zoom, the camera and the
+  moment of the flight; hidden, the 3D view uses no processor and does not load again.
+  A log without positions says why it has no 3D view.
+- The RC inputs open without the 3D view.
 - The search is above the lists. While you type, the plots fold; clear it and everything
   is as it was.
 - The app has a logo, a jet taking off, also in the browser's tab.

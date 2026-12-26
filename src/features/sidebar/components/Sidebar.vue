@@ -13,21 +13,24 @@
         <Collapse name="menucontent" class="menu-content" visible>
             <FileManager />
             <div v-if="state.processDone" class="tabholder">
+                <!-- each view: lit while it shows, a click shows or hides it -->
                 <button
                     type="button"
                     class="menu-item"
-                    :aria-pressed="selected === 'plot'"
-                    @click="selected = 'plot'"
+                    :aria-pressed="state.plotOn"
+                    :disabled="state.expressions.length === 0"
+                    :title="plotTitle"
+                    @click="state.plotOn = !state.plotOn"
                 >
                     <i class="fa-solid fa-chart-line"></i>Plot
                 </button>
-                <!-- 3D: reopens the 3D view after its close button -->
                 <button
-                    v-if="state.mapAvailable && !state.showMap"
                     type="button"
                     class="menu-item"
-                    title="Show the 3D view"
-                    @click="state.showMap = true"
+                    :aria-pressed="state.showMap"
+                    :disabled="!state.mapAvailable"
+                    :title="mapTitle"
+                    @click="state.showMap = !state.showMap"
                 >
                     <i class="fa-solid fa-cube"></i>3D
                 </button>
@@ -38,7 +41,7 @@
                     title="Tool windows, recording and downloads"
                     aria-label="Tool windows, recording and downloads"
                     :aria-pressed="selected === 'other'"
-                    @click="selected = 'other'"
+                    @click="selected = selected === 'other' ? 'plot' : 'other'"
                 >
                     <i class="fa-solid fa-ellipsis-vertical"></i>
                 </button>
@@ -189,6 +192,18 @@ export default {
         };
     },
     computed: {
+        plotTitle() {
+            if (this.state.expressions.length === 0) {
+                return "Plot a preset or a field first";
+            }
+            return this.state.plotOn ? "Hide the plot" : "Show the plot";
+        },
+        mapTitle() {
+            if (!this.state.mapAvailable) {
+                return "This log has no positions";
+            }
+            return this.state.showMap ? "Hide the 3D view" : "Show the 3D view";
+        },
         // the panel with the plots, the presets and the fields
         plotting() {
             return this.state.processDone && this.selected === "plot";

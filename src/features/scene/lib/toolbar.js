@@ -84,7 +84,7 @@ export function addToolbar(viewer, actions) {
     });
     addButton(viewer, {
         id: "cesium-close-button",
-        title: "Close 3D view",
+        title: "Hide the 3D view",
         className: "cesium-close-button",
         icon:
             '<svg viewbox="0 0 40 40">' +

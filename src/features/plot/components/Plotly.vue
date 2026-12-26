@@ -226,6 +226,14 @@ export default {
         },
     },
     watch: {
+        // what was drawn while hidden has no measures: draw it again
+        "state.plotOn"(shown) {
+            if (shown && this.drawnHidden) {
+                this.$nextTick(this.plot);
+            } else if (shown) {
+                this.$nextTick(this.resize);
+            }
+        },
         // the mode bands and labels need the modes and their colours, which can arrive (or change)
         // after the plot was drawn: before, such a plot kept an uncoloured background
         "state.flightModeChanges"() {
@@ -275,6 +283,7 @@ export default {
         this.$eventHub.$on("force-resize-plotly", this.resize);
         this.$eventHub.$on("child-zoomed", this.onTimeRangeChanged);
         this.zoomInterval = null;
+        this.drawnHidden = false;
         this.keptRange = null; // log times, see plot()
         this.axis = timeAxis(this.timeOrigin);
     },
@@ -374,7 +383,10 @@ export default {
             };
         },
         resize() {
-            Plotly.Plots.resize(this.gd);
+            // Plotly can't measure a hidden plot, nor resize what it has not drawn
+            if (this.state.plotOn && this.plotInstance !== null) {
+                Plotly.Plots.resize(this.gd);
+            }
         },
         waitForMessages(messages) {
             for (const message of messages) {
@@ -831,6 +843,7 @@ export default {
                 this.state.plotLoading = false;
                 return;
             }
+            this.drawnHidden = !this.state.plotOn;
             plotOptions.title = { text: this.state.file };
             this.state.expressionErrors = [];
 
