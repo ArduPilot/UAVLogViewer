@@ -243,9 +243,7 @@ export default {
         modelScale() {
             // The settings field is free text: ignore values that are not positive numbers
             const value = Number.parseFloat(this.state.modelScale);
-            const scale = Number.isNaN(value) || value <= 0 ? 1 : value;
-            // sub-bluerov.glb is small, so it is scaled up here (https://github.com/igoutta/UAVLogViewer/issues/1)
-            return this.state.vehicle === "submarine" ? scale * 6.86 : scale;
+            return Number.isNaN(value) || value <= 0 ? 1 : value;
         },
         heightOffset() {
             return Number.parseFloat(this.state.heightOffset);
@@ -1271,10 +1269,7 @@ export default {
                 model: {
                     uri: this.getVehicleModel(),
                     minimumPixelSize: 15,
-                    scale: new CallbackProperty(
-                        () => this.modelScale / 10,
-                        false,
-                    ),
+                    scale: new CallbackProperty(() => this.modelScale, false),
                 },
                 viewFrom: new Cartesian3(5, 0, 3),
             });
@@ -1528,7 +1523,7 @@ export default {
                         uri: this.getVehicleModel(),
                         minimumPixelSize: 15,
                         scale: new CallbackProperty(
-                            () => this.modelScale / 10,
+                            () => this.modelScale,
                             false,
                         ),
                         color,

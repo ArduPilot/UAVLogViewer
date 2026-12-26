@@ -1,4 +1,11 @@
-import { Cartesian3, JulianDate, Math as CesiumMath } from "cesium";
+import {
+    Cartesian3,
+    JulianDate,
+    Math as CesiumMath,
+    Matrix3,
+    Matrix4,
+    Transforms,
+} from "cesium";
 
 import {
     sampledOrientation,
@@ -47,8 +54,75 @@ describe("vehicle motion", () => {
         );
     });
 
+    // where the front, the right side and the top of the model point, as [east, north, up].
+    // In Cesium a glTF model has its front at X, its left at Y and its top at Z.
+    function pointing(attitudes) {
+        const rotation = Matrix3.fromQuaternion(
+            orientation(attitudes).getValue(toTime(1000)),
+        );
+        const local = Matrix4.getMatrix3(
+            Transforms.eastNorthUpToFixedFrame(toPosition(points[0])),
+            new Matrix3(),
+        );
+        const toLocal = Matrix3.transpose(local, new Matrix3());
+        const [front, right, top] = [
+            new Cartesian3(1, 0, 0),
+            new Cartesian3(0, -1, 0),
+            new Cartesian3(0, 0, 1),
+        ].map((axis) => {
+            const world = Matrix3.multiplyByVector(rotation, axis, axis);
+            const { x, y, z } = Matrix3.multiplyByVector(toLocal, world, world);
+            return [x, y, z].map(
+                (value) => Math.round(value * 1000) / 1000 + 0,
+            );
+        });
+        return { front, right, top };
+    }
+    const D30 = CesiumMath.toRadians(30);
+    const D90 = CesiumMath.PI_OVER_TWO;
+    const half = Math.SQRT1_2;
+
+    // each attitude as a quaternion (w, x, y, z) and as [roll, pitch, yaw]
+    test.each([
+        ["level, to the north", [1, 0, 0, 0], [0, 0, 0], [0, 1, 0], [1, 0, 0]],
+        ["to the east", [half, 0, 0, half], [0, 0, D90], [1, 0, 0], [0, -1, 0]],
+        [
+            "nose 30 degrees up",
+            [Math.cos(D30 / 2), 0, Math.sin(D30 / 2), 0],
+            [0, D30, 0],
+            [0, 0.866, 0.5],
+            [1, 0, 0],
+        ],
+        [
+            "right side 30 degrees down",
+            [Math.cos(D30 / 2), Math.sin(D30 / 2), 0, 0],
+            [D30, 0, 0],
+            [0, 1, 0],
+            [0.866, 0, -0.5],
+        ],
+        // the sine of this pitch is 1.0000000000000002
+        [
+            "straight up",
+            [half + 1e-16, 0, half + 1e-16, 0],
+            [0, D90, 0],
+            [0, 0, 1],
+            [1, 0, 0],
+        ],
+    ])(
+        "%s, from both kinds of attitude",
+        (_, quaternion, euler, front, right) => {
+            const fromQuaternion = pointing({
+                quaternions: { 1000: quaternion },
+            });
+            expect(fromQuaternion).toMatchObject({ front, right });
+            expect(pointing({ eulers: { 1000: euler } })).toEqual(
+                fromQuaternion,
+            );
+        },
+    );
+
     test("also has the attitudes outside the positions' time", () => {
-        const eulers = { 0: [0, 0, 0], 5000: [0, 0, CesiumMath.PI_OVER_2] };
+        const eulers = { 0: [0, 0, 0], 5000: [0, 0, CesiumMath.PI_OVER_TWO] };
         const sampled = orientation({ eulers });
         expect(sampled.getValue(toTime(0))).toBeDefined();
         expect(sampled.getValue(toTime(5000))).toBeDefined();

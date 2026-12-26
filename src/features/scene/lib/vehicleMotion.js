@@ -19,25 +19,27 @@ export function sampledPosition(points, toPosition, toTime) {
     return sampled;
 }
 
-function fromQuaternion([q1, q2, q3, q4]) {
+// ArduPilot's quaternion, from the body (forward, right, down) to north, east, down, as the angles
+// [roll, pitch, yaw] in radians
+function eulerAngles([q1, q2, q3, q4]) {
     const roll = Math.atan2(
         2 * (q1 * q2 + q3 * q4),
         1 - 2 * (q2 * q2 + q3 * q3),
     );
-    let pitch = Math.asin(2 * (q1 * q3 - q4 * q2));
-    if (Number.isNaN(pitch)) pitch = 0;
+    // rounding can take the sine a little past 1, straight up or down
+    const sinPitch = 2 * (q1 * q3 - q4 * q2);
+    const pitch = Math.asin(Math.max(-1, Math.min(1, sinPitch)));
     const yaw = Math.atan2(
         2 * (q1 * q4 + q2 * q3),
         1 - 2 * (q3 * q3 + q4 * q4),
     );
-    // Signs and roll offset are ad hoc for the models' axes (https://github.com/igoutta/UAVLogViewer/issues/3)
-    return new HeadingPitchRoll(-yaw, -pitch, roll - Math.PI);
+    return [roll, pitch, yaw];
 }
 
-// The angles are in radians
-function fromEuler([roll, pitch, yaw]) {
-    return new HeadingPitchRoll(yaw, pitch, roll);
-}
+// Cesium turns a model (its front, glTF's +Z, is X here) around the axes of a local frame. With
+// north, west and up as X, Y and Z, its heading, pitch and roll are ArduPilot's yaw, pitch and
+// roll: clockwise from north, nose up and right side down.
+const northWestUp = Transforms.localFrameToFixedFrameGenerator("north", "west");
 
 // attitudes: { time: [q1, q2, q3, q4] } in quaternions, or { time: [roll, pitch, yaw] } in
 // eulers, used when there are no quaternions. position is the vehicle's sampledPosition().
@@ -55,17 +57,15 @@ export function sampledOrientation({
     if (attitudes.length === 0) {
         return sampled;
     }
-    const toHeadingPitchRoll = hasQuaternions ? fromQuaternion : fromEuler;
-    const toFixedFrame = Transforms.localFrameToFixedFrameGenerator(
-        "north",
-        hasQuaternions ? "east" : "west",
-    );
     // Each sample needs a reference position; outside the GPS time range the nearest end of
     // the trajectory is used
     const firstPosition = toPosition(points[0]);
     const lastPosition = toPosition(points.at(-1));
     for (const [timeMs, attitude] of attitudes) {
         if (!attitude) continue;
+        const [roll, pitch, yaw] = hasQuaternions
+            ? eulerAngles(attitude)
+            : attitude;
         const time = toTime(timeMs);
         const positionAtTime =
             position.getValue(time) ||
@@ -74,9 +74,9 @@ export function sampledOrientation({
             time,
             Transforms.headingPitchRollQuaternion(
                 positionAtTime,
-                toHeadingPitchRoll(attitude),
+                new HeadingPitchRoll(yaw, pitch, roll),
                 Ellipsoid.WGS84,
-                toFixedFrame,
+                northWestUp,
             ),
         );
     }

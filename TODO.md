@@ -8,9 +8,6 @@ done; next come the optimization and the 2.0.0 release.
 
 ## Phase 5 — optimize
 
-- [ ] Consistent vehicle models: scale `sub-bluerov.glb` in the file
-      and drop the code special case (fork issue #1); check sizes and axes
-      of all models (fork issue #3).
 - [ ] Finish splitting `CesiumViewer.vue` (1686 lines): the clock and the
       timeline are left. SonarQube's leftovers: an `await` inside a loop
       there, and functions with 8–9 parameters in `bathymetry.js`.

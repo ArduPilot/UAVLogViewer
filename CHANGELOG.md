@@ -47,6 +47,11 @@ The work is split in two:
 
 ### 3D view
 
+- Every vehicle is drawn at its real size, one meter to a glTF unit. The submarine was a
+  third too small, the "+" quad and the copter without a model of its own less than half
+  as large as a real one, and the boat and the helicopter a tenth too large.
+- The vehicle no longer jumps to level when it points straight up or down, in logs with
+  quaternions.
 - The clock shows the time at the flight, not at the camera. DataFlash logs start
   at the right moment, and tlog and DJI logs no longer show 25 March 2015.
 - The sun lights the scene as it did at the time and place of the flight, and the
