@@ -3,7 +3,20 @@ import "@/shared/lib/mavextra/mavextra";
 import {
     compileExpression,
     findMessages,
+    hasField,
 } from "@/features/plot/lib/expressionEvaluator.js";
+
+test("a field of a list is there by its name, whatever the value asked for", () => {
+    const battery = { expressions: ["id", "voltages[0]", "voltages[1]"] };
+    expect(hasField(battery, "voltages")).toBe(true);
+    expect(hasField(battery, "id")).toBe(true);
+    expect(hasField(battery, "time_boot_ms")).toBe(true);
+    expect(hasField(battery, "volts")).toBe(false);
+    const row = [{ voltages: [4100, 4200] }];
+    const value = "BATTERY_STATUS.voltages[1] / 100";
+    expect(findMessages(value)).toEqual([["BATTERY_STATUS", "voltages"]]);
+    expect(compileExpression(value, ["BATTERY_STATUS"])(row)).toBe(42);
+});
 
 describe("compileExpression", () => {
     test("arithmetic without message references", () => {

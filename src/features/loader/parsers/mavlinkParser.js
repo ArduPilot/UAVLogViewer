@@ -1,7 +1,5 @@
-import {
-    mavlink20 as mavlink,
-    MAVLink20Processor as MAVLink,
-} from "@/shared/lib/mavlink.js";
+import { mavlink20 as mavlink } from "@/shared/lib/mavlink.js";
+import { plottableFields, TlogReader } from "./tlogReader";
 import {
     modeMappingAcm,
     modeMappingApm,
@@ -10,7 +8,6 @@ import {
     modeMappingSub,
     modeMappingTracker,
 } from "./modeMaps";
-import { Buffer } from "buffer/";
 
 const vehicles = {
     1: "airplane", // Fixed wing aircraft.
@@ -82,119 +79,73 @@ function getModeString(mavtype, cmode, basemode) {
     return map[cmode] ?? `Mode(${cmode})`;
 }
 
+// decoded with the log; the others, when a plot or a window needs them
+const EAGER_TYPES = [
+    "SYSTEM_TIME",
+    "GLOBAL_POSITION_INT",
+    "GPS_RAW_INT",
+    "HEARTBEAT",
+    "ATTITUDE",
+    "AHRS",
+    "PARAM_VALUE",
+    "STATUSTEXT",
+    "AHRS2",
+    "AHRS3",
+    "NAMED_VALUE_FLOAT",
+];
+
+// Part of the progress that is the scan of the file; the rest is the decoding
+const SCAN_SHARE = 50;
+
+// What the app adds to a type or expects in other units
+const ADJUSTMENTS = {
+    GLOBAL_POSITION_INT(columns) {
+        columns.lat = columns.lat.map((lat) => lat / 10000000);
+        columns.lon = columns.lon.map((lon) => lon / 10000000);
+        columns.relative_alt = columns.relative_alt.map((alt) => alt / 1000);
+    },
+    HEARTBEAT(columns) {
+        columns.asText = columns.type.map((type, i) =>
+            getModeString(type, columns.custom_mode[i], columns.base_mode[i]),
+        );
+        columns.craft = columns.type.map((type) => vehicles[type]);
+    },
+};
+
 export class MavlinkParser {
     constructor() {
         this.messages = {};
-        this.totalSize = undefined;
-        this.lastPercentage = 0;
-
-        this.mavlinkParser = new MAVLink();
-        // the emitter calls its listeners with itself as `this`
-        this.mavlinkParser.on("message", (messages) =>
-            this.onMessage(messages),
-        );
-        this.maxPercentageInterval = 0.1;
-    }
-
-    static fixData(message) {
-        if (message._name === "GLOBAL_POSITION_INT") {
-            message.lat = message.lat / 10000000;
-            message.lon = message.lon / 10000000;
-            message.relative_alt = message.relative_alt / 1000;
-            return message;
-        } else if (message._name === "HEARTBEAT") {
-            message.asText = getModeString(
-                message.type,
-                message.custom_mode,
-                message.base_mode,
-            );
-            message.craft = vehicles[message.type];
-            return message;
-        }
-        delete message.crc;
-        delete message.crc_extra;
-        delete message.format;
-        delete message.header;
-        delete message.msgbuf;
-        delete message.id;
-        delete message.payload;
-        delete message.order_map;
-        return message;
-    }
-
-    onMessage(messages) {
-        // parseType() emits all messages of one type at once
-        const name = messages[0]._name;
-        // for percentage calculation
-        this.totalSize ??= this.mavlinkParser.buf.byteLength;
-        for (const message of messages) {
-            if (message._id !== -1) {
-                MavlinkParser.fixData(message);
-            }
-        }
-
-        const fields = messages[0].fieldnames;
-        if (!fields.includes("time_boot_ms")) {
-            fields.push("time_boot_ms");
-        }
-        // fixData adds these; SYSTEM_TIME's time_unix_usec is one of its own fields already (adding
-        // it again pushed every value twice)
-        if (messages[0]._name === "HEARTBEAT") {
-            fields.push("asText", "craft");
-        }
-        const mergedData = {};
-        for (const field of fields) {
-            mergedData[field] = [];
-        }
-        for (const message of messages) {
-            for (const field of fields) {
-                mergedData[field].push(message[field]);
-            }
-        }
-        this.messages[name] = mergedData;
-        self.postMessage({ messages: this.messages });
+        this.reader = null;
     }
 
     extractStartTime() {
-        return new Date(this.mavlinkParser.startTime);
+        return new Date(this.reader.startTime);
     }
 
     processData(data) {
-        this.mavlinkParser.pushBuffer(Buffer.from(data));
-        const availableMessages = this.mavlinkParser.preParse();
-        const preparseList = [
-            "SYSTEM_TIME",
-            "GLOBAL_POSITION_INT",
-            "GPS_RAW_INT",
-            "HEARTBEAT",
-            "ATTITUDE",
-            "AHRS",
-            "PARAM_VALUE",
-            "STATUSTEXT",
-            "AHRS2",
-            "AHRS3",
-            "NAMED_VALUE_FLOAT",
-        ];
-        for (const i in preparseList) {
-            this.mavlinkParser.parseType(preparseList[i]);
-            self.postMessage({ percentage: (i / preparseList.length) * 100 });
+        this.reader = new TlogReader(data);
+        const availableMessages = this.reader.scan((part) =>
+            self.postMessage({ percentage: part * SCAN_SHARE }),
+        );
+        for (const [i, type] of EAGER_TYPES.entries()) {
+            this.decode(type);
+            const decoded = i / EAGER_TYPES.length;
+            self.postMessage({
+                percentage: SCAN_SHARE + decoded * (100 - SCAN_SHARE),
+            });
         }
         self.postMessage({ percentage: 100 });
+        self.postMessage({ messages: this.messages });
         const messageTypes = {};
-        for (const msg of availableMessages) {
-            let fields = mavlink.messageFields[msg];
-            fields = fields.filter(
+        for (const type of availableMessages) {
+            const fields = plottableFields(type).filter(
                 (e) => e !== "time_boot_ms" && e !== "time_usec",
             );
             const complexFields = {};
-            for (const field in fields) {
-                complexFields[fields[field]] = {
-                    name: fields[field],
-                    units: "?",
-                    multiplier: 1,
-                };
+            for (const name of fields) {
+                complexFields[name] = { name, units: "?", multiplier: 1 };
             }
-            messageTypes[msg] = {
+            messageTypes[type] = {
                 expressions: fields,
                 units: null,
                 multipiers: null,
@@ -212,15 +163,29 @@ export class MavlinkParser {
         return { types: messageTypes, messages: this.messages };
     }
 
-    trimFile(time) {
-        const start = time[0];
-        const end = time[1];
-        console.log("triming", start, end);
-        self.postMessage({ url: this.mavlinkParser.trimFile(start, end) });
+    trimFile([start, end]) {
+        const part = this.reader.slice(start, end);
+        const blob = new Blob([part], { type: "application/octet-stream" });
+        self.postMessage({ url: URL.createObjectURL(blob) });
+    }
+
+    // false if the log has none
+    decode(type) {
+        const columns = this.reader.readType(type);
+        if (columns === null) {
+            return false;
+        }
+        ADJUSTMENTS[type]?.(columns);
+        this.messages[type] = columns;
+        return true;
     }
 
     loadType(type) {
-        this.mavlinkParser.parseType(type);
-        console.log("done");
+        if (this.decode(type)) {
+            self.postMessage({
+                messageType: type,
+                messageList: this.messages[type],
+            });
+        }
     }
 }

@@ -86,6 +86,16 @@ const MESSAGE_RE =
 // Quoted text is never a message: getParam("GND_TEMP", 0), lowpass(x, "GX", 0.9)
 const QUOTED_RE = /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/;
 
+// Whether a message type of the log has a field. The menu has the values of a list one by one:
+// voltages[0], voltages[1]...
+export function hasField({ expressions }, field) {
+    return (
+        field === "time_boot_ms" ||
+        expressions.includes(field) ||
+        expressions.includes(`${field}[0]`)
+    );
+}
+
 // The messages an expression refers to, as [message, field] pairs; the field
 // is undefined when the expression uses the whole message.
 export function findMessages(expression) {

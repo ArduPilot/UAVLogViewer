@@ -68,7 +68,10 @@ import TreeRow from "./TreeRow.vue";
 import Collapse from "@/shared/ui/Collapse.vue";
 import PanelSection from "@/shared/ui/PanelSection.vue";
 import { XMLParser } from "fast-xml-parser";
-import { findMessages } from "@/features/plot/lib/expressionEvaluator.js";
+import {
+    findMessages,
+    hasField,
+} from "@/features/plot/lib/expressionEvaluator.js";
 import { loadPresetGraphs } from "@/features/plot/lib/presetGraphs.js";
 import planeDocs from "@/assets/logmetadata/plane.xml?raw";
 import copterDocs from "@/assets/logmetadata/copter.xml?raw";
@@ -314,9 +317,7 @@ export default {
                 const type = this.messageTypes[message];
                 return (
                     type !== undefined &&
-                    (field === undefined ||
-                        field === "time_boot_ms" ||
-                        type.complexFields[field] !== undefined)
+                    (field === undefined || hasField(type, field))
                 );
             });
         },

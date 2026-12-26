@@ -21,6 +21,7 @@ import { logStartTime } from "@/shared/lib/flightTime.js";
 import {
     compileExpression,
     findMessages,
+    hasField,
 } from "@/features/plot/lib/expressionEvaluator.js";
 import {
     dataEnd,
@@ -619,12 +620,7 @@ export default {
                     return [false, `${message} is not in this log`];
                 }
                 if (field !== undefined) {
-                    if (
-                        field !== "time_boot_ms" &&
-                        !this.state.messageTypes[message].expressions.includes(
-                            field,
-                        )
-                    ) {
+                    if (!hasField(this.state.messageTypes[message], field)) {
                         console.log(
                             "ERROR: attempted to plot unavailable field: " +
                                 field,
@@ -689,6 +685,10 @@ export default {
                 // the expression's {condition} leaves this sample out
                 if (val === null) {
                     continue;
+                }
+                // a list on its own is its first value, as in the plots saved before
+                if (Array.isArray(val)) {
+                    val = val[0];
                 }
                 if (typeof val !== "number") {
                     return {

@@ -80,6 +80,14 @@ The work is split in two:
   retired modes. An unknown one shows as `Mode(n)`.
 - tlog: modes and arming come from the vehicle, not from the ground station.
 - tlog: a trimmed log keeps the timestamp of each packet.
+- tlog: big logs open much sooner, above all in Firefox. One of 267 MB, with a log
+  downloaded over telemetry inside, took 104 seconds and takes 1. The progress moves
+  from the start.
+- tlog: the fields after a list had other values: `BATTERY_STATUS.current_battery` was the
+  voltage of a cell. Lists plot value by value, as in `BATTERY_STATUS.voltages[0]`, and
+  `id` is no longer empty.
+- tlog: 1 of every 65,000 packets was lost, messages with many zeros at the end came
+  empty, and bytes of a downloaded log appeared as messages that were not there.
 - tlog: `SYSTEM_TIME` had every time twice.
 - The leap seconds come from IANA's list, included in the app, with a built-in
   table as a fallback.
