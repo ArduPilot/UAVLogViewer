@@ -68,6 +68,8 @@ The work is split in two:
 - The legend says what its selector is for: "Color by". The track can be colored
   by the rangefinder in the logs with `RFND[0]` too, and goes back to the flight
   modes when the expression that colors it is replaced in the plot.
+- The 3D view downloads 3.2 MB less: an aerial photo of a house in Brazil, a test of 2020
+  that was laid over everyone's map.
 - A waypoint without a position no longer shifts the numbers and heights of the
   ones after it.
 

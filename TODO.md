@@ -13,9 +13,8 @@ done; next come the optimization and the 2.0.0 release.
       and the app (3.1 MB).
 - [ ] Shrink the app chunk: the MAVLink binding and the XML docs load on
       the main thread.
-- [ ] Assets: `home2.png` (3.2 MB) to a small WebP/PNG; `boat.glb`
-      (9.3 MB) and `bluerovsimple.glb` (2.9 MB) with meshopt/Draco and
-      smaller textures.
+- [ ] Assets: `boat.glb` (9.3 MB) and `bluerovsimple.glb` (2.9 MB) with
+      meshopt/Draco and smaller textures.
 - [ ] Consistent vehicle models: scale `bluerovsimple.glb` in the file
       and drop the code special case (fork issue #1); check sizes and axes
       of all models (fork issue #3).

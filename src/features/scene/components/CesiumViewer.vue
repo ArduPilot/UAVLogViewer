@@ -74,8 +74,6 @@ import {
     defined,
     ColorBlendMode,
     NearFarScalar,
-    SingleTileImageryProvider,
-    Rectangle,
     ShaderSource,
     CallbackProperty,
 } from "cesium";
@@ -89,7 +87,6 @@ import { DjiDataExtractor } from "@/features/loader/extractors/djiDataExtractor"
 import "cesium/Build/Cesium/Widgets/widgets.css";
 import "@/features/scene/lib/sceneControls.css";
 import CesiumSettingsPanel from "./CesiumSettingsPanel.vue";
-import homeIcon from "@/assets/images/home2.png";
 import submarineModel from "@/assets/models/bluerovsimple.glb";
 import quadPlusModel from "@/assets/models/quadp.glb";
 import quadXModel from "@/assets/models/quadx.glb";
@@ -494,24 +491,6 @@ export default {
                     // Saving the camera in the URL is off until it can be restored (https://github.com/igoutta/UAVLogViewer/issues/2)
                     // this.viewer.camera.moveEnd.addEventListener(this.onCameraUpdate)
 
-                    const layers = this.viewer.scene.imageryLayers;
-                    const xofs = 0.00001;
-                    const options = {
-                        url: homeIcon,
-                        tileWidth: 1920,
-                        tileHeight: 1080,
-                        rectangle: Rectangle.fromDegrees(
-                            -48.530077110530044 + xofs,
-                            -27.490619277419633,
-                            -48.52971476731231 + xofs,
-                            -27.49044182943895,
-                        ),
-                        credit: "potato",
-                    };
-                    console.log(options);
-                    layers.addImageryProvider(
-                        new SingleTileImageryProvider(options),
-                    );
                     this.viewer.scene.globe.translucency.frontFaceAlphaByDistance =
                         new NearFarScalar(50, 0.4, 150, 1);
                     this.viewer.scene.globe.translucency.enabled = true;
